@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { GAME_H, GAME_W } from './logic/constants';
 import { BootScene } from './scenes/BootScene';
 import { FightScene } from './scenes/FightScene';
+import { PauseScene } from './scenes/PauseScene';
 
 const game = new Phaser.Game({
   type: Phaser.AUTO,
@@ -19,7 +20,9 @@ const game = new Phaser.Game({
   // Raw frame deltas: FixedStep does its own catch-up limiting. Phaser's smoothing caps
   // deltas at 16.7 ms when the page is unfocused or early on, which slows the fight down.
   fps: { smoothStep: false },
-  scene: [BootScene, FightScene],
+  // Keyboard comes from src/input/keys.ts (see there why), not Phaser's keyboard plugin.
+  input: { keyboard: false },
+  scene: [BootScene, FightScene, PauseScene],
 });
 
 if (import.meta.env.DEV) (window as unknown as { __game: Phaser.Game }).__game = game;

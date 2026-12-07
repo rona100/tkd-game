@@ -4,25 +4,27 @@ import { impactStar, SpeedLines } from '../art/effects';
 import { poseFor } from '../art/poses';
 import { Puppet } from '../art/puppet';
 import { parseDevParams } from '../devParams';
-import { keysToInput, type KeyState } from '../input/keyboard';
+import { keysToInput } from '../input/keyboard';
+import { keys } from '../input/keys';
 import { ComputerOpponent, type Level } from '../logic/ai';
 import { HIP_Y, WORLD_SCALE } from '../logic/constants';
 import { FixedStep } from '../logic/loop';
 import { newMatch, stepMatch, type MatchEvent, type MatchState } from '../logic/match';
 import { makeRng } from '../logic/rng';
 import { NO_INPUT, type Side } from '../logic/types';
+import { keyHintsVisible, type KeyHintsSetting } from '../ui/hud';
+import { Hud } from '../ui/hudView';
 
-type Keys = Record<keyof KeyState, Phaser.Input.Keyboard.Key>;
-const ATTACKS = ['punch', 'body', 'head', 'push'] as const;
+const ATTACK_KEYS = { punch: 'KeyZ', body: 'KeyX', head: 'KeyC', push: 'KeyV' } as const;
 
 export class FightScene extends Phaser.Scene {
   private match!: MatchState;
   private puppets!: Record<Side, Puppet>;
   private speed!: Record<Side, SpeedLines>;
   private arena!: Phaser.GameObjects.Container;
-  private keys!: Keys;
   private ai: ComputerOpponent | null = null;
   private fixed = new FixedStep();
+  private hud!: Hud;
   /** Attack keys pressed since the last step; cleared by the step that uses them. */
   private pressed = { punch: false, body: false, head: false, push: false };
 
@@ -44,14 +46,17 @@ export class FightScene extends Phaser.Scene {
     shadows.add([this.puppets.red.shadow, this.puppets.blue.shadow]);
     this.arena.add([drawArena(this), shadows, this.speed.red.gfx, this.speed.blue.gfx, this.puppets.red.root, this.puppets.blue.root]);
 
-    const K = Phaser.Input.Keyboard.KeyCodes;
-    this.keys = this.input.keyboard!.addKeys(
-      { left: K.LEFT, right: K.RIGHT, down: K.DOWN, punch: K.Z, body: K.X, head: K.C, push: K.V },
-      true,
-    ) as Keys;
-    // A press is remembered until the next step uses it. The 'down' event fires once per press
-    // (not on key repeat), even for a tap shorter than a frame, which JustDown would miss.
-    for (const a of ATTACKS) this.keys[a].on('down', () => (this.pressed[a] = true));
+    // A press is remembered until the next step uses it, so a tap shorter than a frame still counts.
+    for (const [a, code] of Object.entries(ATTACK_KEYS)) keys().on(this, code, () => (this.pressed[a as keyof typeof ATTACK_KEYS] = true));
+
+    this.hud = new Hud(this);
+    keys().on(this, 'Escape', () => {
+      if (this.match.phase === 'over') return;
+      this.scene.launch('Pause', { round: this.match.round });
+      this.scene.pause();
+    });
+    // Presses made while paused must not fire when the fight resumes.
+    this.events.on(Phaser.Scenes.Events.RESUME, () => (this.pressed = { punch: false, body: false, head: false, push: false }));
 
     if (import.meta.env.DEV) (window as unknown as { __tkd: unknown }).__tkd = { match: this.match };
   }
@@ -64,18 +69,30 @@ export class FightScene extends Phaser.Scene {
       this.puppets[side].setPose(poseFor(f, time / 1000), f.x, HIP_Y, f.facing);
       this.speed[side].update(f);
     }
+    const hints = keyHintsVisible(
+      this.registry.get('keyHints') as KeyHintsSetting,
+      this.registry.get('firstMatchDone') as boolean,
+      this.match.round,
+    );
+    this.hud.update(this.match, hints);
   }
 
   private step(): void {
-    const k = this.keys;
-    const red = keysToInput({ left: k.left.isDown, right: k.right.isDown, down: k.down.isDown, ...this.pressed }, 1);
+    const k = keys();
+    const red = keysToInput({ left: k.isHeld('ArrowLeft'), right: k.isHeld('ArrowRight'), down: k.isHeld('ArrowDown'), ...this.pressed }, 1);
     this.pressed = { punch: false, body: false, head: false, push: false };
     const blue = this.ai ? this.ai.next(this.match) : NO_INPUT;
     for (const e of stepMatch(this.match, { red, blue })) this.onEvent(e);
   }
 
   protected onEvent(e: MatchEvent): void {
-    if (e.type === 'score') impactStar(this, this.arena, e.x, e.y);
-    if (e.type === 'matchEnd') console.log('match over:', e.winner);
+    if (e.type === 'score') {
+      impactStar(this, this.arena, e.x, e.y);
+      this.hud.popup(e);
+    }
+    if (e.type === 'matchEnd') {
+      this.registry.set('firstMatchDone', true);
+      console.log('match over:', e.winner);
+    }
   }
 }

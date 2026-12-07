@@ -1,0 +1,40 @@
+import Phaser from 'phaser';
+import { keys } from '../input/keys';
+import { FONT, INK_HEX, color } from './style';
+
+export interface Button {
+  container: Phaser.GameObjects.Container;
+  setFocused(focused: boolean): void;
+  setLabel(label: string): void;
+  activate(): void;
+}
+
+/** A rounded ink-outlined button. Click it, or focus it with ↑/↓ (see keyboardMenu) and press Enter. */
+export function makeButton(scene: Phaser.Scene, x: number, y: number, label: string, onClick: () => void, width = 300): Button {
+  const h = 56;
+  const bg = scene.add.graphics();
+  const txt = scene.add.text(0, 0, label, { fontFamily: FONT, fontSize: '26px', fontStyle: 'bold', color: INK_HEX }).setOrigin(0.5);
+  const container = scene.add.container(x, y, [bg, txt]).setSize(width, h);
+  const draw = (focused: boolean) => {
+    bg.clear();
+    bg.fillStyle(color(focused ? '#ffd23f' : '#ffffff')).fillRoundedRect(-width / 2, -h / 2, width, h, 10);
+    bg.lineStyle(3, color(INK_HEX)).strokeRoundedRect(-width / 2, -h / 2, width, h, 10);
+  };
+  draw(false);
+  container.setInteractive({ useHandCursor: true });
+  container.on('pointerdown', onClick);
+  return { container, setFocused: draw, setLabel: (s) => txt.setText(s), activate: onClick };
+}
+
+/** ↑/↓ move the focus between buttons, Enter or Space presses the focused one. Mouse hover moves the focus too. */
+export function keyboardMenu(scene: Phaser.Scene, buttons: Button[], start = 0): void {
+  let focus = start;
+  const show = () => buttons.forEach((b, i) => b.setFocused(i === focus));
+  buttons.forEach((b, i) => b.container.on('pointerover', () => { focus = i; show(); }));
+  const k = keys();
+  k.on(scene, 'ArrowUp', () => { focus = (focus + buttons.length - 1) % buttons.length; show(); });
+  k.on(scene, 'ArrowDown', () => { focus = (focus + 1) % buttons.length; show(); });
+  k.on(scene, 'Enter', () => buttons[focus].activate());
+  k.on(scene, 'Space', () => buttons[focus].activate());
+  show();
+}

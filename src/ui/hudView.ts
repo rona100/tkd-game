@@ -1,0 +1,77 @@
+import Phaser from 'phaser';
+import { GAME_H, GAME_W, HIP_Y, WORLD_SCALE } from '../logic/constants';
+import type { MatchEvent, MatchState } from '../logic/match';
+import type { Side } from '../logic/types';
+import { KEY_HINT_TEXT, bannerFor, formatClock } from './hud';
+import { BLUE, FONT, INK_HEX, RED, color, text } from './style';
+
+const S = 2.4; // the mockup scoreboard is 140×34; drawn at this scale
+
+/** Scoreboard, banners, key-hint bar and "+N" pop-ups, drawn over the fight. */
+export class Hud {
+  private readonly scoreText: Record<Side, Phaser.GameObjects.Text>;
+  private readonly roundText: Phaser.GameObjects.Text;
+  private readonly clockText: Phaser.GameObjects.Text;
+  private readonly dots: Phaser.GameObjects.Graphics;
+  private readonly banner: Phaser.GameObjects.Text;
+  private readonly hints: Phaser.GameObjects.Container;
+  private m: MatchState | null = null;
+
+  constructor(private readonly scene: Phaser.Scene) {
+    const x0 = GAME_W / 2 - (140 * S) / 2;
+    const y0 = 14;
+    const g = scene.add.graphics();
+    g.fillStyle(0x0b0b0b).fillRoundedRect(x0, y0, 140 * S, 34 * S, 5 * S);
+    g.lineStyle(2 * S, color(INK_HEX)).strokeRoundedRect(x0, y0, 140 * S, 34 * S, 5 * S);
+    g.fillStyle(color(RED)).fillRoundedRect(x0 + 3 * S, y0 + 3 * S, 42 * S, 28 * S, 3 * S);
+    g.fillStyle(color(BLUE)).fillRoundedRect(x0 + 95 * S, y0 + 3 * S, 42 * S, 28 * S, 3 * S);
+    const big = { fontStyle: 'bold', color: '#ffffff' };
+    this.scoreText = {
+      red: text(scene, x0 + 24 * S, y0 + 17 * S, '0', 19 * S, big),
+      blue: text(scene, x0 + 116 * S, y0 + 17 * S, '0', 19 * S, big),
+    };
+    this.roundText = text(scene, x0 + 70 * S, y0 + 11 * S, '', 8 * S, { color: '#aaaaaa' });
+    this.clockText = text(scene, x0 + 70 * S, y0 + 23 * S, '', 12 * S, { fontStyle: 'bold', color: '#ffd23f' });
+    this.dots = scene.add.graphics();
+
+    this.banner = text(scene, GAME_W / 2, 230, '', 76, {
+      fontStyle: 'bold', color: INK_HEX, stroke: '#ffffff', strokeThickness: 10,
+    });
+
+    const bar = scene.add.rectangle(0, 0, GAME_W, 40, 0x1d2430, 0.85).setOrigin(0, 0);
+    const hint = scene.add.text(GAME_W / 2, 20, KEY_HINT_TEXT, { fontFamily: FONT, fontSize: '22px', color: '#ffffff' }).setOrigin(0.5);
+    this.hints = scene.add.container(0, GAME_H - 40, [bar, hint]);
+  }
+
+  update(m: MatchState, hintsOn: boolean): void {
+    this.m = m;
+    this.scoreText.red.setText(String(m.score.red));
+    this.scoreText.blue.setText(String(m.score.blue));
+    this.roundText.setText(`ROUND ${m.round}`);
+    this.clockText.setText(formatClock(m.clock));
+    const b = bannerFor(m);
+    this.banner.setText(b ?? '').setVisible(b !== null);
+    this.hints.setVisible(hintsOn);
+
+    const x0 = GAME_W / 2 - (140 * S) / 2;
+    const cy = 14 + 46 * S;
+    this.dots.clear();
+    for (const [side, cx, c] of [['red', x0 + 12 * S, RED], ['blue', x0 + 116 * S, BLUE]] as const) {
+      for (let i = 0; i < 2; i++) {
+        this.dots.lineStyle(2 * S, color(c));
+        if (i < m.roundsWon[side]) this.dots.fillStyle(color(c)).fillCircle(cx + i * 12 * S, cy, 4.5 * S);
+        this.dots.strokeCircle(cx + i * 12 * S, cy, 4.5 * S);
+      }
+    }
+  }
+
+  /** "+N" in the scorer's color above the scorer's head; rises and fades. */
+  popup(e: Extract<MatchEvent, { type: 'score' }>): void {
+    const x = (this.m ? this.m[e.side].x : e.x) * WORLD_SCALE;
+    const y = (HIP_Y - 150) * WORLD_SCALE;
+    const t = text(this.scene, x, y, `+${e.points}`, 48, {
+      fontStyle: 'bold', color: e.side === 'red' ? RED : BLUE, stroke: INK_HEX, strokeThickness: 6,
+    });
+    this.scene.tweens.add({ targets: t, y: y - 40, alpha: 0, duration: 800, ease: 'Quad.easeOut', onComplete: () => t.destroy() });
+  }
+}
