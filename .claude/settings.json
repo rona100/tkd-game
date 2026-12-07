@@ -1,0 +1,8 @@
+{
+  "enabledPlugins": {
+    "playwright@claude-plugins-official": true
+  },
+  "env": {
+    "PLAYWRIGHT_MCP_BROWSER": "chromium"
+  }
+}
