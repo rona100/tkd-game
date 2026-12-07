@@ -46,8 +46,8 @@ export class HowToScene extends Phaser.Scene {
       if (!c.pose) text(this, cx, top + 70, 'Pause the fight', 22, { color: '#4a5361' });
     });
 
-    text(this, GAME_W / 2, 535, HOWTO_SCORING, 22, { fontStyle: 'bold' });
-    HOWTO_TIPS.forEach((tip, i) => text(this, GAME_W / 2, 572 + i * 30, `•  ${tip}`, 21, { color: '#4a5361' }));
+    text(this, GAME_W / 2, 532, HOWTO_SCORING, 22, { fontStyle: 'bold', align: 'center', wordWrap: { width: 1000 } });
+    HOWTO_TIPS.forEach((tip, i) => text(this, GAME_W / 2, 584 + i * 30, `•  ${tip}`, 21, { color: '#4a5361' }));
 
     const back = () => {
       if (data.returnTo === 'Pause') {

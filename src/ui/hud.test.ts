@@ -46,3 +46,9 @@ describe('keyHintsVisible', () => {
 it('key hint text is the spec copy', () => {
   expect(KEY_HINT_TEXT).toBe('← → move · ↓ block · Z punch · X body kick · C head kick · V push kick');
 });
+
+describe('break banner', () => {
+  it('break phase shows Break!', () => {
+    expect(bannerFor({ ...newMatch(), phase: 'break' })).toBe('Break!');
+  });
+});

@@ -4,7 +4,7 @@ import { HOWTO_CONTROLS, HOWTO_SCORING, HOWTO_TIPS } from './copy';
 
 describe('How to play copy', () => {
   it('scoring and tips are the spec text', () => {
-    expect(HOWTO_SCORING).toBe('Punch to the body 1, kick to the body 2, kick to the head 3. Three rounds of 60 seconds, first to win 2 rounds.');
+    expect(HOWTO_SCORING).toBe('Punch to the body 1, kick to the body 2, kick to the head 3. Three rounds of 60 seconds, first to win 2 rounds. A round also ends when a fighter reaches 60 points.');
     expect(HOWTO_TIPS).toEqual([
       'Kicks score more, but leave you open while you recover.',
       'Block when the opponent comes in.',
