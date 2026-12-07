@@ -34,9 +34,9 @@ function sensible(seed: number): Player {
   };
 }
 
-function wins(player: (seed: number) => Player, level: Level, matches: number): number {
+function wins(player: (seed: number) => Player, level: Level, matches: number, firstSeed = 1): number {
   let won = 0;
-  for (let seed = 1; seed <= matches; seed++) {
+  for (let seed = firstSeed; seed < firstSeed + matches; seed++) {
     const m = newMatch();
     const ai = new ComputerOpponent('blue', level, makeRng(seed));
     const p = player(seed);
@@ -79,5 +79,13 @@ describe('balance', () => {
     const w = wins(sensible, 'hard', 30);
     expect(w).toBeGreaterThanOrEqual(3);
     expect(w).toBeLessThanOrEqual(15);
+    // Not just on seeds 1–30: Hard wins at least half of 60 other matches too.
+    expect(wins(sensible, 'hard', 60, 101)).toBeLessThanOrEqual(30);
+  });
+
+  it('the levels get harder in order: Easy, then Medium, then Hard', () => {
+    const [easy, medium, hard] = (['easy', 'medium', 'hard'] as Level[]).map((l) => wins(sensible, l, 40, 101));
+    expect(medium).toBeLessThan(easy);
+    expect(hard).toBeLessThan(medium);
   });
 });

@@ -24,8 +24,8 @@ export interface LevelParams {
 
 export const LEVELS: Record<Level, LevelParams> = {
   easy: { reactionFrames: 16, goodChoice: 0.5, blockChance: 0.15, attackChance: 0.03, punishChance: 0.7, stopHitChance: 0.12 },
-  medium: { reactionFrames: 14, goodChoice: 0.7, blockChance: 0.3, attackChance: 0.05, punishChance: 0.65, stopHitChance: 0.08 },
-  hard: { reactionFrames: 12, goodChoice: 0.9, blockChance: 0.4, attackChance: 0.07, punishChance: 0.75, stopHitChance: 0.1 },
+  medium: { reactionFrames: 14, goodChoice: 0.7, blockChance: 0.3, attackChance: 0.035, punishChance: 0.65, stopHitChance: 0.08 },
+  hard: { reactionFrames: 12, goodChoice: 0.9, blockChance: 0.4, attackChance: 0.07, punishChance: 0.8, stopHitChance: 0.12 },
 };
 
 /** What a player could see of the opponent: position and the visible move and phase. */
