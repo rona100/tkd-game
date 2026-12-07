@@ -3,7 +3,7 @@ import { keys } from '../input/keys';
 import { GAME_H, GAME_W } from '../logic/constants';
 import { keyboardMenu, makeButton } from '../ui/button';
 import { keyHintsVisible, type KeyHintsSetting } from '../ui/hud';
-import { text } from '../ui/style';
+import { text, fitView } from '../ui/style';
 
 /** Overlay over the paused fight. Data: { round } for the key-hints label. */
 export class PauseScene extends Phaser.Scene {
@@ -12,6 +12,7 @@ export class PauseScene extends Phaser.Scene {
   }
 
   create(data: { round: number }) {
+    fitView(this);
     this.add.rectangle(0, 0, GAME_W, GAME_H, 0x0b0b0b, 0.55).setOrigin(0, 0);
     text(this, GAME_W / 2, 150, 'Paused', 64, { fontStyle: 'bold', color: '#ffffff' });
 

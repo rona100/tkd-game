@@ -5,7 +5,7 @@ import { keys } from '../input/keys';
 import { GAME_H, GAME_W } from '../logic/constants';
 import { keyboardMenu, makeButton } from '../ui/button';
 import { HOWTO_CONTROLS, HOWTO_SCORING, HOWTO_TIPS } from '../ui/copy';
-import { INK_HEX, color, text } from '../ui/style';
+import { INK_HEX, color, text, fitView } from '../ui/style';
 
 const CELL_W = 290;
 const CELL_H = 200;
@@ -18,6 +18,7 @@ export class HowToScene extends Phaser.Scene {
   }
 
   create(data: { returnTo?: 'Title' | 'Pause' }) {
+    fitView(this);
     this.add.rectangle(0, 0, GAME_W, GAME_H, color('#f2f4f7')).setOrigin(0, 0);
     text(this, GAME_W / 2, 48, 'How to play', 52, { fontStyle: 'bold' });
 

@@ -1,6 +1,6 @@
 // Visual check runner: node scripts/check.mjs <url> <steps.mjs> [outDir] [WxH]
 // steps.mjs default-exports `async (page, shot) => {}`; shot(name) saves <outDir>/<name>.png.
-// Prints browser console errors and exits non-zero if there were any.
+// Prints browser console errors and exits non-zero if there were any. DPR=n sets the device pixel ratio.
 import { chromium } from 'playwright-core';
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -10,7 +10,7 @@ const [url, stepsFile, outDir = '.playwright-mcp', size = '1280x720'] = process.
 const [width, height] = size.split('x').map(Number);
 mkdirSync(outDir, { recursive: true });
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader'] });
-const page = await browser.newPage({ viewport: { width, height } });
+const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: Number(process.env.DPR ?? 1) });
 const errors = [];
 page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); else console.log('[console]', m.text()); });
 page.on('pageerror', (e) => errors.push(String(e)));

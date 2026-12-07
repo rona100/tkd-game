@@ -3,7 +3,7 @@ import { GAME_H, GAME_W, HIP_Y, WORLD_SCALE } from '../logic/constants';
 import type { MatchEvent, MatchState } from '../logic/match';
 import type { Side } from '../logic/types';
 import { KEY_HINT_TEXT, bannerFor, formatClock } from './hud';
-import { BLUE, FONT, INK_HEX, RED, color, text } from './style';
+import { BLUE, INK_HEX, RED, TEXT_BASE, color, text } from './style';
 
 const S = 2.4; // the mockup scoreboard is 140×34; drawn at this scale
 
@@ -39,7 +39,7 @@ export class Hud {
     });
 
     const bar = scene.add.rectangle(0, 0, GAME_W, 40, 0x1d2430, 0.85).setOrigin(0, 0);
-    const hint = scene.add.text(GAME_W / 2, 20, KEY_HINT_TEXT, { fontFamily: FONT, fontSize: '22px', color: '#ffffff' }).setOrigin(0.5);
+    const hint = scene.add.text(GAME_W / 2, 20, KEY_HINT_TEXT, { ...TEXT_BASE, fontSize: '22px', color: '#ffffff' }).setOrigin(0.5);
     this.hints = scene.add.container(0, GAME_H - 40, [bar, hint]);
   }
 

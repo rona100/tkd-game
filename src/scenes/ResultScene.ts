@@ -4,7 +4,7 @@ import { GAME_W, WORLD_SCALE } from '../logic/constants';
 import type { RoundResult } from '../logic/match';
 import type { Side } from '../logic/types';
 import { keyboardMenu, makeButton } from '../ui/button';
-import { BLUE, RED, text } from '../ui/style';
+import { BLUE, RED, text, fitView } from '../ui/style';
 
 /** Data: { winner, results }. The player is always red. */
 export class ResultScene extends Phaser.Scene {
@@ -13,6 +13,7 @@ export class ResultScene extends Phaser.Scene {
   }
 
   create(data: { winner: Side; results: RoundResult[] }) {
+    fitView(this);
     this.add.container(0, 0).setScale(WORLD_SCALE).add(drawArena(this));
     const won = data.winner === 'red';
     text(this, GAME_W / 2, 120, won ? 'You win!' : 'The computer wins', 80, {

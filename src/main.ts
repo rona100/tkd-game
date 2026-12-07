@@ -6,6 +6,7 @@ import { HowToScene } from './scenes/HowToScene';
 import { PauseScene } from './scenes/PauseScene';
 import { ResultScene } from './scenes/ResultScene';
 import { TitleScene } from './scenes/TitleScene';
+import { RENDER_SCALE } from './ui/renderScale';
 
 const game = new Phaser.Game({
   type: Phaser.AUTO,
@@ -13,8 +14,10 @@ const game = new Phaser.Game({
   scale: {
     mode: Phaser.Scale.FIT,
     autoCenter: Phaser.Scale.CENTER_BOTH,
-    width: GAME_W,
-    height: GAME_H,
+    // A canvas at the screen's real pixel size; each scene's camera zooms the 1280x720 layout
+    // to fill it (fitView in ui/style.ts). A 1280x720 canvas stretched by the browser looks blurry.
+    width: Math.round(GAME_W * RENDER_SCALE),
+    height: Math.round(GAME_H * RENDER_SCALE),
     parent: 'game',
   },
   // Multi-texture batching drew parts with the wrong texture (seen in Chromium WebGL with

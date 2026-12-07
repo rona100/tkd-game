@@ -6,7 +6,7 @@ import { keys } from '../input/keys';
 import type { Level } from '../logic/ai';
 import { GAME_W, HIP_Y, WORLD_SCALE } from '../logic/constants';
 import { keyboardMenu, makeButton } from '../ui/button';
-import { text } from '../ui/style';
+import { text, fitView } from '../ui/style';
 
 const LEVELS: Level[] = ['easy', 'medium', 'hard'];
 const LABEL: Record<Level, string> = { easy: 'Easy', medium: 'Medium', hard: 'Hard' };
@@ -17,6 +17,7 @@ export class TitleScene extends Phaser.Scene {
   }
 
   create() {
+    fitView(this);
     const arena = this.add.container(0, 0).setScale(WORLD_SCALE);
     arena.add(drawArena(this));
     for (const [side, x, facing] of [['red', 150, 1], ['blue', 650, -1]] as const) {

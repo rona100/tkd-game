@@ -1,7 +1,9 @@
 // Body parts in the comic-ink style, ported from the approved mockup
 // (docs/superpowers/specs/images/source/parts.js). Each part has its joint at
 // (0,0) with the limb pointing down +y. Colors and paths are kept exactly.
+import { WORLD_SCALE } from '../logic/constants';
 import type { Side } from '../logic/types';
+import { RENDER_SCALE } from '../ui/renderScale';
 
 export const INK = '#151515';
 const W = 2.4;
@@ -85,8 +87,11 @@ export const PART_BOXES: Record<Shape, [number, number, number, number]> = {
   head: [-21, -21, 44, 44],
 };
 
-/** Textures are rasterized at this multiple of world units, then drawn at 1/TEX_SCALE. */
-export const TEX_SCALE = 3;
+/**
+ * Textures are rasterized at this multiple of world units, then drawn at 1/TEX_SCALE: enough
+ * detail for the largest puppet (WORLD_SCALE) at the render scale, so parts are never stretched.
+ */
+export const TEX_SCALE = Math.max(3, Math.ceil(WORLD_SCALE * RENDER_SCALE));
 
 const FRAGMENTS: Record<PartKey, () => string> = {
   'thigh-near': () => thigh(CLOTH.near),

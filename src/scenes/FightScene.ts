@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { fitView } from '../ui/style';
 import { drawArena } from '../art/arena';
 import { impactStar, SpeedLines } from '../art/effects';
 import { poseFor } from '../art/poses';
@@ -33,6 +34,7 @@ export class FightScene extends Phaser.Scene {
   }
 
   create() {
+    fitView(this);
     const dev = parseDevParams(window.location.search);
     const level: Level = dev.level ?? (this.registry.get('level') as Level | undefined) ?? 'medium';
     this.match = newMatch();
