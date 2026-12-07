@@ -23,9 +23,9 @@ export interface LevelParams {
 }
 
 export const LEVELS: Record<Level, LevelParams> = {
-  easy: { reactionFrames: 20, goodChoice: 0.5, blockChance: 0.15, attackChance: 0.03, punishChance: 0.7, stopHitChance: 0.07 },
-  medium: { reactionFrames: 15, goodChoice: 0.7, blockChance: 0.35, attackChance: 0.05, punishChance: 0.8, stopHitChance: 0.1 },
-  hard: { reactionFrames: 10, goodChoice: 0.9, blockChance: 0.5, attackChance: 0.07, punishChance: 0.85, stopHitChance: 0.15 },
+  easy: { reactionFrames: 20, goodChoice: 0.5, blockChance: 0.15, attackChance: 0.03, punishChance: 0.7, stopHitChance: 0.12 },
+  medium: { reactionFrames: 15, goodChoice: 0.7, blockChance: 0.3, attackChance: 0.05, punishChance: 0.65, stopHitChance: 0.08 },
+  hard: { reactionFrames: 12, goodChoice: 0.9, blockChance: 0.4, attackChance: 0.07, punishChance: 0.75, stopHitChance: 0.1 },
 };
 
 /** What a player could see of the opponent: position and the visible move and phase. */
@@ -42,8 +42,8 @@ export interface Seen {
 
 const ALL_MOVES = Object.keys(MOVES) as MoveId[];
 /** Hover just outside kicking range; step in only to attack. */
-const TARGET_MIN = OUT_OF_RANGE + 2;
-const TARGET_MAX = OUT_OF_RANGE + 12;
+const TARGET_MIN = OUT_OF_RANGE + 12;
+const TARGET_MAX = OUT_OF_RANGE + 28;
 const DEAD_ZONE = 4;
 /** The soonest any attack can become active after the opponent recovers. */
 const QUICKEST_WINDUP = Math.min(...ALL_MOVES.map((id) => MOVES[id].windup));
@@ -122,9 +122,8 @@ export class ComputerOpponent {
     }
 
     // Its strike is spent: counter, but only with a move that can step in and land before
-    // the opponent can strike again.
-    // (A strike that can't reach is a whiff: the counter can start at once.)
-    if (t && t.punish && this.now < t.openUntil && (this.now >= t.dangerUntil || !reachesAt(t.move, dist - 10))) {
+    // the opponent can strike again. (Never step in while the strike is still coming.)
+    if (t && t.punish && this.now >= t.dangerUntil && this.now < t.openUntil) {
       const inTime = ALL_MOVES.filter((id) => this.now + stepsToReach(id, dist) + MOVES[id].windup < t.openUntil);
       const reaching = inTime.filter((id) => reachesAt(id, dist));
       if (reaching.length) {
