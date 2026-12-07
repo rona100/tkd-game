@@ -12,6 +12,7 @@
     "phaser": "^4.2.1"
   },
   "devDependencies": {
+    "@types/node": "^24.19.4",
     "playwright-core": "^1.66.0-alpha-2026-11-18",
     "typescript": "^7.0.2",
     "vite": "^8.4.1",
