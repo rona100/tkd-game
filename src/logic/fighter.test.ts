@@ -21,7 +21,7 @@ describe('stepFighter', () => {
   };
 
   it('a missed punch recovers MISS_RECOVERY steps longer', () => {
-    expect(MISS_RECOVERY).toBe(12);
+    expect(MISS_RECOVERY).toBe(20); // tuned by measurement (design: 8–24)
     expect(attackLength('punch', false)).toBe(totalFrames(MOVES.punch) + MISS_RECOVERY);
   });
 

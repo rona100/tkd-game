@@ -16,7 +16,7 @@ export const FIGHT_BANNER_AT = 75;
 export const ROUND_END_FRAMES = 150;
 export const ROUNDS_TO_WIN = 2;
 /** Extra recovery after a strike that touched nothing (not landed, not blocked). */
-export const MISS_RECOVERY = 12;
+export const MISS_RECOVERY = 20;
 /** A round ends as soon as a fighter has this many points. */
 export const ROUND_POINT_CAP = 60;
 /** Pinned at the edge or clinched this long: the referee separates the fighters. */

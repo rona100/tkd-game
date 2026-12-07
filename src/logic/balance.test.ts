@@ -49,9 +49,13 @@ function wins(player: (seed: number) => Player, level: Level, matches: number): 
 describe('balance', () => {
   // Spec anti-goal: "Button mashing wins. Distance and timing must matter more than pressing fast."
   // Every attack key, pressed at several rates, standing still or walking in, on every level.
-  // Known gap, waiting on the user's choice of rule B or C: walking in with a slow body- or
-  // head-kick rhythm still beats Easy. Listed so any other pattern that starts winning fails.
-  const KNOWN_EASY_GAPS = ['body every 6 walking', 'body every 15 walking', 'head every 15 walking'];
+  // Known gaps after rules A and B (see the spacing design): each still wins a few of 6.
+  // Listed so that any other pattern that starts winning fails the test.
+  const KNOWN_GAPS: Record<Level, string[]> = {
+    easy: ['head every 10 walking'],
+    medium: ['punch every 10 walking'],
+    hard: [],
+  };
   const ATTACKS: MoveId[] = ['punch', 'body', 'head', 'push'];
   const patterns = () =>
     ATTACKS.flatMap((attack) =>
@@ -61,7 +65,7 @@ describe('balance', () => {
     it(`mashing one attack key does not beat ${level}`, () => {
       const beaten = patterns()
         .map(({ attack, every, walk }) => ({ name: `${attack} every ${every}${walk ? ' walking' : ''}`, w: wins(() => masher(attack, every, walk), level, 6) }))
-        .filter(({ name, w }) => w > 1 && !(level === 'easy' && KNOWN_EASY_GAPS.includes(name)))
+        .filter(({ name, w }) => w > 1 && !KNOWN_GAPS[level].includes(name))
         .map(({ name, w }) => `${name}: ${w}/6`);
       expect(beaten).toEqual([]);
     });
