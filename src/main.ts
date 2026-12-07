@@ -16,6 +16,9 @@ const game = new Phaser.Game({
   // Multi-texture batching drew parts with the wrong texture (seen in Chromium WebGL with
   // Phaser 4.2.1); one texture per batch renders correctly and costs a few draw calls.
   render: { maxTextures: 1 },
+  // Raw frame deltas: FixedStep does its own catch-up limiting. Phaser's smoothing caps
+  // deltas at 16.7 ms when the page is unfocused or early on, which slows the fight down.
+  fps: { smoothStep: false },
   scene: [BootScene, FightScene],
 });
 

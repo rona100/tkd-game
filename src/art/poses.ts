@@ -25,16 +25,25 @@ export const POSES: Record<PoseName, Pose> = {
 
 type Keys = [number, PoseName][];
 
+export interface MovePoses {
+  windup: Keys;
+  strike: PoseName;
+  recovery: Keys;
+  /** Draw speed lines behind the striking foot (kicks). */
+  speedLines: boolean;
+}
+
 /** Every move in MOVES has an entry: windup keys, the held strike pose, recovery keys (fractions 0–1 of each phase). */
-export const MOVE_POSES: Record<MoveId, { windup: Keys; strike: PoseName; recovery: Keys }> = {
-  punch: { windup: [[0, 'guard'], [1, 'punch']], strike: 'punch', recovery: [[0, 'punch'], [1, 'guard']] },
+export const MOVE_POSES: Record<MoveId, MovePoses> = {
+  punch: { windup: [[0, 'guard'], [1, 'punch']], strike: 'punch', recovery: [[0, 'punch'], [1, 'guard']], speedLines: false },
   body: kick('body'),
   head: kick('head'),
   push: kick('push'),
 };
 
-function kick(strike: PoseName) {
+function kick(strike: PoseName): MovePoses {
   return {
+    speedLines: true,
     windup: [[0, 'guard'], [0.6, 'chamber'], [1, strike]] as Keys,
     strike,
     recovery: [[0, strike], [0.4, 'chamber'], [1, 'guard']] as Keys,

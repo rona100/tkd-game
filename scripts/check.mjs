@@ -17,8 +17,10 @@ page.on('pageerror', (e) => errors.push(String(e)));
 await page.goto(url);
 const steps = (await import(pathToFileURL(resolve(stepsFile)).href)).default;
 const shot = (name) => page.screenshot({ path: `${outDir}/${name}.png` });
+const limit = setTimeout(() => { console.error('CHECK TIMED OUT after 40 s'); process.exit(2); }, 40000);
 try {
   await steps(page, shot);
+  clearTimeout(limit);
 } finally {
   await browser.close();
 }

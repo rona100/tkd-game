@@ -1,32 +1,81 @@
 import Phaser from 'phaser';
 import { drawArena } from '../art/arena';
+import { impactStar, SpeedLines } from '../art/effects';
 import { poseFor } from '../art/poses';
 import { Puppet } from '../art/puppet';
+import { parseDevParams } from '../devParams';
+import { keysToInput, type KeyState } from '../input/keyboard';
+import { ComputerOpponent, type Level } from '../logic/ai';
 import { HIP_Y, WORLD_SCALE } from '../logic/constants';
-import { newMatch, type MatchState } from '../logic/match';
-import type { Side } from '../logic/types';
+import { FixedStep } from '../logic/loop';
+import { newMatch, stepMatch, type MatchEvent, type MatchState } from '../logic/match';
+import { makeRng } from '../logic/rng';
+import { NO_INPUT, type Side } from '../logic/types';
+
+type Keys = Record<keyof KeyState, Phaser.Input.Keyboard.Key>;
+const ATTACKS = ['punch', 'body', 'head', 'push'] as const;
 
 export class FightScene extends Phaser.Scene {
   private match!: MatchState;
   private puppets!: Record<Side, Puppet>;
+  private speed!: Record<Side, SpeedLines>;
+  private arena!: Phaser.GameObjects.Container;
+  private keys!: Keys;
+  private ai: ComputerOpponent | null = null;
+  private fixed = new FixedStep();
+  /** Attack keys pressed since the last step; cleared by the step that uses them. */
+  private pressed = { punch: false, body: false, head: false, push: false };
 
   constructor() {
     super('Fight');
   }
 
   create() {
+    const dev = parseDevParams(window.location.search);
+    const level: Level = dev.level ?? (this.registry.get('level') as Level | undefined) ?? 'medium';
     this.match = newMatch();
-    const arena = this.add.container(0, 0).setScale(WORLD_SCALE);
+    this.ai = dev.aiOff ? null : new ComputerOpponent('blue', level, makeRng(dev.seed ?? Date.now()));
+    this.fixed = new FixedStep();
+
+    this.arena = this.add.container(0, 0).setScale(WORLD_SCALE);
     const shadows = new Phaser.GameObjects.Container(this);
     this.puppets = { red: new Puppet(this, 'red'), blue: new Puppet(this, 'blue') };
-    arena.add([drawArena(this), shadows, this.puppets.red.root, this.puppets.blue.root]);
+    this.speed = { red: new SpeedLines(this), blue: new SpeedLines(this) };
     shadows.add([this.puppets.red.shadow, this.puppets.blue.shadow]);
+    this.arena.add([drawArena(this), shadows, this.speed.red.gfx, this.speed.blue.gfx, this.puppets.red.root, this.puppets.blue.root]);
+
+    const K = Phaser.Input.Keyboard.KeyCodes;
+    this.keys = this.input.keyboard!.addKeys(
+      { left: K.LEFT, right: K.RIGHT, down: K.DOWN, punch: K.Z, body: K.X, head: K.C, push: K.V },
+      true,
+    ) as Keys;
+    // A press is remembered until the next step uses it. The 'down' event fires once per press
+    // (not on key repeat), even for a tap shorter than a frame, which JustDown would miss.
+    for (const a of ATTACKS) this.keys[a].on('down', () => (this.pressed[a] = true));
+
+    if (import.meta.env.DEV) (window as unknown as { __tkd: unknown }).__tkd = { match: this.match };
   }
 
-  update(time: number) {
+  update(time: number, delta: number) {
+    this.fixed.advance(delta, () => this.step());
+
     for (const side of ['red', 'blue'] as const) {
       const f = this.match[side];
       this.puppets[side].setPose(poseFor(f, time / 1000), f.x, HIP_Y, f.facing);
+      this.speed[side].update(f);
     }
+  }
+
+  private step(): void {
+    const k = this.keys;
+    const red = keysToInput({ left: k.left.isDown, right: k.right.isDown, down: k.down.isDown, ...this.pressed }, 1);
+    this.pressed = { punch: false, body: false, head: false, push: false };
+    const blue = this.ai ? this.ai.next(this.match) : NO_INPUT;
+    for (const e of stepMatch(this.match, { red, blue })) this.onEvent(e);
+  }
+
+  protected onEvent(e: MatchEvent): void {
+    if (e.type === 'score') impactStar(this, this.arena, e.x, e.y);
+    if (e.type === 'matchEnd') console.log('match over:', e.winner);
   }
 }

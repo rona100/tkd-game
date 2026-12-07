@@ -1,0 +1,66 @@
+import Phaser from 'phaser';
+import { HIP_Y } from '../logic/constants';
+import { MOVES, phaseOf } from '../logic/moves';
+import type { FighterState } from '../logic/types';
+import { INK } from './parts';
+import { MOVE_POSES } from './poses';
+
+const hex = (c: string) => Phaser.Display.Color.HexStringToColor(c).color;
+const STAR = [0, -22, 5, -8, 20, -10, 10, 1, 18, 15, 2, 9, -8, 20, -6, 5, -21, -2, -6, -7];
+
+/** The mockup's yellow impact star at a world point (y relative to the hip); grows and fades over 0.25 s. */
+export function impactStar(scene: Phaser.Scene, parent: Phaser.GameObjects.Container, x: number, y: number): void {
+  const g = new Phaser.GameObjects.Graphics(scene);
+  const pts = [];
+  for (let i = 0; i < STAR.length; i += 2) pts.push(new Phaser.Math.Vector2(STAR[i], STAR[i + 1]));
+  g.fillStyle(hex('#ffe066')).fillPoints(pts, true);
+  g.lineStyle(2.4, hex(INK)).strokePoints(pts, true);
+  g.setPosition(x, HIP_Y + y);
+  parent.add(g);
+  scene.tweens.add({ targets: g, scale: 1.6, alpha: 0, duration: 250, ease: 'Quad.easeOut', onComplete: () => g.destroy() });
+}
+
+const FADE_FRAMES = 6;
+
+/**
+ * Ink strokes sweeping up to the kicking foot, in the mockup's style. The curves are
+ * the mockup's body-kick lines, with their ends moved to the move's strike point.
+ */
+export class SpeedLines {
+  readonly gfx: Phaser.GameObjects.Graphics;
+  private drawnFor: string | null = null;
+
+  constructor(scene: Phaser.Scene) {
+    this.gfx = new Phaser.GameObjects.Graphics(scene).setAlpha(0);
+  }
+
+  update(f: FighterState): void {
+    const phase = phaseOf(f);
+    if (!f.move || !MOVE_POSES[f.move].speedLines || phase === 'windup' || phase === null) {
+      this.gfx.setAlpha(0);
+      return;
+    }
+    const m = MOVES[f.move];
+    const sinceActiveEnd = f.frame - (m.windup + m.active);
+    this.gfx.setAlpha(phase === 'active' ? 1 : Math.max(0, 1 - sinceActiveEnd / FADE_FRAMES));
+    this.gfx.setPosition(f.x, HIP_Y).setScale(f.facing, 1);
+    if (this.drawnFor !== f.move) this.draw(m.reach, m.strikeY);
+    this.drawnFor = f.move;
+  }
+
+  private draw(reach: number, strikeY: number): void {
+    const v = (x: number, y: number) => new Phaser.Math.Vector2(x, y);
+    const g = this.gfx.clear();
+    const lines: [number, string, [number, number], [number, number], [number, number]][] = [
+      [5, '#8b95a3', [50, 78], [128, 76], [12, 33]],
+      [3, INK, [26, 64], [116, 62], [-4, 1]],
+      [2, INK, [40, 72], [122, 68], [6, 17]],
+      [1.6, INK, [18, 52], [106, 46], [-16, -5]],
+    ];
+    for (const [w, color, start, ctrl, endOff] of lines) {
+      g.lineStyle(w, hex(color));
+      const end = v(reach + endOff[0], strikeY + endOff[1]);
+      new Phaser.Curves.QuadraticBezier(v(...start), v(ctrl[0] - 150 + reach, ctrl[1]), end).draw(g, 24);
+    }
+  }
+}
