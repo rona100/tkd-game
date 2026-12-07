@@ -1,0 +1,134 @@
+# AGENTS.md
+
+Instructions and project handoff for any AI coding tool working in this repository (Claude Code, Gemini CLI, OpenAI Codex, …). `CLAUDE.md` and `GEMINI.md` are symlinks to this file: edit `AGENTS.md` only, and keep the links (`src/agentFiles.test.ts` checks them).
+
+## Project
+
+A taekwondo (TKD) sparring game in the browser: 2D, Phaser 4 + TypeScript + Vite, with code-drawn comic-ink "puppet" fighters. You play red against a computer opponent in blue, scored on points over rounds. Planned stages:
+
+1. Runs locally; the player fights a computer opponent.
+2. Published on a free web hosting provider, adding online player vs player between connected users.
+3. Possibly a mobile app.
+
+Choose hosting and networking so the later stages stay possible: a build that free static hosting can serve, a client that can be wrapped for mobile, and room for a realtime multiplayer server.
+
+The game grows in stages, each with its own short design in `docs/superpowers/specs/`. Stage 1 (first playable) is `2026-12-07-tkd-first-playable-design.md`. The spacing and scoring rules that followed are `2026-12-07-spacing-and-round-cap-design.md` (its addendum adds rule B). Their plans are in `docs/superpowers/plans/`.
+
+## Commands
+
+- `npm run dev`: dev server on http://localhost:5173
+- `npm test`: all unit tests (Vitest, node environment, `src/**/*.test.ts`)
+- `npx vitest run src/logic/match.test.ts`: one test file; add `-t "name"` for one test
+- `npm run typecheck`
+- `npm run build`: typecheck, then a static build in `dist/` (relative paths, so any static host works)
+- `node scripts/check.mjs <url> <steps.mjs> [outDir] [WxH]`: drives Playwright's Chromium for visual checks. `steps.mjs` default-exports `async (page, shot) => {}`. The runner prints console errors and exits non-zero if there are any. `CHECK_TIMEOUT=ms` raises the 40 s limit.
+
+Dev URL options (`src/devParams.ts`):
+- `?ai=off`: the computer stands still
+- `?seed=N`: fixed random seed for the computer
+- `?level=easy|medium|hard`
+
+In dev, `window.__game` (the Phaser game) and `window.__tkd.match` (live match state) are exposed for checks.
+
+## Architecture
+
+- **`src/logic/`: the rules, with no Phaser or DOM.** Keep it that way: online play later depends on it.
+  - The fight advances in fixed 60 Hz steps. `stepMatch(match, { red: Input, blue: Input })` changes the match in place and returns events (score, blocked, roundEnd, matchEnd).
+  - The keyboard, the computer (`ai.ts`) and a future network peer all produce the same `Input` shape.
+  - The computer only sees what a player could see, delayed by its level's reaction time; it never sees the other side's `Input`.
+- **Adding a move:** add one row to `MOVES` (`logic/moves.ts`: timings, reach, target, points) and one entry to `MOVE_POSES` (`art/poses.ts`), plus its poses in `POSES`. Rules code must not branch on a specific `MoveId`; tests enforce that every move has poses.
+- **`src/art/`: drawing.**
+  - `parts.ts` holds the SVG body parts, which become textures in `BootScene`.
+  - `Puppet` nests one Phaser Container per joint.
+  - `poseFor(fighterState, time)` is the only bridge from the rules to the art. Replacing the art later only changes `src/art/`.
+- **`src/scenes/`:** the scene flow is Boot → Title ⇄ HowTo → Fight (+ Pause overlay, which can open HowTo) → Result. The registry holds `level`, `firstMatchDone` and `keyHints`.
+- **`src/ui/`:** pure HUD helpers live in `hud.ts` and `copy.ts` (unit-tested); the Phaser drawing lives in `hudView.ts`, `button.ts` and `style.ts`.
+- **Sharp rendering:** layout is always in 1280×720 units, but the canvas is `RENDER_SCALE` times larger (`ui/renderScale.ts`: device pixels the game fills, chosen once at load, capped at 3). Every scene calls `fitView(this)` first in `create()`. Make text with `text()` or `TEXT_BASE` so it gets the matching resolution.
+
+### Phaser 4.2.1 workarounds (in `src/main.ts`): keep them unless re-verified
+
+- `render.maxTextures: 1`: multi-texture batching drew puppet parts with the wrong texture.
+- `fps.smoothStep: false`: Phaser capped frame deltas at 16.7 ms when unfocused or early on, slowing the fight; `FixedStep` limits catch-up itself.
+- `input.keyboard: false`, with keys from `src/input/keys.ts`: Phaser's keyboard re-dispatched queued events, so quick presses arrived twice. Keys are physical (`event.code`), so they work with any keyboard layout.
+
+## Tooling
+
+- Any tool: `scripts/check.mjs` (see Commands) drives a real browser for visual checks.
+- Claude Code only: `.claude/settings.json` enables the Playwright plugin (browser, keyboard input, screenshots, console). When its tools aren't loaded in a session, use `scripts/check.mjs`. It uses the `playwright-core` devDependency, pinned to the version whose `browsers.json` matches the installed Chromium.
+- Google Chrome is not installed on this machine. The setting `PLAYWRIGHT_MCP_BROWSER=chromium` in `.claude/settings.json` makes the plugin use Playwright's own Chromium; keep it. If the plugin reports a missing browser after an update, run `npx @playwright/mcp@latest install-browser chrome-for-testing`.
+- Screenshots go to `.playwright-mcp/`, which is gitignored.
+
+## Current state (update at the end of every piece of work)
+
+As of 2026-12-07:
+- Stage 1 is merged to `main`, and so are the spacing and scoring rules (PR #1).
+- All 104 tests pass; `npm run build` works.
+- Public repo: https://github.com/rona100/tkd-game (remote `origin`).
+
+## Decisions already made (don't reopen without asking the user)
+
+- **Stack and look:**
+  - Web tech only (Godot and Unity were rejected as too complex).
+  - 2D, not 3D.
+  - Phaser + TypeScript.
+  - Code-drawn comic-ink "puppet" fighters: thick black outlines, flat colors with one shadow tone, white dobok, red/blue gloves, head guards and foot protectors, speed lines on kicks.
+  - No filmed or traced real people.
+  - The user's reference pictures were stock art: style only, never used in the game.
+- **Roadmap:** local play against the computer, then free web hosting and online player vs player, then maybe a mobile app. Choices must keep the later steps possible.
+- **Stages:** each later stage adds moves.
+  - Stage 2: leg block and push.
+  - Stage 3: side-view kicks.
+  - Stage 4: turning kicks.
+  - Stage 5: jumping kicks.
+  - Then publishing.
+  - Each stage gets its own short design, and is built and played before the next one starts.
+- **Rules (spacing design):**
+  - A round ends at 60 points or when the clock runs out.
+  - No referee stop after every point (the user rejected it).
+  - The earlier "30-point cap / 12-point lead wins" idea was dropped.
+  - Equal walking speeds.
+  - A referee break only when a fighter is pinned at the edge or the fighters are clinched.
+  - A missed attack recovers longer (rule B).
+  - Rule C (a blocked kick pushes the attacker back) was held back.
+  - The user accepted two walk-in mashing rhythms that still sometimes win: Easy head kick and Medium punch, every 10 steps while walking. They are listed in `balance.test.ts`.
+
+## How to work here
+
+- **Steps for each feature:**
+  1. Talk it through with the user.
+  2. Write a short design doc in `docs/superpowers/specs/`. The user approves it.
+  3. Write a plan in `docs/superpowers/plans/`.
+  4. Build it test-first.
+  5. Review the whole branch.
+  6. Open a pull request.
+- **Ask first:** ask before merging, pushing, or anything public.
+  - Explain in plain words.
+  - When there's a choice, give your recommendation.
+- **Balance:**
+  - Tune the computer opponent by the simulation in `src/logic/balance.test.ts`, not by feel.
+  - Report the measured numbers to the user.
+- **Commits:**
+  - Use the repo's configured GitHub noreply email.
+  - This repo is public: no personal names, emails or local paths in files or commits.
+
+## Known small issues (deferred by the user; fix only when asked)
+
+- **From the spacing work:**
+  - `src/logic/match.test.ts`, test "no break starts mid-attack":
+    - The comment says the punch misses at gap 120, but punch reach is 124, so it lands.
+    - Nothing tests that a miss delays a break.
+  - `src/logic/balance.test.ts`: `KNOWN_GAPS` exempts the two accepted patterns completely. Better to cap them, for example at 3 of 6.
+  - `src/logic/ai.ts`: `prevSeenX` isn't cleared outside the `fight` phase. After a break, the computer reads the jump back to the start spot as an advance (about 20 steps of extra caution).
+  - No test for the exact range edge of "pinned": gap `OUT_OF_RANGE - 1` against `OUT_OF_RANGE`.
+- **From stage 1:**
+  - The RESUME listener is never removed.
+  - Held-key latches are not reset when `FightScene` is created.
+  - The result screen numbers rounds oddly.
+  - The round banner shows through the pause overlay.
+  - The game doesn't pause when the window loses focus.
+  - The buzzer test sets `lastScorer` by hand.
+
+## Next step
+
+1. The user plays the new rules and gives feedback: break frequency, the miss penalty, level difficulty.
+2. Then the stage 2 design: leg block and push.
