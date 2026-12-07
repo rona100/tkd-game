@@ -1,0 +1,20 @@
+import type { PoseName } from '../art/poses';
+
+export const HOWTO_CONTROLS: { keys: string; move: string; pose: PoseName | null }[] = [
+  { keys: '← →', move: 'Step', pose: 'step' },
+  { keys: '↓ hold', move: 'Arm block', pose: 'block' },
+  { keys: 'Z', move: 'Punch', pose: 'punch' },
+  { keys: 'X', move: 'Body kick', pose: 'body' },
+  { keys: 'C', move: 'Head kick', pose: 'head' },
+  { keys: 'V', move: 'Push kick', pose: 'push' },
+  { keys: 'Esc', move: 'Pause', pose: null },
+];
+
+export const HOWTO_SCORING =
+  'Punch to the body 1, kick to the body 2, kick to the head 3. Three rounds of 60 seconds, first to win 2 rounds.';
+
+export const HOWTO_TIPS = [
+  'Kicks score more, but leave you open while you recover.',
+  'Block when the opponent comes in.',
+  'Step out of range, then counter.',
+];

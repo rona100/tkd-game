@@ -58,7 +58,7 @@ export class FightScene extends Phaser.Scene {
     // Presses made while paused must not fire when the fight resumes.
     this.events.on(Phaser.Scenes.Events.RESUME, () => (this.pressed = { punch: false, body: false, head: false, push: false }));
 
-    if (import.meta.env.DEV) (window as unknown as { __tkd: unknown }).__tkd = { match: this.match };
+    if (import.meta.env.DEV) (window as unknown as { __tkd: unknown }).__tkd = { match: this.match, level };
   }
 
   update(time: number, delta: number) {
@@ -92,7 +92,7 @@ export class FightScene extends Phaser.Scene {
     }
     if (e.type === 'matchEnd') {
       this.registry.set('firstMatchDone', true);
-      console.log('match over:', e.winner);
+      this.scene.start('Result', { winner: e.winner, results: this.match.results });
     }
   }
 }

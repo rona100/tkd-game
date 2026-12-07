@@ -21,6 +21,6 @@ export class BootScene extends Phaser.Scene {
   create() {
     for (const url of this.urls) URL.revokeObjectURL(url);
     this.registry.set({ level: 'medium', firstMatchDone: false, keyHints: 'auto' });
-    this.scene.start('Fight');
+    this.scene.start('Title');
   }
 }

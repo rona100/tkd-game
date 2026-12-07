@@ -2,7 +2,10 @@ import Phaser from 'phaser';
 import { GAME_H, GAME_W } from './logic/constants';
 import { BootScene } from './scenes/BootScene';
 import { FightScene } from './scenes/FightScene';
+import { HowToScene } from './scenes/HowToScene';
 import { PauseScene } from './scenes/PauseScene';
+import { ResultScene } from './scenes/ResultScene';
+import { TitleScene } from './scenes/TitleScene';
 
 const game = new Phaser.Game({
   type: Phaser.AUTO,
@@ -22,7 +25,7 @@ const game = new Phaser.Game({
   fps: { smoothStep: false },
   // Keyboard comes from src/input/keys.ts (see there why), not Phaser's keyboard plugin.
   input: { keyboard: false },
-  scene: [BootScene, FightScene, PauseScene],
+  scene: [BootScene, TitleScene, HowToScene, FightScene, PauseScene, ResultScene],
 });
 
 if (import.meta.env.DEV) (window as unknown as { __game: Phaser.Game }).__game = game;

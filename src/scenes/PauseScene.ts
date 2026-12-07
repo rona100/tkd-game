@@ -37,12 +37,13 @@ export class PauseScene extends Phaser.Scene {
     keys().on(this, 'Escape', resume);
   }
 
-  protected openControls(): void {
-    console.log('Controls: How to play screen comes in the next step');
+  private openControls(): void {
+    this.scene.launch('HowTo', { returnTo: 'Pause' });
+    this.scene.sleep();
   }
 
-  protected quit(): void {
+  private quit(): void {
     this.scene.stop('Fight');
-    this.scene.start('Fight');
+    this.scene.start('Title');
   }
 }
