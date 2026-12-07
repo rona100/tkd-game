@@ -1,6 +1,6 @@
 # Spacing and round cap (stage 1 tuning): short design
 
-Status: draft for the user's approval, 2026-12-07.
+Status: approved by the user on 2026-12-07 (option A).
 Changes the stage 1 design (`2026-12-07-tkd-first-playable-design.md`) where it says so; everything else there stands.
 
 ## Why
