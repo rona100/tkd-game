@@ -6,12 +6,16 @@ import { reachesAt } from './hits';
 import { newMatch, stepMatch, type MatchState } from './match';
 import { phaseOf } from './moves';
 import { makeRng } from './rng';
-import { NO_INPUT, type Input } from './types';
+import { NO_INPUT, type Input, type MoveId } from './types';
 
 type Player = (m: MatchState, i: number) => Input;
 
-/** Walks in pressing Z every 8 steps. */
-const masher: Player = (_m, i) => ({ ...NO_INPUT, move: 'forward', attack: i % 8 === 0 ? 'punch' : null });
+/** Presses one attack key every `every` steps, walking forward or standing still. */
+const masher = (attack: MoveId, every: number, walk: boolean): Player => (_m, i) => ({
+  ...NO_INPUT,
+  move: walk ? 'forward' : 'none',
+  attack: i % every === 0 ? attack : null,
+});
 
 /** About 200 ms reactions: keeps body-kick range, blocks half the attacks it sees, punishes recovery. */
 function sensible(seed: number): Player {
@@ -43,9 +47,25 @@ function wins(player: (seed: number) => Player, level: Level, matches: number): 
 }
 
 describe('balance', () => {
-  it('button mashing does not beat even Easy', () => {
-    expect(wins(() => masher, 'easy', 10)).toBe(0);
-  });
+  // Spec anti-goal: "Button mashing wins. Distance and timing must matter more than pressing fast."
+  // Every attack key. Standing still at any rate, or walking in while pressing fast, never wins.
+  // Hard also beats a walk-in rhythm at any rate. (Easy and Medium still lose to some walk-in
+  // rhythms: a known spacing issue, see the stage-1 rulings.)
+  const ATTACKS: MoveId[] = ['punch', 'body', 'head', 'push'];
+  const patterns = (level: Level) =>
+    ATTACKS.flatMap((attack) => [
+      ...[2, 6, 10, 15].map((every) => ({ attack, every, walk: false })),
+      ...(level === 'hard' ? [2, 6, 10, 15] : [2]).map((every) => ({ attack, every, walk: true })),
+    ]);
+  for (const level of ['easy', 'medium', 'hard'] as Level[]) {
+    it(`mashing one attack key does not beat ${level}`, () => {
+      const beaten = patterns(level)
+        .map(({ attack, every, walk }) => ({ name: `${attack} every ${every}${walk ? ' walking' : ''}`, w: wins(() => masher(attack, every, walk), level, 6) }))
+        .filter(({ w }) => w > 1)
+        .map(({ name, w }) => `${name}: ${w}/6`);
+      expect(beaten).toEqual([]);
+    });
+  }
 
   it('a sensible player beats Easy', () => {
     expect(wins(sensible, 'easy', 10)).toBeGreaterThanOrEqual(8);

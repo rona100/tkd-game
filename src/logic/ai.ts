@@ -1,6 +1,7 @@
+import { ARENA, WALK_FWD } from './constants';
 import { reachesAt } from './hits';
 import type { MatchState } from './match';
-import { MOVES, phaseOf } from './moves';
+import { MOVES, phaseOf, totalFrames } from './moves';
 import type { Rng } from './rng';
 import { NO_INPUT, type FighterState, type Input, type MoveId, type Phase, type Side } from './types';
 
@@ -13,14 +14,18 @@ export interface LevelParams {
   goodChoice: number;
   /** Chance of blocking a visible attack (rolled once per attack). */
   blockChance: number;
-  /** Chance per step of attacking when in range. */
+  /** Chance per step of stepping in to attack when near range. */
   attackChance: number;
+  /** Chance of countering an opponent's spent attack (rolled once per attack). */
+  punishChance: number;
+  /** Chance per step of kicking an opponent who has stepped into range without attacking. */
+  stopHitChance: number;
 }
 
 export const LEVELS: Record<Level, LevelParams> = {
-  easy: { reactionFrames: 24, goodChoice: 0.5, blockChance: 0.15, attackChance: 0.03 },
-  medium: { reactionFrames: 16, goodChoice: 0.7, blockChance: 0.35, attackChance: 0.05 },
-  hard: { reactionFrames: 10, goodChoice: 0.9, blockChance: 0.6, attackChance: 0.07 },
+  easy: { reactionFrames: 20, goodChoice: 0.5, blockChance: 0.15, attackChance: 0.03, punishChance: 0.7, stopHitChance: 0.07 },
+  medium: { reactionFrames: 15, goodChoice: 0.7, blockChance: 0.35, attackChance: 0.05, punishChance: 0.8, stopHitChance: 0.1 },
+  hard: { reactionFrames: 10, goodChoice: 0.9, blockChance: 0.5, attackChance: 0.07, punishChance: 0.85, stopHitChance: 0.15 },
 };
 
 /** What a player could see of the opponent: position and the visible move and phase. */
@@ -29,14 +34,45 @@ export interface Seen {
   action: FighterState['action'];
   move: MoveId | null;
   phase: Phase | null;
+  /** How far into its current action (a player can see how far a kick has got). */
+  frame: number;
   /** Increases each time the opponent starts an attack. */
   attackId: number;
 }
 
 const ALL_MOVES = Object.keys(MOVES) as MoveId[];
-const TARGET_MIN = 130;
-const TARGET_MAX = 175;
-const DEAD_ZONE = 8;
+/** The farthest distance each move reaches. */
+const RANGE = Object.fromEntries(
+  ALL_MOVES.map((id) => {
+    let farthest = 0;
+    for (let d = 0; d <= 400; d++) if (reachesAt(id, d)) farthest = d;
+    return [id, farthest];
+  }),
+) as Record<MoveId, number>;
+/** Just past the farthest distance any move reaches: the edge of kicking range. */
+export const OUT_OF_RANGE = Math.max(...Object.values(RANGE)) + 1;
+/** Hover just outside kicking range; step in only to attack. */
+const TARGET_MIN = OUT_OF_RANGE + 2;
+const TARGET_MAX = OUT_OF_RANGE + 12;
+const DEAD_ZONE = 4;
+/** The soonest any attack can become active after the opponent recovers. */
+const QUICKEST_WINDUP = Math.min(...ALL_MOVES.map((id) => MOVES[id].windup));
+const APPROACH_STEPS = 40;
+/** Don't step in on its own until the opponent has stopped attacking for this long. */
+const CALM_STEPS = 20;
+/** Steps of walking forward before `move` reaches from `dist`. */
+const stepsToReach = (move: MoveId, dist: number) => Math.max(0, Math.ceil((dist - RANGE[move]) / WALK_FWD));
+
+/** A visible opponent attack, timed from its public move data. Times are in this AI's steps. */
+interface Threat {
+  id: number;
+  move: MoveId;
+  /** Its strike is over after this. */
+  dangerUntil: number;
+  /** The opponent can't strike again before this. */
+  openUntil: number;
+  punish: boolean;
+}
 
 /** Computer-controlled fighter. Call next() once per step, before stepMatch. */
 export class ComputerOpponent {
@@ -45,8 +81,17 @@ export class ComputerOpponent {
   private attackCount = 0;
   private rolledFor = -1;
   private blockFor = -1;
-  private targetDist = 150;
+  private targetDist = TARGET_MIN;
   private retargetIn = 0;
+  private now = 0;
+  private threat: Threat | null = null;
+  private approach: { move: MoveId; until: number } | null = null;
+  /** When the opponent was last seen attacking, and with what. */
+  private lastAttackSeen = -Infinity;
+  private lastAttackMove: MoveId | null = null;
+  /** When the opponent was last seen stepping toward this AI. */
+  private lastAdvanceSeen = -Infinity;
+  private prevSeenX: number | null = null;
 
   constructor(
     private readonly side: Side,
@@ -57,51 +102,122 @@ export class ComputerOpponent {
   }
 
   next(m: MatchState): Input {
+    this.now++;
     const self = m[this.side];
     const opp = m[this.side === 'red' ? 'blue' : 'red'];
     const seen = this.see(opp);
-    if (m.phase !== 'fight' || self.action === 'attack' || self.action === 'hit') return NO_INPUT;
-
+    // While busy (attacking or stunned) it isn't reading the opponent: it picks up from what it
+    // sees once free. (Tracking during that time made it more passive; see balance.test.ts.)
+    if (m.phase !== 'fight' || self.action === 'attack' || self.action === 'hit') {
+      this.approach = null;
+      return NO_INPUT;
+    }
     const dist = Math.abs(seen.x - self.x);
-    const reaching = ALL_MOVES.filter((id) => reachesAt(id, dist));
+    const cornered = self.facing === 1 ? self.x <= ARENA.left : self.x >= ARENA.right;
+    this.noticeAttack(seen);
+    if (this.prevSeenX !== null && dist < Math.abs(this.prevSeenX - self.x) - 0.5) this.lastAdvanceSeen = this.now;
+    this.prevSeenX = seen.x;
 
-    // Block a visible attack that would reach (decided once per attack).
-    if ((seen.phase === 'windup' || seen.phase === 'active') && seen.move && reachesAt(seen.move, dist - 10)) {
-      if (this.rolledFor !== seen.attackId) {
-        this.rolledFor = seen.attackId;
-        if (this.rng() < this.params.blockChance) this.blockFor = seen.attackId;
+    // A visible attack is coming: block (decided once per attack) or back off; never walk into it.
+    const t = this.threat;
+    if (t && this.now < t.dangerUntil) {
+      if (reachesAt(t.move, dist - 10)) {
+        if (this.rolledFor !== t.id) {
+          this.rolledFor = t.id;
+          if (this.rng() < this.params.blockChance) this.blockFor = t.id;
+        }
+        // Pinned at the mat edge, backing off does nothing: block instead.
+        return this.blockFor === t.id || cornered ? { ...NO_INPUT, block: true } : { ...NO_INPUT, move: 'back' };
       }
-      if (this.blockFor === seen.attackId) return { ...NO_INPUT, block: true };
     }
 
-    // Punish an opponent who is recovering or stunned.
-    if ((seen.phase === 'recovery' || seen.action === 'hit') && reaching.length) {
+    // Its strike is spent: counter, but only with a move that can step in and land before
+    // the opponent can strike again.
+    // (A strike that can't reach is a whiff: the counter can start at once.)
+    if (t && t.punish && this.now < t.openUntil && (this.now >= t.dangerUntil || !reachesAt(t.move, dist - 10))) {
+      const inTime = ALL_MOVES.filter((id) => this.now + stepsToReach(id, dist) + MOVES[id].windup < t.openUntil);
+      const reaching = inTime.filter((id) => reachesAt(id, dist));
+      if (reaching.length) {
+        t.punish = false;
+        return { ...NO_INPUT, attack: this.choose(reaching, inTime) };
+      }
+      if (inTime.length) return { ...NO_INPUT, move: 'forward' };
+    }
+
+    // The opponent has stepped into range without attacking: hit them as they come in.
+    const reaching = ALL_MOVES.filter((id) => reachesAt(id, dist));
+    if (seen.action !== 'attack' && reaching.length && this.rng() < this.params.stopHitChance) {
+      this.approach = null;
       return { ...NO_INPUT, attack: this.choose(reaching) };
     }
 
-    if (reaching.length && this.rng() < this.params.attackChance) {
-      return { ...NO_INPUT, attack: this.choose(reaching) };
+    // Step in to attack on its own initiative.
+    if (this.approach) {
+      if (this.now > this.approach.until) this.approach = null;
+      else if (reachesAt(this.approach.move, dist)) {
+        const attack = this.approach.move;
+        this.approach = null;
+        return { ...NO_INPUT, attack };
+      } else return { ...NO_INPUT, move: 'forward' };
+    }
+    // Step in on its own only once the opponent has stopped attacking: a fighter who keeps
+    // kicking is only safe to enter right after a kick (the counter above).
+    const calm = this.now - this.lastAttackSeen > CALM_STEPS;
+    if (calm && dist <= TARGET_MAX + 20 && this.rng() < this.params.attackChance) {
+      const near = ALL_MOVES.filter((id) => reachesAt(id, OUT_OF_RANGE - 20));
+      this.approach = { move: this.choose(near, ALL_MOVES), until: this.now + APPROACH_STEPS };
+      return { ...NO_INPUT, move: 'forward' };
     }
 
+    // Footwork: hover just outside kicking range.
     if (--this.retargetIn <= 0) {
       this.targetDist = TARGET_MIN + this.rng() * (TARGET_MAX - TARGET_MIN);
       this.retargetIn = 60 + Math.floor(this.rng() * 61);
     }
-    if (dist > this.targetDist + DEAD_ZONE) return { ...NO_INPUT, move: 'forward' };
+    // Close in while the opponent is calm. Against one who keeps attacking, close in only to just
+    // outside the reach of the move they keep using, between their strikes, so a counter can land.
+    if (calm && dist > this.targetDist + DEAD_ZONE) return { ...NO_INPUT, move: 'forward' };
+    const edge = this.lastAttackMove ? RANGE[this.lastAttackMove] + 6 : Infinity;
+    const recovering = seen.action === 'attack' && t?.id === seen.attackId && this.now >= t.dangerUntil;
+    const holding = this.now - this.lastAdvanceSeen > CALM_STEPS;
+    if (!calm && holding && recovering && dist > edge + DEAD_ZONE) return { ...NO_INPUT, move: 'forward' };
     if (dist < this.targetDist - DEAD_ZONE) return { ...NO_INPUT, move: 'back' };
     return NO_INPUT;
+  }
+
+  /**
+   * The first time an opponent attack is seen, work out when it ends from the move's public
+   * timings (as a player knows how long a kick takes). Seen info is reactionFrames old.
+   */
+  private noticeAttack(seen: Seen): void {
+    if (seen.action === 'attack' && seen.move) {
+      this.lastAttackSeen = this.now;
+      this.lastAttackMove = seen.move;
+    }
+    if (seen.action !== 'attack' || !seen.move || seen.attackId === this.threat?.id) return;
+    const mv = MOVES[seen.move];
+    const start = this.now - this.params.reactionFrames - seen.frame;
+    this.threat = {
+      id: seen.attackId,
+      move: seen.move,
+      dangerUntil: start + mv.windup + mv.active,
+      openUntil: start + totalFrames(mv) + QUICKEST_WINDUP,
+      punish: this.rng() < this.params.punishChance,
+    };
+    this.approach = null;
   }
 
   /** Records what is visible now and returns what was visible reactionFrames ago. */
   private see(opp: FighterState): Seen {
     if (opp.action === 'attack' && opp.frame === 0) this.attackCount++;
-    this.history.push({ x: opp.x, action: opp.action, move: opp.move, phase: phaseOf(opp), attackId: this.attackCount });
+    this.history.push({ x: opp.x, action: opp.action, move: opp.move, phase: phaseOf(opp), frame: opp.frame, attackId: this.attackCount });
     if (this.history.length > this.params.reactionFrames + 1) this.history.shift();
     return this.history[0];
   }
 
-  private choose(reaching: MoveId[]): MoveId {
-    const pool = this.rng() < this.params.goodChoice ? reaching : ALL_MOVES;
+  /** A good move with probability goodChoice, otherwise any from `fallback`. */
+  private choose(good: MoveId[], fallback: MoveId[] = ALL_MOVES): MoveId {
+    const pool = good.length && this.rng() < this.params.goodChoice ? good : fallback;
     return pool[Math.floor(this.rng() * pool.length)];
   }
 }

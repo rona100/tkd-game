@@ -39,6 +39,8 @@ export class PauseScene extends Phaser.Scene {
 
   private openControls(): void {
     this.scene.launch('HowTo', { returnTo: 'Pause' });
+    // Scenes draw in list order and launch() doesn't reorder: put How to play above the paused fight.
+    this.scene.bringToTop('HowTo');
     this.scene.sleep();
   }
 
