@@ -11,7 +11,7 @@ export const HOWTO_CONTROLS: { keys: string; move: string; pose: PoseName | null
 ];
 
 export const HOWTO_SCORING =
-  'Punch to the body 1, kick to the body 2, kick to the head 3. Three rounds of 60 seconds, first to win 2 rounds.';
+  'Punch to the body 1, kick to the body 2, kick to the head 3. Three rounds of 60 seconds, first to win 2 rounds. A round also ends when a fighter reaches 60 points.';
 
 export const HOWTO_TIPS = [
   'Kicks score more, but leave you open while you recover.',

@@ -164,3 +164,46 @@
 
 - [ ] **Step 6: Commit** with the measured numbers in the message body.
   `git commit -m "test: full mashing check on every level under the new spacing rules"`, plus `ai.ts` if it was retuned.
+
+### Task 4: A missed attack recovers longer (rule B, spec addendum)
+
+**Files:**
+- Modify: `src/logic/constants.ts`, `src/logic/types.ts`, `src/logic/fighter.ts`, `src/art/poses.ts`
+- Test: `src/logic/fighter.test.ts`, `src/logic/match.test.ts`, `src/art/poses.test.ts`
+
+**Interfaces:**
+- `MISS_RECOVERY = 12` in `constants.ts`.
+- `FighterState.recovery: number`: the current attack's recovery length.
+  - It is set to `MOVES[move].recovery` when the attack starts.
+  - It grows by `MISS_RECOVERY` on the first recovery frame if `!hasHit`.
+- `attackFrames(f: FighterState): number`, in `moves.ts`: `windup + active + f.recovery`. The attack ends there.
+- `phaseOf` is unchanged: the frames after the strike are still `'recovery'`.
+
+- [ ] **Step 1: Write failing tests.**
+  - `fighter.test.ts`:
+    - `'a missed punch recovers MISS_RECOVERY steps longer'`: a punch with nobody near stays in `'attack'` for `totalFrames + MISS_RECOVERY` steps.
+    - `'a punch that connected recovers normally'`: set `hasHit = true` during active. It ends after `totalFrames`.
+  - `match.test.ts`, `'a blocked kick is not a miss'`: a body kick into a blocking defender ends after `totalFrames(MOVES.body)` steps.
+  - `poses.test.ts`, `'missed recovery stretches the recovery pose'`: with `recovery` extended, `poseFor` at the last frame is guard, and halfway through equals the unextended pose at its halfway frame.
+- [ ] **Step 2: Run them and check they fail.**
+  Run: `npx vitest run src/logic/fighter.test.ts src/logic/match.test.ts src/art/poses.test.ts`
+  Expected: FAIL.
+- [ ] **Step 3: Implement** as in the Interfaces block. `poseFor` uses `f.recovery` instead of `m.recovery`.
+- [ ] **Step 4: Run the tests and check they pass:** `npm test`, excluding balance, and `npm run typecheck`.
+- [ ] **Step 5: Commit.**
+  `feat(logic): a missed attack recovers longer`
+
+### Task 5: The computer sees misses; full mashing check with no exceptions
+
+**Files:** `src/logic/ai.ts`, `src/logic/balance.test.ts`
+
+- [ ] **Step 1:** Remove `KNOWN_EASY_GAPS` from `balance.test.ts`, then run it. Expected: either PASS, or the patterns that still win.
+- [ ] **Step 2:** Make the computer see misses.
+  - `Seen` gains `missed: boolean`, meaning the opponent is in recovery after a strike with `!hasHit`.
+  - When the computer sees the attack it is tracking as missed, it extends that threat's `openUntil` by `MISS_RECOVERY`, once.
+- [ ] **Step 3: Tune, at most 3 measured attempts.**
+  - Allowed knobs: `MISS_RECOVERY` (between 8 and 24), plus the Task 3 knobs.
+  - Measure with a throwaway scratch test: mashing results, sensible-player wins, points per round, breaks per round, and rounds ending at the cap.
+  - If it still fails after 3 attempts, stop and report to the user.
+- [ ] **Step 4:** Run `npm test`, `npm run typecheck`, `npm run build`, and a live fight check (`scripts/check.mjs`, no console errors).
+- [ ] **Step 5: Commit**, with the measured numbers in the message.

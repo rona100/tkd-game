@@ -34,9 +34,9 @@ function sensible(seed: number): Player {
   };
 }
 
-function wins(player: (seed: number) => Player, level: Level, matches: number): number {
+function wins(player: (seed: number) => Player, level: Level, matches: number, firstSeed = 1): number {
   let won = 0;
-  for (let seed = 1; seed <= matches; seed++) {
+  for (let seed = firstSeed; seed < firstSeed + matches; seed++) {
     const m = newMatch();
     const ai = new ComputerOpponent('blue', level, makeRng(seed));
     const p = player(seed);
@@ -48,20 +48,24 @@ function wins(player: (seed: number) => Player, level: Level, matches: number): 
 
 describe('balance', () => {
   // Spec anti-goal: "Button mashing wins. Distance and timing must matter more than pressing fast."
-  // Every attack key. Standing still at any rate, or walking in while pressing fast, never wins.
-  // Hard also beats a walk-in rhythm at any rate. (Easy and Medium still lose to some walk-in
-  // rhythms: a known spacing issue, see the stage-1 rulings.)
+  // Every attack key, pressed at several rates, standing still or walking in, on every level.
+  // Known gaps after rules A and B (see the spacing design): each still wins a few of 6.
+  // Listed so that any other pattern that starts winning fails the test.
+  const KNOWN_GAPS: Record<Level, string[]> = {
+    easy: ['head every 10 walking'],
+    medium: ['punch every 10 walking'],
+    hard: [],
+  };
   const ATTACKS: MoveId[] = ['punch', 'body', 'head', 'push'];
-  const patterns = (level: Level) =>
-    ATTACKS.flatMap((attack) => [
-      ...[2, 6, 10, 15].map((every) => ({ attack, every, walk: false })),
-      ...(level === 'hard' ? [2, 6, 10, 15] : [2]).map((every) => ({ attack, every, walk: true })),
-    ]);
+  const patterns = () =>
+    ATTACKS.flatMap((attack) =>
+      [2, 6, 10, 15].flatMap((every) => [false, true].map((walk) => ({ attack, every, walk }))),
+    );
   for (const level of ['easy', 'medium', 'hard'] as Level[]) {
     it(`mashing one attack key does not beat ${level}`, () => {
-      const beaten = patterns(level)
+      const beaten = patterns()
         .map(({ attack, every, walk }) => ({ name: `${attack} every ${every}${walk ? ' walking' : ''}`, w: wins(() => masher(attack, every, walk), level, 6) }))
-        .filter(({ w }) => w > 1)
+        .filter(({ name, w }) => w > 1 && !KNOWN_GAPS[level].includes(name))
         .map(({ name, w }) => `${name}: ${w}/6`);
       expect(beaten).toEqual([]);
     });
@@ -75,5 +79,13 @@ describe('balance', () => {
     const w = wins(sensible, 'hard', 30);
     expect(w).toBeGreaterThanOrEqual(3);
     expect(w).toBeLessThanOrEqual(15);
+    // Not just on seeds 1–30: Hard wins at least half of 60 other matches too.
+    expect(wins(sensible, 'hard', 60, 101)).toBeLessThanOrEqual(30);
+  });
+
+  it('the levels get harder in order: Easy, then Medium, then Hard', () => {
+    const [easy, medium, hard] = (['easy', 'medium', 'hard'] as Level[]).map((l) => wins(sensible, l, 40, 101));
+    expect(medium).toBeLessThan(easy);
+    expect(hard).toBeLessThan(medium);
   });
 });

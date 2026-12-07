@@ -9,6 +9,7 @@ const attacking = (move: MoveId, frame: number) => {
   f.action = 'attack';
   f.move = move;
   f.frame = frame;
+  f.recovery = MOVES[move].recovery;
   return f;
 };
 
@@ -17,6 +18,17 @@ const expectPose = (actual: Pose, expected: Pose) => {
 };
 
 describe('poseFor', () => {
+  it('missed recovery stretches the recovery pose', () => {
+    const m = MOVES.body;
+    const start = m.windup + m.active;
+    const normal = attacking('body', start + m.recovery / 2);
+    const missed = attacking('body', start + m.recovery);
+    missed.recovery = m.recovery * 2;
+    expectPose(poseFor(missed, 0), poseFor(normal, 0));
+    missed.frame = start + missed.recovery;
+    expectPose(poseFor(missed, 0), POSES.guard);
+  });
+
   it('idle red at time 0 is the guard pose', () => {
     expectPose(poseFor(newFighter('red'), 0), POSES.guard);
   });

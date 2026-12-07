@@ -44,6 +44,8 @@ export interface FighterState {
   frame: number;
   /** This attack already connected (hit or blocked). */
   hasHit: boolean;
+  /** Recovery length of the current attack: the move's, plus MISS_RECOVERY if it missed. */
+  recovery: number;
   /** Units still to slide backward. */
   knockback: number;
   /** Hit-stun steps left. */

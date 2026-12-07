@@ -10,6 +10,9 @@ export const MOVES: Record<MoveId, MoveDef> = {
 
 export const totalFrames = (m: MoveDef): number => m.windup + m.active + m.recovery;
 
+/** How long a fighter's current attack lasts, including any extra recovery after a miss. */
+export const attackFrames = (f: FighterState): number => (f.move ? MOVES[f.move].windup + MOVES[f.move].active + f.recovery : 0);
+
 export function phaseOf(f: FighterState): Phase | null {
   if (f.action !== 'attack' || f.move === null) return null;
   const m = MOVES[f.move];

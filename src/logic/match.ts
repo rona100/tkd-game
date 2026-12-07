@@ -1,19 +1,24 @@
-import { ARENA, INTRO_FRAMES, MIN_GAP, ROUND_END_FRAMES, ROUND_FRAMES, ROUNDS_TO_WIN } from './constants';
+import {
+  ARENA, BREAK_FRAMES, INTRO_FRAMES, MIN_GAP, ROUND_END_FRAMES, ROUND_FRAMES, ROUND_POINT_CAP, ROUNDS_TO_WIN, STUCK_FRAMES,
+} from './constants';
 import { newFighter, stepFighter } from './fighter';
-import { strikeLands, strikeTip } from './hits';
+import { OUT_OF_RANGE, strikeLands, strikeTip } from './hits';
 import { MOVES } from './moves';
 import type { Area, FighterState, Input, MoveDef, Side } from './types';
 
 export interface RoundResult { red: number; blue: number; winner: Side | null } // null = replayed
 
 export interface MatchState {
-  phase: 'intro' | 'fight' | 'roundEnd' | 'over';
+  /** 'break': the referee has separated fighters who were stuck; the clock keeps running. */
+  phase: 'intro' | 'fight' | 'break' | 'roundEnd' | 'over';
   phaseFrame: number;
   round: number;
   clock: number;
   score: Record<Side, number>;
   roundsWon: Record<Side, number>;
   lastScorer: Side | 'both' | null;
+  /** Steps in a row the fight has been stuck (pinned at the edge or clinched). */
+  stuckFrames: number;
   results: RoundResult[];
   red: FighterState;
   blue: FighterState;
@@ -36,6 +41,7 @@ export function newMatch(): MatchState {
     score: { red: 0, blue: 0 },
     roundsWon: { red: 0, blue: 0 },
     lastScorer: null,
+    stuckFrames: 0,
     results: [],
     red: newFighter('red'),
     blue: newFighter('blue'),
@@ -114,6 +120,23 @@ function roundWinner(m: MatchState): Side | null {
   return m.lastScorer === 'red' || m.lastScorer === 'blue' ? m.lastScorer : null;
 }
 
+/** Pinned at the mat edge with the opponent in kicking range, or clinched at the minimum gap. */
+function isStuck(m: MatchState): boolean {
+  const gap = m.blue.x - m.red.x;
+  const pinned = (m.red.x <= ARENA.left || m.blue.x >= ARENA.right) && gap < OUT_OF_RANGE;
+  return pinned || gap <= MIN_GAP + 0.5;
+}
+
+/** Records the round result and starts the round-end pause. */
+function endRound(m: MatchState, events: MatchEvent[]): MatchEvent[] {
+  const winner = roundWinner(m);
+  m.results.push({ red: m.score.red, blue: m.score.blue, winner });
+  if (winner) m.roundsWon[winner]++;
+  enter(m, 'roundEnd');
+  events.push({ type: 'roundEnd', winner });
+  return events;
+}
+
 function enter(m: MatchState, phase: MatchState['phase']): void {
   m.phase = phase;
   m.phaseFrame = 0;
@@ -128,14 +151,23 @@ export function stepMatch(m: MatchState, inputs: Record<Side, Input>): MatchEven
 
     case 'fight': {
       const events = fightStep(m, inputs);
-      if (--m.clock > 0) return events;
-      const winner = roundWinner(m);
-      m.results.push({ red: m.score.red, blue: m.score.blue, winner });
-      if (winner) m.roundsWon[winner]++;
-      enter(m, 'roundEnd');
-      events.push({ type: 'roundEnd', winner });
+      m.clock--;
+      if (m.clock <= 0 || Math.max(m.score.red, m.score.blue) >= ROUND_POINT_CAP) return endRound(m, events);
+      m.stuckFrames = isStuck(m) ? m.stuckFrames + 1 : 0;
+      const busy = (f: FighterState) => f.action === 'attack' || f.action === 'hit';
+      if (m.stuckFrames >= STUCK_FRAMES && !busy(m.red) && !busy(m.blue)) {
+        m.red = newFighter('red');
+        m.blue = newFighter('blue');
+        m.stuckFrames = 0;
+        enter(m, 'break');
+      }
       return events;
     }
+
+    case 'break':
+      if (--m.clock <= 0) return endRound(m, []);
+      if (++m.phaseFrame >= BREAK_FRAMES) enter(m, 'fight');
+      return [];
 
     case 'roundEnd': {
       if (++m.phaseFrame < ROUND_END_FRAMES) return [];
@@ -150,6 +182,7 @@ export function stepMatch(m: MatchState, inputs: Record<Side, Input>): MatchEven
       m.blue = newFighter('blue');
       m.score = { red: 0, blue: 0 };
       m.lastScorer = null;
+      m.stuckFrames = 0;
       m.clock = ROUND_FRAMES;
       enter(m, 'intro');
       return [];

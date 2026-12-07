@@ -1,5 +1,5 @@
-import { ARENA, WALK_FWD } from './constants';
-import { reachesAt } from './hits';
+import { ARENA, MISS_RECOVERY, WALK_FWD } from './constants';
+import { OUT_OF_RANGE, RANGE, reachesAt } from './hits';
 import type { MatchState } from './match';
 import { MOVES, phaseOf, totalFrames } from './moves';
 import type { Rng } from './rng';
@@ -23,9 +23,9 @@ export interface LevelParams {
 }
 
 export const LEVELS: Record<Level, LevelParams> = {
-  easy: { reactionFrames: 20, goodChoice: 0.5, blockChance: 0.15, attackChance: 0.03, punishChance: 0.7, stopHitChance: 0.07 },
-  medium: { reactionFrames: 15, goodChoice: 0.7, blockChance: 0.35, attackChance: 0.05, punishChance: 0.8, stopHitChance: 0.1 },
-  hard: { reactionFrames: 10, goodChoice: 0.9, blockChance: 0.5, attackChance: 0.07, punishChance: 0.85, stopHitChance: 0.15 },
+  easy: { reactionFrames: 16, goodChoice: 0.5, blockChance: 0.15, attackChance: 0.03, punishChance: 0.7, stopHitChance: 0.12 },
+  medium: { reactionFrames: 14, goodChoice: 0.7, blockChance: 0.3, attackChance: 0.035, punishChance: 0.65, stopHitChance: 0.08 },
+  hard: { reactionFrames: 12, goodChoice: 0.9, blockChance: 0.4, attackChance: 0.07, punishChance: 0.8, stopHitChance: 0.12 },
 };
 
 /** What a player could see of the opponent: position and the visible move and phase. */
@@ -38,22 +38,14 @@ export interface Seen {
   frame: number;
   /** Increases each time the opponent starts an attack. */
   attackId: number;
+  /** Their strike is over and touched nothing: they are slow to recover (a player sees that). */
+  missed: boolean;
 }
 
 const ALL_MOVES = Object.keys(MOVES) as MoveId[];
-/** The farthest distance each move reaches. */
-const RANGE = Object.fromEntries(
-  ALL_MOVES.map((id) => {
-    let farthest = 0;
-    for (let d = 0; d <= 400; d++) if (reachesAt(id, d)) farthest = d;
-    return [id, farthest];
-  }),
-) as Record<MoveId, number>;
-/** Just past the farthest distance any move reaches: the edge of kicking range. */
-export const OUT_OF_RANGE = Math.max(...Object.values(RANGE)) + 1;
 /** Hover just outside kicking range; step in only to attack. */
-const TARGET_MIN = OUT_OF_RANGE + 2;
-const TARGET_MAX = OUT_OF_RANGE + 12;
+const TARGET_MIN = OUT_OF_RANGE + 12;
+const TARGET_MAX = OUT_OF_RANGE + 28;
 const DEAD_ZONE = 4;
 /** The soonest any attack can become active after the opponent recovers. */
 const QUICKEST_WINDUP = Math.min(...ALL_MOVES.map((id) => MOVES[id].windup));
@@ -72,6 +64,8 @@ interface Threat {
   /** The opponent can't strike again before this. */
   openUntil: number;
   punish: boolean;
+  /** openUntil already includes the miss recovery. */
+  missSeen: boolean;
 }
 
 /** Computer-controlled fighter. Call next() once per step, before stepMatch. */
@@ -115,7 +109,8 @@ export class ComputerOpponent {
     const dist = Math.abs(seen.x - self.x);
     const cornered = self.facing === 1 ? self.x <= ARENA.left : self.x >= ARENA.right;
     this.noticeAttack(seen);
-    if (this.prevSeenX !== null && dist < Math.abs(this.prevSeenX - self.x) - 0.5) this.lastAdvanceSeen = this.now;
+    // The opponent moved toward this AI (judged by their movement alone, not this AI's own steps).
+    if (this.prevSeenX !== null && (seen.x - this.prevSeenX) * Math.sign(self.x - seen.x) > 0.5) this.lastAdvanceSeen = this.now;
     this.prevSeenX = seen.x;
 
     // A visible attack is coming: block (decided once per attack) or back off; never walk into it.
@@ -132,9 +127,8 @@ export class ComputerOpponent {
     }
 
     // Its strike is spent: counter, but only with a move that can step in and land before
-    // the opponent can strike again.
-    // (A strike that can't reach is a whiff: the counter can start at once.)
-    if (t && t.punish && this.now < t.openUntil && (this.now >= t.dangerUntil || !reachesAt(t.move, dist - 10))) {
+    // the opponent can strike again. (Never step in while the strike is still coming.)
+    if (t && t.punish && this.now >= t.dangerUntil && this.now < t.openUntil) {
       const inTime = ALL_MOVES.filter((id) => this.now + stepsToReach(id, dist) + MOVES[id].windup < t.openUntil);
       const reaching = inTime.filter((id) => reachesAt(id, dist));
       if (reaching.length) {
@@ -181,7 +175,8 @@ export class ComputerOpponent {
     const recovering = seen.action === 'attack' && t?.id === seen.attackId && this.now >= t.dangerUntil;
     const holding = this.now - this.lastAdvanceSeen > CALM_STEPS;
     if (!calm && holding && recovering && dist > edge + DEAD_ZONE) return { ...NO_INPUT, move: 'forward' };
-    if (dist < this.targetDist - DEAD_ZONE) return { ...NO_INPUT, move: 'back' };
+    // Back off to the preferred distance, but not from an opponent who is still recovering.
+    if (dist < this.targetDist - DEAD_ZONE && !recovering) return { ...NO_INPUT, move: 'back' };
     return NO_INPUT;
   }
 
@@ -194,6 +189,11 @@ export class ComputerOpponent {
       this.lastAttackSeen = this.now;
       this.lastAttackMove = seen.move;
     }
+    const t = this.threat;
+    if (t && t.id === seen.attackId && seen.missed && !t.missSeen) {
+      t.missSeen = true;
+      t.openUntil += MISS_RECOVERY;
+    }
     if (seen.action !== 'attack' || !seen.move || seen.attackId === this.threat?.id) return;
     const mv = MOVES[seen.move];
     const start = this.now - this.params.reactionFrames - seen.frame;
@@ -203,6 +203,7 @@ export class ComputerOpponent {
       dangerUntil: start + mv.windup + mv.active,
       openUntil: start + totalFrames(mv) + QUICKEST_WINDUP,
       punish: this.rng() < this.params.punishChance,
+      missSeen: false,
     };
     this.approach = null;
   }
@@ -210,7 +211,7 @@ export class ComputerOpponent {
   /** Records what is visible now and returns what was visible reactionFrames ago. */
   private see(opp: FighterState): Seen {
     if (opp.action === 'attack' && opp.frame === 0) this.attackCount++;
-    this.history.push({ x: opp.x, action: opp.action, move: opp.move, phase: phaseOf(opp), frame: opp.frame, attackId: this.attackCount });
+    this.history.push({ x: opp.x, action: opp.action, move: opp.move, phase: phaseOf(opp), frame: opp.frame, attackId: this.attackCount, missed: phaseOf(opp) === 'recovery' && !opp.hasHit });
     if (this.history.length > this.params.reactionFrames + 1) this.history.shift();
     return this.history[0];
   }

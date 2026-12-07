@@ -73,3 +73,15 @@ It must still work with the new rules: equal speeds, and the break phase where i
 - How the break is drawn (banner text style).
 - Retuning the computer opponent.
 - Test structure.
+
+## Addendum: rule B (chosen by the user after A, 2026-12-07)
+
+A alone left Easy beatable by walk-in kick rhythms: body kick every 6 or 15 steps, or head kick every 15 steps, while walking forward. The user chose B.
+
+4. **A missed attack leaves you open.**
+   - A missed attack is a punch or kick whose strike ends without touching the opponent: not landed, not blocked.
+   - It recovers `MISS_RECOVERY` steps longer. The starting value is 12 steps (0.2 s), tuned by measurement between 8 and 24.
+   - The recovery pose stretches over the longer time, so the miss is visible.
+   - The computer opponent can see a miss, as a player can, and times its counter to the longer opening.
+
+**Check:** the same check as above, with no exceptions: no mashing pattern may win more than 1 of 6 matches on any level.

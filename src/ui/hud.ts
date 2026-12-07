@@ -14,6 +14,7 @@ export function formatClock(framesLeft: number): string {
 
 export function bannerFor(m: MatchState): string | null {
   if (m.phase === 'intro') return m.phaseFrame < FIGHT_BANNER_AT ? `Round ${m.round}` : 'Fight!';
+  if (m.phase === 'break') return 'Break!';
   if (m.phase === 'roundEnd') {
     const winner = m.results[m.results.length - 1]?.winner;
     if (winner === 'red') return 'Red wins the round';

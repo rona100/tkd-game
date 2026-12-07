@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { newFighter } from './fighter';
-import { reachesAt, strikeLands } from './hits';
+import { OUT_OF_RANGE, RANGE, reachesAt, strikeLands } from './hits';
 import { MOVES } from './moves';
 import type { FighterState, MoveId } from './types';
 
@@ -71,5 +71,17 @@ describe('reachesAt', () => {
         expect(reachesAt(move, D), `${move} at ${D}`).toBe(strikeLands(...activeAt(move, D)));
       }
     }
+  });
+});
+
+describe('OUT_OF_RANGE', () => {
+  it("is just past every move's reach", () => {
+    const ids = Object.keys(MOVES) as MoveId[];
+    for (const id of ids) {
+      expect(reachesAt(id, RANGE[id]), id).toBe(true);
+      expect(reachesAt(id, RANGE[id] + 1), id).toBe(false);
+    }
+    expect(ids.some((id) => reachesAt(id, OUT_OF_RANGE - 1))).toBe(true);
+    for (let d = OUT_OF_RANGE; d < OUT_OF_RANGE + 100; d++) expect(ids.some((id) => reachesAt(id, d))).toBe(false);
   });
 });

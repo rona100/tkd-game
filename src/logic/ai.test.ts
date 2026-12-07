@@ -95,14 +95,3 @@ describe('ComputerOpponent', () => {
     expect(scored).toBe(true);
   });
 });
-
-describe('OUT_OF_RANGE', () => {
-  it('is just past the farthest distance any move reaches', async () => {
-    const { OUT_OF_RANGE } = await import('./ai');
-    const { reachesAt } = await import('./hits');
-    const { MOVES } = await import('./moves');
-    const ids = Object.keys(MOVES) as (keyof typeof MOVES)[];
-    expect(ids.some((id) => reachesAt(id, OUT_OF_RANGE - 1))).toBe(true);
-    for (let d = OUT_OF_RANGE; d < OUT_OF_RANGE + 100; d++) expect(ids.some((id) => reachesAt(id, d))).toBe(false);
-  });
-});

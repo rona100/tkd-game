@@ -42,3 +42,15 @@ export function strikeTip(att: FighterState): { x: number; y: number } {
   const m = MOVES[att.move!];
   return { x: att.x + att.facing * m.reach, y: m.strikeY };
 }
+
+/** The farthest distance each move reaches. */
+export const RANGE = Object.fromEntries(
+  (Object.keys(MOVES) as MoveId[]).map((id) => {
+    let farthest = 0;
+    for (let d = 0; d <= 400; d++) if (reachesAt(id, d)) farthest = d;
+    return [id, farthest];
+  }),
+) as Record<MoveId, number>;
+
+/** Just past the farthest distance any move reaches: the edge of kicking range. */
+export const OUT_OF_RANGE = Math.max(...Object.values(RANGE)) + 1;
