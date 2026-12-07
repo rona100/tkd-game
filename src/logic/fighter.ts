@@ -1,5 +1,5 @@
-import { KNOCKBACK_SPEED, START_X, WALK_BACK, WALK_FWD } from './constants';
-import { MOVES, totalFrames } from './moves';
+import { KNOCKBACK_SPEED, MISS_RECOVERY, START_X, WALK_BACK, WALK_FWD } from './constants';
+import { MOVES, attackFrames } from './moves';
 import type { FighterState, Input, Side } from './types';
 
 export function newFighter(side: Side): FighterState {
@@ -12,6 +12,7 @@ export function newFighter(side: Side): FighterState {
     move: null,
     frame: 0,
     hasHit: false,
+    recovery: 0,
     knockback: 0,
     stun: 0,
     stunTotal: 0,
@@ -37,7 +38,10 @@ export function stepFighter(f: FighterState, input: Input): void {
     if (f.stun === 0) setAction(f, 'idle');
   } else if (f.action === 'attack' && f.move !== null) {
     f.frame++;
-    if (f.frame >= totalFrames(MOVES[f.move])) {
+    const m = MOVES[f.move];
+    // The strike is over and touched nothing: a miss leaves the attacker open for longer.
+    if (f.frame === m.windup + m.active && !f.hasHit) f.recovery += MISS_RECOVERY;
+    if (f.frame >= attackFrames(f)) {
       f.move = null;
       setAction(f, 'idle');
     }
@@ -50,6 +54,7 @@ export function stepFighter(f: FighterState, input: Input): void {
     f.move = input.attack;
     f.frame = 0;
     f.hasHit = false;
+    f.recovery = MOVES[input.attack].recovery;
   } else if (input.move !== 'none') {
     const dir = input.move === 'forward' ? 1 : -1;
     if (f.action === 'step' && f.stepDir !== dir) f.frame = -1; // direction change restarts the step

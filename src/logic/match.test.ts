@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { ARENA, BREAK_FRAMES, INTRO_FRAMES, MIN_GAP, ROUND_END_FRAMES, ROUND_FRAMES, START_X, STUCK_FRAMES } from './constants';
 import { OUT_OF_RANGE } from './hits';
 import { fightStep, newMatch, stepMatch, type MatchEvent, type MatchState } from './match';
-import { MOVES } from './moves';
+import { MOVES, totalFrames } from './moves';
 import { NO_INPUT, type Input, type MoveId, type Side } from './types';
 
 const atk = (attack: MoveId): Input => ({ ...NO_INPUT, attack });
@@ -53,6 +53,17 @@ describe('fight step', () => {
     expect(events.filter((e) => e.type === 'blocked')).toHaveLength(1);
     expect(events.filter((e) => e.type === 'score')).toHaveLength(0);
     expect(m.score.red).toBe(0);
+  });
+
+  it('a blocked kick is not a miss', () => {
+    const m = fightAt(340, 500);
+    run(m, 1, () => ({ red: atk('body'), blue: block }));
+    let n = 0;
+    while (m.red.action === 'attack' && n < 200) {
+      run(m, 1, () => ({ blue: block }));
+      n++;
+    }
+    expect(n).toBe(totalFrames(MOVES.body));
   });
 
   it('blocked push kick still pushes', () => {

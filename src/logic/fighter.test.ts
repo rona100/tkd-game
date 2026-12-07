@@ -1,12 +1,34 @@
 import { describe, expect, it } from 'vitest';
-import { WALK_BACK, WALK_FWD } from './constants';
+import { MISS_RECOVERY, WALK_BACK, WALK_FWD } from './constants';
 import { newFighter, stepFighter } from './fighter';
-import { phaseOf } from './moves';
+import { MOVES, phaseOf, totalFrames } from './moves';
 import { NO_INPUT, type Input } from './types';
 
 const inp = (p: Partial<Input>): Input => ({ ...NO_INPUT, ...p });
 
 describe('stepFighter', () => {
+  /** Starts an attack, then counts the steps until the fighter is idle again. */
+  const attackLength = (move: 'punch' | 'body', connect: boolean) => {
+    const f = newFighter('red');
+    stepFighter(f, { ...NO_INPUT, attack: move });
+    let n = 0;
+    while (f.action === 'attack' && n < 200) {
+      if (connect && phaseOf(f) === 'active') f.hasHit = true;
+      stepFighter(f, NO_INPUT);
+      n++;
+    }
+    return n;
+  };
+
+  it('a missed punch recovers MISS_RECOVERY steps longer', () => {
+    expect(MISS_RECOVERY).toBe(12);
+    expect(attackLength('punch', false)).toBe(totalFrames(MOVES.punch) + MISS_RECOVERY);
+  });
+
+  it('a punch that connected recovers normally', () => {
+    expect(attackLength('punch', true)).toBe(totalFrames(MOVES.punch));
+  });
+
   it('walking forward and back are equally fast', () => {
     expect(WALK_FWD).toBe(2.2);
     expect(WALK_BACK).toBe(2.2);
@@ -37,6 +59,7 @@ describe('stepFighter', () => {
     for (let frame = 0; frame <= 21; frame++) {
       expect(f.frame).toBe(frame);
       phases.push(phaseOf(f));
+      if (phaseOf(f) === 'active') f.hasHit = true; // it connects: no extra recovery for a miss
       stepFighter(f, NO_INPUT);
     }
     expect(phases.slice(0, 6).every((p) => p === 'windup')).toBe(true);
@@ -48,7 +71,8 @@ describe('stepFighter', () => {
   it('attack pressed while attacking is dropped, not queued', () => {
     const f = newFighter('red');
     stepFighter(f, inp({ attack: 'punch' }));
-    for (let i = 0; i < 22; i++) stepFighter(f, inp({ attack: 'body' }));
+    // A punch at nobody misses: 22 steps plus the miss recovery.
+    for (let i = 0; i < 22 + MISS_RECOVERY; i++) stepFighter(f, inp({ attack: 'body' }));
     expect(f.action).toBe('idle');
     stepFighter(f, NO_INPUT);
     expect(f.action).toBe('idle');
