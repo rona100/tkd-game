@@ -1,4 +1,4 @@
-import { ARENA, MIN_GAP, ROUND_FRAMES } from './constants';
+import { ARENA, INTRO_FRAMES, MIN_GAP, ROUND_END_FRAMES, ROUND_FRAMES, ROUNDS_TO_WIN } from './constants';
 import { newFighter, stepFighter } from './fighter';
 import { strikeLands, strikeTip } from './hits';
 import { MOVES } from './moves';
@@ -108,6 +108,54 @@ export function fightStep(m: MatchState, inputs: Record<Side, Input>): MatchEven
   return events;
 }
 
+function roundWinner(m: MatchState): Side | null {
+  if (m.score.red !== m.score.blue) return m.score.red > m.score.blue ? 'red' : 'blue';
+  // Tied: whoever scored last. Nobody scored, or both scored on the same last step: replay.
+  return m.lastScorer === 'red' || m.lastScorer === 'blue' ? m.lastScorer : null;
+}
+
+function enter(m: MatchState, phase: MatchState['phase']): void {
+  m.phase = phase;
+  m.phaseFrame = 0;
+}
+
+/** Advances the whole match by one step. Changes `m` in place. Inputs only count in the fight phase. */
 export function stepMatch(m: MatchState, inputs: Record<Side, Input>): MatchEvent[] {
-  return fightStep(m, inputs);
+  switch (m.phase) {
+    case 'intro':
+      if (++m.phaseFrame >= INTRO_FRAMES) enter(m, 'fight');
+      return [];
+
+    case 'fight': {
+      const events = fightStep(m, inputs);
+      if (--m.clock > 0) return events;
+      const winner = roundWinner(m);
+      m.results.push({ red: m.score.red, blue: m.score.blue, winner });
+      if (winner) m.roundsWon[winner]++;
+      enter(m, 'roundEnd');
+      events.push({ type: 'roundEnd', winner });
+      return events;
+    }
+
+    case 'roundEnd': {
+      if (++m.phaseFrame < ROUND_END_FRAMES) return [];
+      const champion = (['red', 'blue'] as const).find((s) => m.roundsWon[s] >= ROUNDS_TO_WIN);
+      if (champion) {
+        m.winner = champion;
+        enter(m, 'over');
+        return [{ type: 'matchEnd', winner: champion }];
+      }
+      if (m.results[m.results.length - 1].winner !== null) m.round++;
+      m.red = newFighter('red');
+      m.blue = newFighter('blue');
+      m.score = { red: 0, blue: 0 };
+      m.lastScorer = null;
+      m.clock = ROUND_FRAMES;
+      enter(m, 'intro');
+      return [];
+    }
+
+    case 'over':
+      return [];
+  }
 }

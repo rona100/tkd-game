@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { ARENA, MIN_GAP } from './constants';
-import { fightStep, newMatch, type MatchEvent, type MatchState } from './match';
+import { ARENA, INTRO_FRAMES, MIN_GAP, ROUND_END_FRAMES, ROUND_FRAMES, START_X } from './constants';
+import { fightStep, newMatch, stepMatch, type MatchEvent, type MatchState } from './match';
 import { MOVES } from './moves';
 import { NO_INPUT, type Input, type MoveId, type Side } from './types';
 
@@ -122,5 +122,97 @@ describe('fight step', () => {
     for (let i = 0; i < 100; i++) fightStep(m, { red: NO_INPUT, blue: fwd });
     expect(m.red.x).toBe(ARENA.left);
     expect(m.blue.x - m.red.x).toBeCloseTo(MIN_GAP);
+  });
+});
+
+const none = { red: NO_INPUT, blue: NO_INPUT };
+
+/** A match in the fight phase about to run out of time, with the given round state. */
+function endingRound(p: Partial<MatchState>): MatchState {
+  const m = newMatch();
+  Object.assign(m, { phase: 'fight', clock: 1 }, p);
+  return m;
+}
+
+describe('rounds and match flow', () => {
+  it('intro lasts INTRO_FRAMES and ignores input', () => {
+    const m = newMatch();
+    const pushing = { red: { ...NO_INPUT, move: 'forward' as const, attack: 'body' as const }, blue: NO_INPUT };
+    for (let i = 0; i < INTRO_FRAMES - 1; i++) stepMatch(m, pushing);
+    expect(m.phase).toBe('intro');
+    expect(m.red.x).toBe(START_X.red);
+    expect(m.red.action).toBe('idle');
+    stepMatch(m, pushing);
+    expect(m.phase).toBe('fight');
+    expect(m.red.action).toBe('idle'); // the last intro step's attack did nothing
+    stepMatch(m, none);
+    expect(m.red.action).toBe('idle'); // and is not remembered into the fight
+  });
+
+  it('round ends when the clock runs out; higher score wins', () => {
+    const m = endingRound({ score: { red: 3, blue: 2 } });
+    const events = stepMatch(m, none);
+    expect(m.phase).toBe('roundEnd');
+    expect(m.roundsWon.red).toBe(1);
+    expect(m.results[0]).toEqual({ red: 3, blue: 2, winner: 'red' });
+    expect(events.filter((e) => e.type === 'roundEnd')).toEqual([{ type: 'roundEnd', winner: 'red' }]);
+  });
+
+  it('tie goes to last scorer', () => {
+    const m = endingRound({ score: { red: 2, blue: 2 }, lastScorer: 'blue' });
+    stepMatch(m, none);
+    expect(m.results[0].winner).toBe('blue');
+    expect(m.roundsWon.blue).toBe(1);
+  });
+
+  it('no points: round replayed with the same number', () => {
+    const m = endingRound({});
+    stepMatch(m, none);
+    expect(m.results[0]).toEqual({ red: 0, blue: 0, winner: null });
+    for (let i = 0; i < ROUND_END_FRAMES; i++) stepMatch(m, none);
+    expect(m.phase).toBe('intro');
+    expect(m.round).toBe(1);
+  });
+
+  it('tied with a simultaneous last hit: round replayed', () => {
+    const m = endingRound({ score: { red: 2, blue: 2 }, lastScorer: 'both' });
+    stepMatch(m, none);
+    expect(m.results[0].winner).toBeNull();
+    expect(m.roundsWon).toEqual({ red: 0, blue: 0 });
+  });
+
+  it('next round resets the fighters, score and clock', () => {
+    const m = endingRound({ score: { red: 1, blue: 0 }, lastScorer: 'red' });
+    m.red.x = 400;
+    m.blue.action = 'hit';
+    m.blue.stun = 5;
+    stepMatch(m, none);
+    for (let i = 0; i < ROUND_END_FRAMES; i++) stepMatch(m, none);
+    expect(m.phase).toBe('intro');
+    expect(m.round).toBe(2);
+    expect(m.score).toEqual({ red: 0, blue: 0 });
+    expect(m.lastScorer).toBeNull();
+    expect(m.clock).toBe(ROUND_FRAMES);
+    expect([m.red.x, m.blue.x]).toEqual([START_X.red, START_X.blue]);
+    expect([m.red.action, m.blue.action]).toEqual(['idle', 'idle']);
+  });
+
+  it('first to 2 rounds wins the match', () => {
+    const m = endingRound({ score: { red: 1, blue: 0 }, roundsWon: { red: 1, blue: 0 }, round: 2 });
+    stepMatch(m, none);
+    const events: MatchEvent[] = [];
+    for (let i = 0; i < ROUND_END_FRAMES; i++) events.push(...stepMatch(m, none));
+    expect(m.phase).toBe('over');
+    expect(m.winner).toBe('red');
+    expect(events).toEqual([{ type: 'matchEnd', winner: 'red' }]);
+    const snapshot = JSON.stringify(m);
+    expect(stepMatch(m, none)).toEqual([]);
+    expect(JSON.stringify(m)).toBe(snapshot);
+  });
+
+  it('the clock counts down only while fighting', () => {
+    const m = newMatch();
+    for (let i = 0; i < INTRO_FRAMES + 10; i++) stepMatch(m, none);
+    expect(m.clock).toBe(ROUND_FRAMES - 10);
   });
 });
