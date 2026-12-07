@@ -1,0 +1,19 @@
+import type { FighterState, MoveDef, MoveId, Phase } from './types';
+
+/** Every move is one row here (plus its poses in art/poses.ts). Timings are starting values, tuned by playing. */
+export const MOVES: Record<MoveId, MoveDef> = {
+  punch: { id: 'punch', windup: 6, active: 4, recovery: 12, reach: 100, strikeY: -45, target: 'body', points: 1, knockback: 16, blockKnockback: 4, hitstun: 14 },
+  body: { id: 'body', windup: 12, active: 6, recovery: 18, reach: 150, strikeY: -35, target: 'body', points: 2, knockback: 28, blockKnockback: 8, hitstun: 20 },
+  head: { id: 'head', windup: 18, active: 6, recovery: 26, reach: 145, strikeY: -105, target: 'head', points: 3, knockback: 28, blockKnockback: 8, hitstun: 26 },
+  push: { id: 'push', windup: 12, active: 6, recovery: 20, reach: 135, strikeY: -30, target: 'body', points: 2, knockback: 60, blockKnockback: 60, hitstun: 18 },
+};
+
+export const totalFrames = (m: MoveDef): number => m.windup + m.active + m.recovery;
+
+export function phaseOf(f: FighterState): Phase | null {
+  if (f.action !== 'attack' || f.move === null) return null;
+  const m = MOVES[f.move];
+  if (f.frame < m.windup) return 'windup';
+  if (f.frame < m.windup + m.active) return 'active';
+  return 'recovery';
+}
