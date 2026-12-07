@@ -1,0 +1,49 @@
+import { describe, expect, it } from 'vitest';
+import { newFighter } from '../logic/fighter';
+import { MOVES } from '../logic/moves';
+import type { MoveId } from '../logic/types';
+import { MOVE_POSES, POSES, poseFor, type Pose } from './poses';
+
+const attacking = (move: MoveId, frame: number) => {
+  const f = newFighter('red');
+  f.action = 'attack';
+  f.move = move;
+  f.frame = frame;
+  return f;
+};
+
+const expectPose = (actual: Pose, expected: Pose) => {
+  for (const k of Object.keys(expected) as (keyof Pose)[]) expect(actual[k], k).toBeCloseTo(expected[k], 6);
+};
+
+describe('poseFor', () => {
+  it('idle red at time 0 is the guard pose', () => {
+    expectPose(poseFor(newFighter('red'), 0), POSES.guard);
+  });
+
+  it('a body kick starts from guard and is fully extended when active', () => {
+    expectPose(poseFor(attacking('body', 0), 0), POSES.guard);
+    expectPose(poseFor(attacking('body', MOVES.body.windup), 0), POSES.body);
+  });
+
+  it('halfway through a punch recovery is between punch and guard', () => {
+    const m = MOVES.punch;
+    const p = poseFor(attacking('punch', m.windup + m.active + m.recovery / 2), 0);
+    expect(p.naU).toBeGreaterThan(POSES.punch.naU);
+    expect(p.naU).toBeLessThan(POSES.guard.naU);
+  });
+
+  it('a fighter just hit shows the hit pose', () => {
+    const f = newFighter('blue');
+    f.action = 'hit';
+    f.stun = f.stunTotal = 20;
+    expectPose(poseFor(f, 0), POSES.hit);
+  });
+
+  it('every move in the moves table has poses', () => {
+    for (const id of Object.keys(MOVES) as MoveId[]) {
+      expect(MOVE_POSES[id], id).toBeDefined();
+      expect(POSES[MOVE_POSES[id].strike]).toBeDefined();
+    }
+  });
+});

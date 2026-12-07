@@ -1,0 +1,89 @@
+import { MOVES } from '../logic/moves';
+import type { FighterState, MoveId } from '../logic/types';
+
+/** Joint angles in degrees, plus a small body offset (dx forward, dy down). */
+export interface Pose {
+  dx: number; dy: number; t: number; h: number;
+  fT: number; fS: number; fF: number; nT: number; nS: number; nF: number;
+  faU: number; faF: number; naU: number; naF: number;
+}
+
+export type PoseName = 'guard' | 'guardB' | 'block' | 'punch' | 'body' | 'head' | 'push' | 'step' | 'hit' | 'chamber';
+
+export const POSES: Record<PoseName, Pose> = {
+  guard: { dx: 0, dy: 0, t: 5, h: -5, fT: 25, fS: -10, fF: -3, nT: -20, nS: 18, nF: 2, faU: -20, faF: -120, naU: -40, naF: -100 },
+  guardB: { dx: 0, dy: 3, t: 6, h: -6, fT: 27, fS: -15, fF: 1, nT: -23, nS: 23, nF: 0, faU: -22, faF: -118, naU: -42, naF: -98 },
+  block: { dx: 0, dy: 4, t: 0, h: 0, fT: 27, fS: -14, fF: 0, nT: -22, nS: 22, nF: 0, faU: -8, faF: -150, naU: -20, naF: -150 },
+  punch: { dx: 6, dy: 0, t: 12, h: -10, fT: 30, fS: -8, fF: -3, nT: -25, nS: 20, nF: 2, faU: -20, faF: -120, naU: -95, naF: 5 },
+  body: { dx: 10, dy: -4, t: -25, h: 20, fT: 8, fS: 0, fF: -8, nT: -100, nS: -5, nF: 90, faU: 15, faF: -130, naU: 55, naF: -60 },
+  head: { dx: 10, dy: -6, t: -38, h: 30, fT: 10, fS: 0, fF: -10, nT: -125, nS: -8, nF: 90, faU: 20, faF: -130, naU: 65, naF: -55 },
+  push: { dx: 6, dy: -2, t: -15, h: 12, fT: 8, fS: 0, fF: -8, nT: -90, nS: 0, nF: 0, faU: 15, faF: -130, naU: 30, naF: -80 },
+  step: { dx: 0, dy: -2, t: 8, h: -8, fT: 15, fS: -4, fF: -3, nT: -30, nS: 22, nF: 8, faU: -20, faF: -120, naU: -40, naF: -100 },
+  hit: { dx: -10, dy: -2, t: -18, h: 12, fT: 32, fS: -12, fF: -4, nT: -12, nS: 12, nF: 2, faU: -5, faF: -105, naU: 0, naF: -85 },
+  chamber: { dx: 6, dy: -2, t: -8, h: 8, fT: 6, fS: 0, fF: -6, nT: -75, nS: 110, nF: 90, faU: 10, faF: -125, naU: 20, naF: -90 },
+};
+
+type Keys = [number, PoseName][];
+
+/** Every move in MOVES has an entry: windup keys, the held strike pose, recovery keys (fractions 0–1 of each phase). */
+export const MOVE_POSES: Record<MoveId, { windup: Keys; strike: PoseName; recovery: Keys }> = {
+  punch: { windup: [[0, 'guard'], [1, 'punch']], strike: 'punch', recovery: [[0, 'punch'], [1, 'guard']] },
+  body: kick('body'),
+  head: kick('head'),
+  push: kick('push'),
+};
+
+function kick(strike: PoseName) {
+  return {
+    windup: [[0, 'guard'], [0.6, 'chamber'], [1, strike]] as Keys,
+    strike,
+    recovery: [[0, strike], [0.4, 'chamber'], [1, 'guard']] as Keys,
+  };
+}
+
+export const ease = (u: number): number => u * u * (3 - 2 * u);
+
+export function lerpPose(a: Pose, b: Pose, u: number): Pose {
+  const out = {} as Pose;
+  for (const k of Object.keys(a) as (keyof Pose)[]) out[k] = a[k] + (b[k] - a[k]) * u;
+  return out;
+}
+
+function keyed(keys: Keys, u: number): Pose {
+  for (let i = 0; i < keys.length - 1; i++) {
+    const [u0, p0] = keys[i];
+    const [u1, p1] = keys[i + 1];
+    if (u <= u1) return lerpPose(POSES[p0], POSES[p1], ease(Math.max(0, (u - u0) / (u1 - u0))));
+  }
+  return POSES[keys[keys.length - 1][1]];
+}
+
+const BOUNCE_PERIOD = 0.9;
+
+/** The only bridge from game state to the art: which pose to draw for a fighter. */
+export function poseFor(f: FighterState, timeSec: number): Pose {
+  switch (f.action) {
+    case 'attack': {
+      const m = MOVES[f.move!];
+      const mp = MOVE_POSES[f.move!];
+      if (f.frame < m.windup) return keyed(mp.windup, f.frame / m.windup);
+      if (f.frame < m.windup + m.active) return POSES[mp.strike];
+      return keyed(mp.recovery, (f.frame - m.windup - m.active) / m.recovery);
+    }
+    case 'block':
+      return lerpPose(POSES.guard, POSES.block, ease(Math.min(1, f.frame / 4)));
+    case 'hit': {
+      const left = f.stunTotal > 0 ? f.stun / f.stunTotal : 0;
+      return left >= 0.4 ? POSES.hit : lerpPose(POSES.guard, POSES.hit, ease(left / 0.4));
+    }
+    case 'step': {
+      const p = (f.frame % 20) / 10;
+      return lerpPose(POSES.guard, POSES.step, ease(p < 1 ? p : 2 - p));
+    }
+    case 'idle': {
+      const phase = f.side === 'blue' ? 0.45 : 0;
+      const u = (1 - Math.cos((2 * Math.PI * (timeSec + phase)) / BOUNCE_PERIOD)) / 2;
+      return lerpPose(POSES.guard, POSES.guardB, u);
+    }
+  }
+}
