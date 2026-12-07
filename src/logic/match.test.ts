@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { ARENA, INTRO_FRAMES, MIN_GAP, ROUND_END_FRAMES, ROUND_FRAMES, START_X } from './constants';
+import { ARENA, BREAK_FRAMES, INTRO_FRAMES, MIN_GAP, ROUND_END_FRAMES, ROUND_FRAMES, START_X, STUCK_FRAMES } from './constants';
+import { OUT_OF_RANGE } from './hits';
 import { fightStep, newMatch, stepMatch, type MatchEvent, type MatchState } from './match';
 import { MOVES } from './moves';
 import { NO_INPUT, type Input, type MoveId, type Side } from './types';
@@ -214,5 +215,120 @@ describe('rounds and match flow', () => {
     const m = newMatch();
     for (let i = 0; i < INTRO_FRAMES + 10; i++) stepMatch(m, none);
     expect(m.clock).toBe(ROUND_FRAMES - 10);
+  });
+});
+
+describe('round cap and breaks', () => {
+  const idle = { red: NO_INPUT, blue: NO_INPUT };
+  /** stepMatch `n` times with the same inputs. */
+  const steps = (m: MatchState, n: number, inputs: Record<Side, Input> = idle) => {
+    for (let i = 0; i < n; i++) stepMatch(m, inputs);
+  };
+  /** Red (and optionally blue) start a move this step, then idle until it lands. */
+  const land = (m: MatchState, red: MoveId | null, blue: MoveId | null = null) => {
+    stepMatch(m, { red: red ? atk(red) : NO_INPUT, blue: blue ? atk(blue) : NO_INPUT });
+    for (let i = 0; i < 40 && m.phase === 'fight'; i++) stepMatch(m, idle);
+  };
+
+  it('a round ends when a fighter reaches 60', () => {
+    const m = fightAt(300, 450);
+    m.score = { red: 58, blue: 10 };
+    land(m, 'body');
+    expect(m.phase).toBe('roundEnd');
+    expect(m.results[0]).toEqual({ red: 60, blue: 10, winner: 'red' });
+    expect(m.clock).toBeGreaterThan(0);
+  });
+
+  it('the cap counts 60 or more', () => {
+    const m = fightAt(300, 445);
+    m.score = { red: 59, blue: 0 };
+    land(m, 'head');
+    expect(m.phase).toBe('roundEnd');
+    expect(m.results[0].red).toBe(62);
+  });
+
+  it('both reaching the cap on one step uses the tie rules', () => {
+    const m = fightAt(300, 450);
+    m.score = { red: 58, blue: 58 };
+    land(m, 'body', 'body');
+    expect(m.phase).toBe('roundEnd');
+    expect(m.lastScorer).toBe('both');
+    expect(m.results[0]).toEqual({ red: 60, blue: 60, winner: null });
+  });
+
+  it('pinned at the edge for STUCK_FRAMES starts a break', () => {
+    const m = fightAt(ARENA.left, ARENA.left + 120);
+    m.score = { red: 4, blue: 7 };
+    steps(m, STUCK_FRAMES - 1);
+    expect(m.phase).toBe('fight');
+    steps(m, 1);
+    expect(m.phase).toBe('break');
+    expect([m.red.x, m.blue.x]).toEqual([START_X.red, START_X.blue]);
+    expect([m.red.action, m.blue.action]).toEqual(['idle', 'idle']);
+    expect(m.score).toEqual({ red: 4, blue: 7 });
+  });
+
+  it('a clinch for STUCK_FRAMES starts a break', () => {
+    const m = fightAt(400, 400 + MIN_GAP);
+    steps(m, STUCK_FRAMES, { red: { ...NO_INPUT, move: 'forward' }, blue: NO_INPUT });
+    expect(m.phase).toBe('break');
+  });
+
+  it('at the edge but out of range: no break', () => {
+    const m = fightAt(ARENA.left, ARENA.left + OUT_OF_RANGE + 20);
+    steps(m, STUCK_FRAMES * 2);
+    expect(m.phase).toBe('fight');
+  });
+
+  it('no break starts mid-attack', () => {
+    // In kicking range but beyond a punch's reach, so blue's punch misses and stuns nobody.
+    const m = fightAt(ARENA.left, ARENA.left + 120);
+    steps(m, STUCK_FRAMES - 1);
+    stepMatch(m, { red: NO_INPUT, blue: atk('punch') });
+    expect(m.phase).toBe('fight');
+    let n = 0;
+    while (m.phase === 'fight' && n++ < 100) {
+      expect(m.blue.action).toBe('attack');
+      stepMatch(m, idle);
+    }
+    expect(m.phase).toBe('break');
+    // The break starts on the step the punch ends (the first step both fighters are free).
+    expect(n).toBe(MOVES.punch.windup + MOVES.punch.active + MOVES.punch.recovery);
+  });
+
+  it('the break lasts BREAK_FRAMES, ignores input, keeps the clock running', () => {
+    const m = fightAt(ARENA.left, ARENA.left + 120);
+    steps(m, STUCK_FRAMES);
+    expect(m.phase).toBe('break');
+    const clock = m.clock;
+    const pushing = { red: { ...NO_INPUT, move: 'forward' as const, attack: 'head' as const }, blue: NO_INPUT };
+    for (let i = 0; i < BREAK_FRAMES; i++) {
+      expect(m.phase).toBe('break');
+      stepMatch(m, pushing);
+      expect(m.red.x).toBe(START_X.red);
+    }
+    expect(m.phase).toBe('fight');
+    expect(m.clock).toBe(clock - BREAK_FRAMES);
+    expect(m.red.action).toBe('idle');
+    expect(m.stuckFrames).toBe(0);
+  });
+
+  it('the clock running out during a break ends the round', () => {
+    const m = fightAt(ARENA.left, ARENA.left + 120);
+    steps(m, STUCK_FRAMES);
+    expect(m.phase).toBe('break');
+    m.clock = 10;
+    steps(m, 10);
+    expect(m.phase).toBe('roundEnd');
+  });
+
+  it('a new round starts with stuckFrames 0', () => {
+    const m = fightAt(300, 500);
+    m.score = { red: 1, blue: 0 };
+    m.stuckFrames = 50;
+    m.clock = 1;
+    steps(m, 1 + ROUND_END_FRAMES);
+    expect(m.phase).toBe('intro');
+    expect(m.stuckFrames).toBe(0);
   });
 });

@@ -1,5 +1,5 @@
 import { ARENA, WALK_FWD } from './constants';
-import { reachesAt } from './hits';
+import { OUT_OF_RANGE, RANGE, reachesAt } from './hits';
 import type { MatchState } from './match';
 import { MOVES, phaseOf, totalFrames } from './moves';
 import type { Rng } from './rng';
@@ -41,16 +41,6 @@ export interface Seen {
 }
 
 const ALL_MOVES = Object.keys(MOVES) as MoveId[];
-/** The farthest distance each move reaches. */
-const RANGE = Object.fromEntries(
-  ALL_MOVES.map((id) => {
-    let farthest = 0;
-    for (let d = 0; d <= 400; d++) if (reachesAt(id, d)) farthest = d;
-    return [id, farthest];
-  }),
-) as Record<MoveId, number>;
-/** Just past the farthest distance any move reaches: the edge of kicking range. */
-export const OUT_OF_RANGE = Math.max(...Object.values(RANGE)) + 1;
 /** Hover just outside kicking range; step in only to attack. */
 const TARGET_MIN = OUT_OF_RANGE + 2;
 const TARGET_MAX = OUT_OF_RANGE + 12;
