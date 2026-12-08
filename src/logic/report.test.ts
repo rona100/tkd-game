@@ -2,37 +2,69 @@
 import { describe, it } from 'vitest';
 import { ComputerOpponent, type Level } from './ai';
 import { newMatch, stepMatch } from './match';
+import { MOVES } from './moves';
 import { makeRng } from './rng';
-import { sensible, wins } from './sim';
+import { counterRate, sensible } from './sim';
 
 const MATCHES = 40;
 const FIRST_SEED = 101;
 
-/** Average points per round for each side, with the sensible player as red. */
-function averagePoints(level: Level): { red: number; blue: number } {
-  let red = 0;
-  let blue = 0;
-  let rounds = 0;
+/** The sensible player (red) against `level` over MATCHES matches: results and how the computer used the leg block. */
+function play(level: Level) {
+  const s = { wins: 0, red: 0, blue: 0, rounds: 0, attacksSeen: 0, legs: 0, anticipated: 0, stops: 0, anticipatedStops: 0, fastKicks: 0, fastScores: 0 };
   for (let seed = FIRST_SEED; seed < FIRST_SEED + MATCHES; seed++) {
     const m = newMatch();
     const ai = new ComputerOpponent('blue', level, makeRng(seed));
     const p = sensible(seed);
-    for (let i = 0; i < 40000 && m.phase !== 'over'; i++) stepMatch(m, { red: p(m, i), blue: ai.next(m) });
+    let fast = false;
+    let legAnticipated = false;
+    for (let i = 0; i < 40000 && m.phase !== 'over'; i++) {
+      const events = stepMatch(m, { red: p(m, i), blue: ai.next(m) });
+      const { red, blue } = m;
+      if (red.action === 'attack' && red.frame === 0) s.attacksSeen++;
+      if (blue.action === 'block' && blue.block === 'leg' && blue.frame === 0) {
+        s.legs++;
+        // Lifted before any attack was under way: anticipated, not an answer to one.
+        legAnticipated = red.action !== 'attack';
+        if (legAnticipated) s.anticipated++;
+      }
+      if (blue.action === 'attack' && blue.frame === 0) {
+        fast = blue.windup < MOVES[blue.move!].windup;
+        if (fast) s.fastKicks++;
+      }
+      for (const e of events) {
+        if (e.type === 'blocked' && e.side === 'red' && blue.block === 'leg') {
+          s.stops++;
+          if (legAnticipated) s.anticipatedStops++;
+        }
+        if (e.type === 'score' && e.side === 'blue' && fast) s.fastScores++;
+      }
+    }
+    if (m.winner === 'red') s.wins++;
     for (const r of m.results) {
-      red += r.red;
-      blue += r.blue;
-      rounds++;
+      s.red += r.red;
+      s.blue += r.blue;
+      s.rounds++;
     }
   }
-  return { red: red / rounds, blue: blue / rounds };
+  return s;
 }
 
+const pct = (n: number, of: number) => (of ? `${((100 * n) / of).toFixed(0)}%` : '-');
+
 describe.runIf(process.env.REPORT)('balance report', () => {
-  it('prints the sensible player against each level', () => {
+  it('prints the sensible player against each level, and the counter rates', () => {
+    const lines: string[] = [];
     for (const level of ['easy', 'medium', 'hard'] as Level[]) {
-      const w = wins(sensible, level, MATCHES, FIRST_SEED);
-      const pts = averagePoints(level);
-      console.log(`${level}: sensible player wins ${w}/${MATCHES}; avg points per round red ${pts.red.toFixed(1)}, blue ${pts.blue.toFixed(1)}`);
+      const s = play(level);
+      lines.push(
+        `${level}: sensible player wins ${s.wins}/${MATCHES}; avg points per round red ${(s.red / s.rounds).toFixed(1)}, blue ${(s.blue / s.rounds).toFixed(1)}`,
+        `  computer leg blocks: ${s.legs} (${(100 * s.legs / s.attacksSeen).toFixed(1)} per 100 attacks it saw; ${s.anticipated} anticipated)`,
+        `  leg blocks that stopped an attack (earned a counter): ${s.stops} (${pct(s.stops, s.legs)} of leg blocks; ${s.anticipatedStops} by anticipated ones)`,
+        `  fast counter kicks thrown: ${s.fastKicks}; scored: ${s.fastScores} (${pct(s.fastScores, s.stops)} of earned counters)`,
+      );
     }
-  }, 120_000);
+    lines.push(`counter check: arm block counter lands ${counterRate('arm').toFixed(2)}, leg block counter ${counterRate('leg').toFixed(2)}`);
+    console.log(lines.join('\n'));
+  }, 300_000);
 });

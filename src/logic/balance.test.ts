@@ -12,7 +12,15 @@ const masher = (attack: MoveId, every: number, walk: boolean): Player => (_m, i)
   attack: i % every === 0 ? attack : null,
 });
 
-describe('balance', () => {
+/** Taps Space every `every` steps; with a kick, also hammers that kick key on every other step. */
+const legMasher = (kick: MoveId | null, every: number, walk: boolean): Player => (_m, i) => ({
+  move: walk ? 'forward' : 'none',
+  block: i % every === 0 ? 'leg' : null,
+  attack: kick && i % 2 === 1 ? kick : null,
+});
+
+// Simulations: slower than unit tests, especially with every test file running in parallel.
+describe('balance', { timeout: 60_000 }, () => {
   // Spec anti-goal: "Button mashing wins. Distance and timing must matter more than pressing fast."
   // Every attack key, pressed at several rates, standing still or walking in, on every level.
   // Known gaps after rules A and B (see the spacing design): each still wins a few of 6.
@@ -23,14 +31,20 @@ describe('balance', () => {
     hard: [],
   };
   const ATTACKS: MoveId[] = ['punch', 'body', 'head', 'push'];
-  const patterns = () =>
-    ATTACKS.flatMap((attack) =>
-      [2, 6, 10, 15].flatMap((every) => [false, true].map((walk) => ({ attack, every, walk }))),
-    );
+  const KICKS: MoveId[] = ['body', 'head', 'push'];
+  const RHYTHMS = [2, 6, 10, 15];
+  const both = (name: string, make: (walk: boolean) => Player) =>
+    [false, true].map((walk) => ({ name: `${name}${walk ? ' walking' : ''}`, player: make(walk) }));
+  // Stage 2 (leg block design, "Check"): Space alone, and Space then hammering a kick.
+  const patterns = () => [
+    ...ATTACKS.flatMap((attack) => RHYTHMS.flatMap((every) => both(`${attack} every ${every}`, (walk) => masher(attack, every, walk)))),
+    ...RHYTHMS.flatMap((every) => both(`leg every ${every}`, (walk) => legMasher(null, every, walk))),
+    ...KICKS.flatMap((kick) => RHYTHMS.flatMap((every) => both(`leg+${kick} every ${every}`, (walk) => legMasher(kick, every, walk)))),
+  ];
   for (const level of ['easy', 'medium', 'hard'] as Level[]) {
-    it(`mashing one attack key does not beat ${level}`, () => {
+    it(`mashing does not beat ${level}`, () => {
       const beaten = patterns()
-        .map(({ attack, every, walk }) => ({ name: `${attack} every ${every}${walk ? ' walking' : ''}`, w: wins(() => masher(attack, every, walk), level, 6) }))
+        .map(({ name, player }) => ({ name, w: wins(() => player, level, 6) }))
         .filter(({ name, w }) => w > 1 && !KNOWN_GAPS[level].includes(name))
         .map(({ name, w }) => `${name}: ${w}/6`);
       expect(beaten).toEqual([]);

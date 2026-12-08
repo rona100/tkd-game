@@ -177,13 +177,17 @@ describe('ComputerOpponent', () => {
     for (let seed = 1; seed <= 50; seed++) expect(counterOutput('hard', seed, 1, 150)).toEqual(NO_INPUT);
   });
 
-  it('anticipates an opponent walking in with the leg block, more on hard than easy', () => {
+  it('anticipates an opponent walking in with the leg block, at about its chance, more on hard than easy', () => {
+    const N = 200;
     const runs = (level: Level) => {
       let n = 0;
-      for (let seed = 1; seed <= 200; seed++) if (legCount(walkIn(level, seed, 150).out)) n++;
+      for (let seed = 1; seed <= N; seed++) if (legCount(walkIn(level, seed, 150).out)) n++;
+      // One approach per run, so one roll: within 3 standard deviations of N × anticipateChance.
+      const p = LEVELS[level].anticipateChance;
+      expect(Math.abs(n - N * p)).toBeLessThanOrEqual(3 * Math.sqrt(N * p * (1 - p)) + 1);
       return n;
     };
-    expect(runs('hard')).toBeGreaterThan(runs('easy') + 20);
+    expect(runs('hard')).toBeGreaterThan(runs('easy'));
   });
 
   it('anticipates no sooner than reactionFrames after the opponent comes into range', () => {

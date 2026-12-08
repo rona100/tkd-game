@@ -30,9 +30,9 @@ export interface LevelParams {
 }
 
 export const LEVELS: Record<Level, LevelParams> = {
-  easy: { reactionFrames: 16, goodChoice: 0.5, blockChance: 0.15, attackChance: 0.03, punishChance: 0.7, stopHitChance: 0.12, legBlockChance: 0.2, kneeHeadChance: 0.05, anticipateChance: 0.1 },
-  medium: { reactionFrames: 14, goodChoice: 0.7, blockChance: 0.3, attackChance: 0.035, punishChance: 0.65, stopHitChance: 0.08, legBlockChance: 0.35, kneeHeadChance: 0.15, anticipateChance: 0.2 },
-  hard: { reactionFrames: 12, goodChoice: 0.9, blockChance: 0.4, attackChance: 0.07, punishChance: 0.8, stopHitChance: 0.12, legBlockChance: 0.5, kneeHeadChance: 0.35, anticipateChance: 0.3 },
+  easy: { reactionFrames: 16, goodChoice: 0.6, blockChance: 0.15, attackChance: 0.03, punishChance: 0.8, stopHitChance: 0.12, legBlockChance: 0.2, kneeHeadChance: 0.3, anticipateChance: 0.03 },
+  medium: { reactionFrames: 14, goodChoice: 0.7, blockChance: 0.3, attackChance: 0.035, punishChance: 0.65, stopHitChance: 0.08, legBlockChance: 0.35, kneeHeadChance: 0.45, anticipateChance: 0.06 },
+  hard: { reactionFrames: 12, goodChoice: 0.9, blockChance: 0.4, attackChance: 0.07, punishChance: 0.8, stopHitChance: 0.12, legBlockChance: 0.5, kneeHeadChance: 0.6, anticipateChance: 0.1 },
 };
 
 /** What a player could see of the opponent: position and the visible move and phase. */

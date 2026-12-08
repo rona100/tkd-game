@@ -12,7 +12,7 @@ A taekwondo (TKD) sparring game in the browser: 2D, Phaser 4 + TypeScript + Vite
 
 Choose hosting and networking so the later stages stay possible: a build that free static hosting can serve, a client that can be wrapped for mobile, and room for a realtime multiplayer server.
 
-The game grows in stages, each with its own short design in `docs/superpowers/specs/`. Stage 1 (first playable) is `2026-12-07-tkd-first-playable-design.md`. The spacing and scoring rules that followed are `2026-12-07-spacing-and-round-cap-design.md` (its addendum adds rule B). Their plans are in `docs/superpowers/plans/`.
+The game grows in stages, each with its own short design in `docs/superpowers/specs/`. Stage 1 (first playable) is `2026-12-07-tkd-first-playable-design.md`. The spacing and scoring rules that followed are `2026-12-07-spacing-and-round-cap-design.md` (its addendum adds rule B). Stage 2 (leg block) is `2026-12-08-leg-block-design.md` (its addendum adds the computer's anticipation). Their plans are in `docs/superpowers/plans/`.
 
 ## Commands
 
@@ -37,6 +37,7 @@ In dev, `window.__game` (the Phaser game) and `window.__tkd.match` (live match s
   - The keyboard, the computer (`ai.ts`) and a future network peer all produce the same `Input` shape.
   - The computer only sees what a player could see, delayed by its level's reaction time; it never sees the other side's `Input`.
 - **Adding a move:** add one row to `MOVES` (`logic/moves.ts`: timings, reach, target, points) and one entry to `MOVE_POSES` (`art/poses.ts`), plus its poses in `POSES`. Rules code must not branch on a specific `MoveId`; tests enforce that every move has poses.
+- **Adding a block:** one row in `BLOCKS` (`logic/blocks.ts`: areas covered, held or tapped, length, earns a counter) and one entry in `BLOCK_POSES` (`art/poses.ts`). Rules code must not branch on a specific `BlockId`.
 - **`src/art/`: drawing.**
   - `parts.ts` holds the SVG body parts, which become textures in `BootScene`.
   - `Puppet` nests one Phaser Container per joint.
@@ -60,9 +61,11 @@ In dev, `window.__game` (the Phaser game) and `window.__tkd.match` (live match s
 
 ## Current state (update at the end of every piece of work)
 
-As of 2026-12-07:
+As of 2026-12-08:
 - Stage 1 is merged to `main`, and so are the spacing and scoring rules (PR #1).
-- All 104 tests pass; `npm run build` works.
+- Stage 2 (leg block) is built on branch `stage2-leg-block`, not yet merged or pushed.
+- All 155 tests pass (plus the report, which runs only with `REPORT=1`); `npm run build` works.
+- Balance numbers: `REPORT=1 npx vitest run src/logic/report.test.ts`.
 - Public repo: https://github.com/rona100/tkd-game (remote `origin`).
 
 ## Decisions already made (don't reopen without asking the user)
@@ -77,6 +80,8 @@ As of 2026-12-07:
 - **Roadmap:** local play against the computer, then free web hosting and online player vs player, then maybe a mobile app. Choices must keep the later steps possible.
 - **Stages:** each later stage adds moves.
   - Stage 2: leg block only (the hand push was dropped on 2026-12-08; see `2026-12-08-leg-block-design.md`).
+    - Space taps a leg block: 0.4 s, covers the body, head kicks go over it. If it stops an attack, one fast kick follows.
+    - The computer may lift the knee when it sees the player step into range (user's decision, 2026-12-08).
   - Stage 3: side-view kicks.
   - Stage 4: turning kicks.
   - Stage 5: jumping kicks.
@@ -130,5 +135,6 @@ As of 2026-12-07:
 
 ## Next step
 
-1. The user plays the new rules and gives feedback: break frequency, the miss penalty, level difficulty.
-2. Stage 2 (leg block): design approved (`docs/superpowers/specs/2026-12-08-leg-block-design.md`); plan and build next.
+1. The user plays stage 2 and gives feedback: the leg block, its fast kick, how often the computer uses it, level difficulty.
+2. Review the branch and open a pull request (ask first).
+3. Then the stage 3 design: side-view kicks.
