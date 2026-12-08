@@ -69,7 +69,7 @@ As of 2026-12-08:
 - Stage 2 (leg block) is merged to `main` (PR #3).
 - TypeScript code intelligence in Claude Code comes from the project plugin (PR #4, see Tooling).
 - The key-hint bar shows in every round until the player switches it off in the pause menu (PR #6).
-- Easy is easier (branch `easier-easy`, design `2026-12-08-easier-easy-design.md`): slower reactions and fewer kicks after a miss. A simulated beginner (`beginner` in `sim.ts`) now wins 8 of 40 against Easy (was 0).
+- Easy is easier, merged to `main` (PR #7, design `2026-12-08-easier-easy-design.md`): slower reactions and fewer kicks after a miss. A simulated beginner (`beginner` in `sim.ts`) now wins 8 of 40 against Easy (was 0).
 - All 157 tests pass (plus the report, which runs only with `REPORT=1`); `npm run build` works.
 - Balance numbers: `REPORT=1 npx vitest run src/logic/report.test.ts`. They include the beginner's wins against each level.
 - Public repo: https://github.com/rona100/tkd-game (remote `origin`).
