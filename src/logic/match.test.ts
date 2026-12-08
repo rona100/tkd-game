@@ -55,6 +55,50 @@ describe('fight step', () => {
     expect(m.score.red).toBe(0);
   });
 
+  describe('leg block', () => {
+    const leg: Input = { ...NO_INPUT, block: 'leg' };
+    it.each([
+      ['punch', 400],
+      ['body', 340],
+      ['push', 350],
+    ] as const)('the leg block stops a %s', (move, redX) => {
+      const m = fightAt(redX, 500);
+      const events = run(m, 60, (i) => ({ red: i === 0 ? atk(move) : NO_INPUT, blue: i === 0 ? leg : NO_INPUT }));
+      expect(events.filter((e) => e.type === 'blocked')).toHaveLength(1);
+      expect(events.filter((e) => e.type === 'score')).toHaveLength(0);
+      expect(m.score.red).toBe(0);
+    });
+
+    it('a head kick goes over the leg block and scores', () => {
+      const m = fightAt(340, 500);
+      const events: MatchEvent[] = [];
+      for (let i = 0; i < 60 && events.length === 0; i++) {
+        events.push(...fightStep(m, { red: i === 0 ? atk('head') : NO_INPUT, blue: i === 0 ? leg : NO_INPUT }));
+      }
+      expect(events).toHaveLength(1);
+      expect(events[0]).toMatchObject({ type: 'score', side: 'red', points: 3 });
+      expect(m.blue.action).toBe('hit');
+      expect(m.blue.block).toBeNull();
+    });
+
+    it('a push kick blocked by the leg still pushes', () => {
+      const m = fightAt(350, 500);
+      let blockedAt = -1;
+      let xAtBlock = 0;
+      for (let i = 0; i < 60; i++) {
+        const ev = fightStep(m, { red: i === 0 ? atk('push') : NO_INPUT, blue: i === 0 ? leg : NO_INPUT });
+        if (ev.some((e) => e.type === 'blocked')) {
+          blockedAt = i;
+          xAtBlock = m.blue.x;
+        }
+        if (blockedAt >= 0 && i === blockedAt + 15) break;
+      }
+      expect(blockedAt).toBeGreaterThanOrEqual(0);
+      expect(m.blue.x - xAtBlock).toBeGreaterThanOrEqual(56);
+      expect(m.score.red).toBe(0);
+    });
+  });
+
   it('a blocked kick is not a miss', () => {
     const m = fightAt(340, 500);
     run(m, 1, () => ({ red: atk('body'), blue: block }));

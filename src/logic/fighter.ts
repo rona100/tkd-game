@@ -34,8 +34,15 @@ function setAction(f: FighterState, action: FighterState['action']): void {
  * fighters are handled by the match, not here.
  */
 export function stepFighter(f: FighterState, input: Input): void {
-  f.block = null; // only the block branch below keeps it up
-  if (f.stun > 0) {
+  const prevBlock = f.block;
+  // A timed block (not held) keeps running, whatever the input, until it has lasted its frames.
+  const timedBlockRunning =
+    f.stun === 0 && f.action === 'block' && prevBlock !== null && !BLOCKS[prevBlock].held && f.frame + 1 < BLOCKS[prevBlock].frames;
+  f.block = null; // only the block branches below keep it up
+  if (timedBlockRunning) {
+    f.block = prevBlock;
+    f.frame++;
+  } else if (f.stun > 0) {
     f.stun--;
     f.frame++;
     if (f.stun === 0) setAction(f, 'idle');
@@ -48,10 +55,12 @@ export function stepFighter(f: FighterState, input: Input): void {
       f.move = null;
       setAction(f, 'idle');
     }
-  } else if (input.block !== null && BLOCKS[input.block].held) {
+  } else if (input.block !== null) {
     f.stepDir = 0;
     f.block = input.block;
     setAction(f, 'block');
+    // A different block, or a new tap of a timed one, starts afresh.
+    if (prevBlock !== input.block || !BLOCKS[input.block].held) f.frame = 0;
   } else if (input.attack !== null) {
     f.stepDir = 0;
     f.action = 'attack';
