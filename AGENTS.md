@@ -76,7 +76,7 @@ As of 2026-12-07:
   - The user's reference pictures were stock art: style only, never used in the game.
 - **Roadmap:** local play against the computer, then free web hosting and online player vs player, then maybe a mobile app. Choices must keep the later steps possible.
 - **Stages:** each later stage adds moves.
-  - Stage 2: leg block and push.
+  - Stage 2: leg block only (the hand push was dropped on 2026-12-08; see `2026-12-08-leg-block-design.md`).
   - Stage 3: side-view kicks.
   - Stage 4: turning kicks.
   - Stage 5: jumping kicks.
@@ -131,4 +131,4 @@ As of 2026-12-07:
 ## Next step
 
 1. The user plays the new rules and gives feedback: break frequency, the miss penalty, level difficulty.
-2. Then the stage 2 design: leg block and push.
+2. Stage 2 (leg block): design approved (`docs/superpowers/specs/2026-12-08-leg-block-design.md`); plan and build next.
