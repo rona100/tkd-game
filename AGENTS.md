@@ -70,7 +70,7 @@ As of 2026-12-08:
 - TypeScript code intelligence in Claude Code comes from the project plugin (PR #4, see Tooling).
 - The key-hint bar shows in every round until the player switches it off in the pause menu (PR #6).
 - Easy is easier, merged to `main` (PR #7, design `2026-12-08-easier-easy-design.md`): slower reactions and fewer kicks after a miss. A simulated beginner (`beginner` in `sim.ts`) now wins 8 of 40 against Easy (was 0).
-- Medium is a bit easier (branch `easier-medium`, addendum to the easier-Easy design): it reacts in 16 steps (was 14). The sensible player wins 35 of 40 against it (was 24); the beginner still wins none.
+- Medium is a bit easier (PR #9, addendum to the easier-Easy design): it reacts in 16 steps (was 14). The sensible player wins 35 of 40 against it (was 24); the beginner still wins none.
 - All 158 tests pass (plus the report, which runs only with `REPORT=1`); `npm run build` works.
 - Balance numbers: `REPORT=1 npx vitest run src/logic/report.test.ts`. They include the beginner's wins against each level.
 - Public repo: https://github.com/rona100/tkd-game (remote `origin`).
