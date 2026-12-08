@@ -92,7 +92,7 @@ Defense today is one move: hold ↓ and the arm block stops everything, head kic
 - A knee-up pose (`MOVE_POSES` and `POSES`, in the existing style).
 - The fast kick may look the same as a normal kick, just quicker.
 - Key hints: add "Space leg block".
-- How to play: one line for the leg block, saying it stops body attacks but not head kicks, and that a kick right after it comes out faster.
+- How to play: one line for the leg block, saying it stops body attacks but not head kicks, and that once it stops one, your next kick comes out faster.
 
 ## Check (simulation, before the user plays)
 

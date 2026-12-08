@@ -10,7 +10,7 @@ import { INK_HEX, color, text, fitView } from '../ui/style';
 const CELL_W = 290;
 const CELL_H = 192;
 /** Left edge of the tips: the longest one (about 815 px) ends before the Back button, as near the centre as it can. */
-const TIPS_X = 175;
+const TIPS_X = 60;
 const PUPPET_SCALE = 0.56;
 
 /** Everything a new player needs on one screen. Data: { returnTo: 'Title' | 'Pause' }. */
