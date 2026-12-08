@@ -24,7 +24,7 @@ function blockSteps(level: Level, seed: number, warmup = 30, after = 60): number
   const blocks: number[] = [];
   for (let i = -warmup; i < after; i++) {
     const out = ai.next(m);
-    if (out.block && i >= 0) blocks.push(i);
+    if (out.block !== null && i >= 0) blocks.push(i);
     fightStep(m, { red: i === 0 ? { ...NO_INPUT, attack: 'head' } : NO_INPUT, blue: NO_INPUT });
   }
   return blocks;

@@ -17,7 +17,7 @@ describe('keysToInput', () => {
   });
 
   it('passes block and attack through together (the fighter prefers block)', () => {
-    expect(keysToInput(keys({ down: true, body: true }), 1)).toEqual({ move: 'none', block: true, attack: 'body' });
+    expect(keysToInput(keys({ down: true, body: true }), 1)).toEqual({ move: 'none', block: 'arm', attack: 'body' });
   });
 
   it('no attack unless one was just pressed', () => {

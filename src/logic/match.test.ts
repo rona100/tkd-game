@@ -6,7 +6,7 @@ import { MOVES, totalFrames } from './moves';
 import { NO_INPUT, type Input, type MoveId, type Side } from './types';
 
 const atk = (attack: MoveId): Input => ({ ...NO_INPUT, attack });
-const block: Input = { ...NO_INPUT, block: true };
+const block: Input = { ...NO_INPUT, block: 'arm' };
 
 function fightAt(redX: number, blueX: number): MatchState {
   const m = newMatch();

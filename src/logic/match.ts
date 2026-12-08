@@ -3,6 +3,7 @@ import {
 } from './constants';
 import { newFighter, stepFighter } from './fighter';
 import { OUT_OF_RANGE, strikeLands, strikeTip } from './hits';
+import { BLOCKS } from './blocks';
 import { MOVES } from './moves';
 import type { Area, FighterState, Input, MoveDef, Side } from './types';
 
@@ -81,7 +82,7 @@ export function fightStep(m: MatchState, inputs: Record<Side, Input>): MatchEven
   // Decide both directions before applying either, so simultaneous hits both count.
   const landings: { att: FighterState; def: FighterState; move: MoveDef; blocked: boolean }[] = [];
   for (const [att, def] of [[m.red, m.blue], [m.blue, m.red]] as const) {
-    if (strikeLands(att, def)) landings.push({ att, def, move: MOVES[att.move!], blocked: def.action === 'block' });
+    if (strikeLands(att, def)) landings.push({ att, def, move: MOVES[att.move!], blocked: def.action === 'block' && BLOCKS[def.block!].covers.includes(MOVES[att.move!].target) });
   }
 
   const events: MatchEvent[] = [];
@@ -103,6 +104,7 @@ export function fightStep(m: MatchState, inputs: Record<Side, Input>): MatchEven
   for (const { def, move, blocked } of landings) {
     if (blocked) continue;
     def.action = 'hit';
+    def.block = null;
     def.move = null;
     def.frame = 0;
     def.stepDir = 0;

@@ -122,7 +122,7 @@ export class ComputerOpponent {
           if (this.rng() < this.params.blockChance) this.blockFor = t.id;
         }
         // Pinned at the mat edge, backing off does nothing: block instead.
-        return this.blockFor === t.id || cornered ? { ...NO_INPUT, block: true } : { ...NO_INPUT, move: 'back' };
+        return this.blockFor === t.id || cornered ? { ...NO_INPUT, block: 'arm' } : { ...NO_INPUT, move: 'back' };
       }
     }
 

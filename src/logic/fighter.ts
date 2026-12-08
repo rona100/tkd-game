@@ -1,4 +1,5 @@
 import { KNOCKBACK_SPEED, MISS_RECOVERY, START_X, WALK_BACK, WALK_FWD } from './constants';
+import { BLOCKS } from './blocks';
 import { MOVES, attackFrames } from './moves';
 import type { FighterState, Input, Side } from './types';
 
@@ -8,6 +9,7 @@ export function newFighter(side: Side): FighterState {
     x: START_X[side],
     facing: side === 'red' ? 1 : -1,
     action: 'idle',
+    block: null,
     stepDir: 0,
     move: null,
     frame: 0,
@@ -32,6 +34,7 @@ function setAction(f: FighterState, action: FighterState['action']): void {
  * fighters are handled by the match, not here.
  */
 export function stepFighter(f: FighterState, input: Input): void {
+  f.block = null; // only the block branch below keeps it up
   if (f.stun > 0) {
     f.stun--;
     f.frame++;
@@ -45,8 +48,9 @@ export function stepFighter(f: FighterState, input: Input): void {
       f.move = null;
       setAction(f, 'idle');
     }
-  } else if (input.block) {
+  } else if (input.block !== null && BLOCKS[input.block].held) {
     f.stepDir = 0;
+    f.block = input.block;
     setAction(f, 'block');
   } else if (input.attack !== null) {
     f.stepDir = 0;

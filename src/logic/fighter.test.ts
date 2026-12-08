@@ -80,7 +80,7 @@ describe('stepFighter', () => {
 
   it('cannot move or attack while blocking', () => {
     const f = newFighter('red');
-    for (let i = 0; i < 10; i++) stepFighter(f, inp({ block: true, move: 'forward', attack: 'body' }));
+    for (let i = 0; i < 10; i++) stepFighter(f, inp({ block: 'arm', move: 'forward', attack: 'body' }));
     expect(f.action).toBe('block');
     expect(f.x).toBe(300);
     stepFighter(f, NO_INPUT);
