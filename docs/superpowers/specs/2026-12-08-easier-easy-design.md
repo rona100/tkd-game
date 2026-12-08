@@ -53,3 +53,18 @@ The user picked A over B (my recommendation was B): Easy stays a bit tougher, an
 - The beginner wins 8 of 40 against Easy and 0 against Medium and Hard.
 - The sensible player wins 40 of 40 against Easy (was 32), 24 against Medium and 11 against Hard (unchanged).
 - The user plays Easy and says whether they can now compete.
+
+## Addendum: a bit easier Medium (2026-12-08)
+
+The user asked for Medium to be a bit easier too, after the easier Easy left a big jump between them.
+
+- Every version where the beginner wins even 1–3 of 40 against Medium (reactions 20–22 steps, kicking back after 35–45% of misses) makes Medium about as easy as Easy. The sensible player wins all 40, so Medium is no longer harder than Easy for it, and the same mashing patterns as Easy's start to win. That is more than "a bit".
+- Chosen (my call): Medium's `reactionFrames` 14 → 16, the old Easy's reaction speed. Everything else stays harder than Easy: more blocking, better move choice, kicking back after more misses.
+
+| Against Medium (40 matches, seeds 101–140) | Before | After |
+|---|---|---|
+| Sensible player | 24 wins, 45–45 per round | 35 wins, 51–41 |
+| Beginner | 0 wins, 19–59 | 0 wins, 23–58 |
+| Mashing that beats Medium | "punch every 10 walking" (accepted) | the same, no new ones |
+
+`balance.test.ts` checks that the sensible player wins 30–38 of 40 against Medium.

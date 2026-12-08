@@ -64,6 +64,13 @@ describe('balance', { timeout: 60_000 }, () => {
     expect(w).toBeLessThanOrEqual(15);
   });
 
+  // Easier Medium (2026-12-08-easier-easy-design.md, addendum): a step between Easy and Hard.
+  it('a sensible player wins most matches against Medium, but not all', () => {
+    const w = wins(sensible, 'medium', 40, 101);
+    expect(w).toBeGreaterThanOrEqual(30);
+    expect(w).toBeLessThanOrEqual(38);
+  });
+
   it('Hard is beatable but wins most matches against a sensible player', () => {
     const w = wins(sensible, 'hard', 30);
     expect(w).toBeGreaterThanOrEqual(3);
