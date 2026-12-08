@@ -14,9 +14,12 @@ export const totalFrames = (m: MoveDef): number => m.windup + m.active + m.recov
 /** How long a fighter's current attack lasts, including any extra recovery after a miss. */
 export const attackFrames = (f: FighterState): number => (f.move ? f.windup + MOVES[f.move].active + f.recovery : 0);
 
+/** Whether `move`, started by `f` as stepFighter sees it (counter already counted down), is an earned fast kick. */
+export const isFastKick = (f: FighterState, move: MoveId): boolean => f.counter > 0 && MOVES[move].kick;
+
 /** The wind-up `move` would have if `f` started it now: cut while a fast counter kick is earned. */
 export const attackWindup = (f: FighterState, move: MoveId): number =>
-  f.counter > 0 && MOVES[move].kick ? Math.ceil(MOVES[move].windup * COUNTER_WINDUP_SCALE) : MOVES[move].windup;
+  isFastKick(f, move) ? Math.ceil(MOVES[move].windup * COUNTER_WINDUP_SCALE) : MOVES[move].windup;
 
 export function phaseOf(f: FighterState): Phase | null {
   if (f.action !== 'attack' || f.move === null) return null;

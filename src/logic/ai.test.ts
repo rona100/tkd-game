@@ -177,6 +177,25 @@ describe('ComputerOpponent', () => {
     for (let seed = 1; seed <= 50; seed++) expect(counterOutput('hard', seed, 1, 150)).toEqual(NO_INPUT);
   });
 
+  it('plans its punish with the wind-up it will really have: 1 counter step left is none', () => {
+    const run = (counter: number, attack: MoveId, gap: number, seed: number) => {
+      const m = fightAt(500 - gap, 500);
+      const ai = new ComputerOpponent('blue', 'hard', makeRng(seed));
+      const out: Input[] = [];
+      for (let i = -30; i < 80; i++) {
+        m.blue.counter = counter; // held, so it never runs out while the AI watches
+        out.push(ai.next(m));
+        fightStep(m, { red: i === 0 ? atk(attack) : NO_INPUT, blue: NO_INPUT });
+      }
+      return out;
+    };
+    for (const attack of ['punch', 'body', 'head'] as MoveId[]) {
+      for (const gap of [150, 190, 230, 270]) {
+        for (let seed = 1; seed <= 40; seed++) expect(run(1, attack, gap, seed)).toEqual(run(0, attack, gap, seed));
+      }
+    }
+  });
+
   it('anticipates an opponent walking in with the leg block, at about its chance, more on hard than easy', () => {
     const N = 200;
     const runs = (level: Level) => {

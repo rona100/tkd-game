@@ -1,6 +1,6 @@
 import { KNOCKBACK_SPEED, MISS_RECOVERY, START_X, WALK_BACK, WALK_FWD } from './constants';
 import { BLOCKS } from './blocks';
-import { MOVES, attackFrames, attackWindup } from './moves';
+import { MOVES, attackFrames, attackWindup, isFastKick } from './moves';
 import type { FighterState, Input, Side } from './types';
 
 export function newFighter(side: Side): FighterState {
@@ -40,7 +40,7 @@ export function stepFighter(f: FighterState, input: Input): void {
   const prevBlock = f.block;
   // An earned fast kick goes through a running timed block and ends it. With a block also
   // given, the block wins, as it always does over an attack, so the timed block keeps running.
-  const counterKick = input.block === null && input.attack !== null && MOVES[input.attack].kick && f.counter > 0;
+  const counterKick = input.block === null && input.attack !== null && isFastKick(f, input.attack);
   // A timed block (not held) keeps running, whatever the input, until it has lasted its frames.
   const timedBlockRunning =
     !counterKick && f.stun === 0 && f.action === 'block' && prevBlock !== null && !BLOCKS[prevBlock].held && f.frame + 1 < BLOCKS[prevBlock].frames;

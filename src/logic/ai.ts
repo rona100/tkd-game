@@ -198,7 +198,9 @@ export class ComputerOpponent {
     // Its strike is spent: counter, but only with a move that can step in and land before
     // the opponent can strike again. (Never step in while the strike is still coming.)
     if (t && t.punish && this.now >= t.dangerUntil && this.now < t.openUntil) {
-      const inTime = ALL_MOVES.filter((id) => this.now + stepsToReach(id, dist) + attackWindup(self, id) < t.openUntil);
+      // stepFighter counts the counter down before the attack starts, so judge it one step on.
+      const startsAs = { ...self, counter: Math.max(0, self.counter - 1) };
+      const inTime = ALL_MOVES.filter((id) => this.now + stepsToReach(id, dist) + attackWindup(startsAs, id) < t.openUntil);
       const reachingInTime = inTime.filter((id) => reachesAt(id, dist));
       if (reachingInTime.length) {
         t.punish = false;
