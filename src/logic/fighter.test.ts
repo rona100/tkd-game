@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MISS_RECOVERY, WALK_BACK, WALK_FWD } from './constants';
+import { COUNTER_WINDUP_SCALE, MISS_RECOVERY, WALK_BACK, WALK_FWD } from './constants';
 import { BLOCKS } from './blocks';
 import { newFighter, stepFighter } from './fighter';
 import { MOVES, phaseOf, totalFrames } from './moves';
@@ -97,7 +97,7 @@ describe('stepFighter', () => {
       const f = newFighter('red');
       f.counter = 200;
       stepFighter(f, inp({ attack: 'body' }));
-      expect(f.windup).toBe(Math.ceil(MOVES.body.windup * 0.5));
+      expect(f.windup).toBe(Math.ceil(MOVES.body.windup * COUNTER_WINDUP_SCALE));
       expect(f.counter).toBe(0);
       finishAttack(f);
       stepFighter(f, inp({ attack: 'body' }));
@@ -112,7 +112,7 @@ describe('stepFighter', () => {
       expect(f.counter).toBeGreaterThan(0);
       finishAttack(f);
       stepFighter(f, inp({ attack: 'head' }));
-      expect(f.windup).toBe(Math.ceil(MOVES.head.windup * 0.5));
+      expect(f.windup).toBe(Math.ceil(MOVES.head.windup * COUNTER_WINDUP_SCALE));
     });
 
     it('a kick with the arm block held does not cut the leg block short', () => {

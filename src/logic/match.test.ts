@@ -105,7 +105,7 @@ describe('fight step', () => {
   describe('the fast counter', () => {
     /** The first step the fighter is free again after tapping 'leg' at step 0. */
     const E = BLOCKS.leg.frames;
-    const FAST_BODY = Math.ceil(MOVES.body.windup * 0.5); // 6
+    const FAST_BODY = Math.ceil(MOVES.body.windup * COUNTER_WINDUP_SCALE);
 
     /** Red throws a body kick from gap 140 and blue taps 'leg', both at step 0. Returns the step of the `blocked` event. */
     function legBlocksBody(m: MatchState): number {

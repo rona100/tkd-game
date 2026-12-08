@@ -205,6 +205,56 @@ describe('ComputerOpponent', () => {
     for (let seed = 1; seed <= 200; seed++) expect(legCount(walkIn('hard', seed, 150, 230, 400).out)).toBeLessThanOrEqual(1);
   });
 
+  it('an opponent who leaves the covered range and comes back gets a new roll', () => {
+    // Red walks in to D 150, back out to D 230, then in again. Blue's outputs are not applied.
+    let twice = 0;
+    for (let seed = 1; seed <= 200; seed++) {
+      const m = fightAt(270, 500);
+      const ai = new ComputerOpponent('blue', 'hard', makeRng(seed));
+      let legs = 0;
+      for (let i = -30; i < 300; i++) {
+        if (ai.next(m).block === 'leg') legs++;
+        const gap = m.blue.x - m.red.x;
+        const move = i < 0 ? 'none' : i < 100 ? (gap > 150 ? 'forward' : 'none') : i < 200 ? (gap < 230 ? 'back' : 'none') : gap > 150 ? 'forward' : 'none';
+        fightStep(m, { red: { ...NO_INPUT, move }, blue: NO_INPUT });
+      }
+      expect(legs).toBeLessThanOrEqual(2);
+      if (legs === 2) twice++;
+    }
+    expect(twice).toBeGreaterThan(0);
+  });
+
+  it('lifts the anticipated knee on the step it sees the opponent come into range, or not at all', () => {
+    let legs = 0;
+    for (let seed = 1; seed <= 200; seed++) {
+      const { out, entered } = walkIn('hard', seed, 150);
+      out.forEach((o, i) => {
+        if (o.block !== 'leg') return;
+        legs++;
+        expect(i).toBe(entered + 1 + LEVELS.hard.reactionFrames);
+      });
+    }
+    expect(legs).toBeGreaterThan(0);
+  });
+
+  it('a roll it could not act on does not fire later: cornered as the opponent came in, then off the edge', () => {
+    // Blue is pinned at the mat edge while red walks in to D 150 (it doesn't roll there). Later both
+    // move 10 units off the edge, same gap: red is in range but has not just stepped in.
+    for (let seed = 1; seed <= 200; seed++) {
+      const m = fightAt(ARENA.right - 230, ARENA.right);
+      const ai = new ComputerOpponent('blue', 'hard', makeRng(seed));
+      for (let i = -30; i < 150; i++) {
+        expect(ai.next(m).block).not.toBe('leg');
+        const walk = i >= 0 && m.blue.x - m.red.x > 150;
+        fightStep(m, { red: walk ? { ...NO_INPUT, move: 'forward' } : NO_INPUT, blue: NO_INPUT });
+        if (i === 100) {
+          m.red.x -= 10;
+          m.blue.x -= 10;
+        }
+      }
+    }
+  });
+
   it('an anticipated leg block can stop a body kick, and the AI counters', () => {
     // Red walks in to D 150 and throws a body kick; the AI's outputs are applied throughout.
     let countered = 0;
@@ -212,27 +262,32 @@ describe('ComputerOpponent', () => {
       const m = fightAt(270, 500);
       const ai = new ComputerOpponent('blue', 'hard', makeRng(seed));
       for (let i = 0; i < 30; i++) ai.next(m);
-      let kicked = false;
+      let kickAt = -1;
+      let legAt = -1;
       let blockedAt = -1;
       for (let i = 0; i < 150; i++) {
         const blue = ai.next(m);
+        if (blue.block === 'leg' && legAt < 0) legAt = i;
         let red: Input = NO_INPUT;
-        if (!kicked && m.red.action !== 'hit') {
+        if (kickAt < 0 && m.red.action !== 'hit') {
           if (m.blue.x - m.red.x > 150) red = { ...NO_INPUT, move: 'forward' };
           else {
             red = atk('body');
-            kicked = true;
+            kickAt = i;
           }
         }
         const ev = fightStep(m, { red, blue });
         if (ev.some((e) => e.type === 'blocked' && e.side === 'red') && m.blue.block === 'leg') blockedAt = i;
         if (blockedAt >= 0 && m.blue.action === 'attack' && m.blue.frame === 0 && m.blue.windup < MOVES[m.blue.move!].windup) {
+          // Anticipated, not an answer to the kick: the leg was sent before the AI could see the kick start
+          // (it sees red's state reactionFrames + 1 steps late).
+          expect(legAt).toBeGreaterThanOrEqual(0);
+          expect(legAt).toBeLessThanOrEqual(kickAt + LEVELS.hard.reactionFrames);
           countered++;
           break;
         }
       }
     }
-    console.log(`anticipated leg block stopped a body kick and the AI countered: ${countered}/200 (hard)`);
     expect(countered).toBeGreaterThan(0);
   });
 

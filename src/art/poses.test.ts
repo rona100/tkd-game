@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { COUNTER_WINDUP_SCALE } from '../logic/constants';
 import { newFighter } from '../logic/fighter';
 import { MOVES } from '../logic/moves';
 import type { BlockId, MoveId } from '../logic/types';
@@ -41,8 +42,9 @@ describe('poseFor', () => {
   });
 
   it('a fast kick is fully extended when its shorter wind-up ends', () => {
-    const f = attacking('body', 6);
-    f.windup = 6;
+    const fast = Math.ceil(MOVES.body.windup * COUNTER_WINDUP_SCALE);
+    const f = attacking('body', fast);
+    f.windup = fast;
     expectPose(poseFor(f, 0), POSES.body);
   });
 

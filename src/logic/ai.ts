@@ -101,8 +101,6 @@ export class ComputerOpponent {
   private answerFor = -1;
   /** The opponent was (as last seen) in range of a move the leg block covers. */
   private inLegRange = false;
-  /** It rolled to lift the knee for this approach and hasn't yet. */
-  private anticipating = false;
   private targetDist = TARGET_MIN;
   private retargetIn = 0;
   private now = 0;
@@ -142,7 +140,8 @@ export class ComputerOpponent {
     if (advancing) this.lastAdvanceSeen = this.now;
     this.prevSeenX = seen.x;
     const reaching = ALL_MOVES.filter((id) => reachesAt(id, dist));
-    this.noticeApproach(seen, reaching, advancing);
+    // Decided on the step the approach is seen, and good for that step only.
+    const anticipate = this.noticeApproach(seen, reaching, advancing, cornered);
 
     // Its own block has stopped an attack and earned a fast kick: throw it, with a kick that reaches.
     // (stepFighter counts the counter down before using it: 1 step left is none.)
@@ -191,8 +190,7 @@ export class ComputerOpponent {
     }
 
     // Anticipation: the opponent has just stepped into range of what the leg block covers.
-    if (this.anticipating && self.block === null && !cornered) {
-      this.anticipating = false;
+    if (anticipate && self.block === null) {
       this.approach = null;
       return { ...NO_INPUT, block: LEG };
     }
@@ -280,14 +278,15 @@ export class ComputerOpponent {
 
   /**
    * Rolls anticipateChance once each time the opponent is seen stepping into range of a move the
-   * leg block covers. A new roll needs them to leave that range first.
+   * leg block covers. A new roll needs them to leave that range first. Pinned at the mat edge it
+   * doesn't roll (the arm block covers more there). True: lift the knee now; the moment passes
+   * with this step, whether or not something else takes it.
    */
-  private noticeApproach(seen: Seen, reaching: MoveId[], advancing: boolean): void {
+  private noticeApproach(seen: Seen, reaching: MoveId[], advancing: boolean, cornered: boolean): boolean {
     const inRange = reaching.some((id) => LEG_COVERED.includes(id));
-    if (inRange && !this.inLegRange && advancing && seen.action === 'step') this.anticipating = this.rng() < this.params.anticipateChance;
-    // Out of range, or an attack is coming instead: the moment has passed.
-    if (!inRange || seen.action === 'attack') this.anticipating = false;
+    const steppedIn = inRange && !this.inLegRange && advancing && seen.action === 'step';
     this.inLegRange = inRange;
+    return steppedIn && !cornered && this.rng() < this.params.anticipateChance;
   }
 
   /** Records what is visible now and returns what was visible reactionFrames ago. */
