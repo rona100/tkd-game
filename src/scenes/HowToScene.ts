@@ -9,6 +9,8 @@ import { INK_HEX, color, text, fitView } from '../ui/style';
 
 const CELL_W = 290;
 const CELL_H = 192;
+/** Left edge of the tips: the longest one (about 815 px) ends before the Back button, as near the centre as it can. */
+const TIPS_X = 175;
 const PUPPET_SCALE = 0.56;
 
 /** Everything a new player needs on one screen. Data: { returnTo: 'Title' | 'Pause' }. */
@@ -48,7 +50,7 @@ export class HowToScene extends Phaser.Scene {
 
     text(this, GAME_W / 2, 518, HOWTO_SCORING, 22, { fontStyle: 'bold', align: 'center', wordWrap: { width: 1000 } });
     // The tips sit left of centre so the longest one stays clear of the Back button.
-    HOWTO_TIPS.forEach((tip, i) => text(this, GAME_W / 2 - 100, 582 + i * 28, `•  ${tip}`, 21, { color: '#4a5361' }));
+    HOWTO_TIPS.forEach((tip, i) => text(this, TIPS_X, 582 + i * 28, `•  ${tip}`, 21, { color: '#4a5361' }).setOrigin(0, 0.5));
 
     const back = () => {
       if (data.returnTo === 'Pause') {

@@ -84,8 +84,7 @@ export function poseFor(f: FighterState, timeSec: number): Pose {
       if (f.frame < f.windup + m.active) return POSES[mp.strike];
       return keyed(mp.recovery, (f.frame - f.windup - m.active) / f.recovery);
     }
-    case 'block':
-    {
+    case 'block': {
       const b = BLOCKS[f.block!];
       const raised = lerpPose(POSES.guard, POSES[BLOCK_POSES[f.block!]], ease(Math.min(1, f.frame / 4)));
       if (b.held) return raised;
