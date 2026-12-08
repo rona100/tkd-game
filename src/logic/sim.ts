@@ -27,6 +27,42 @@ export function sensible(seed: number): Player {
   };
 }
 
+/**
+ * A new player: about 300 ms reactions and loose habits. Blocks a third of the attacks it sees, kicks
+ * back after a spent attack only sometimes, and now and then kicks from too far away.
+ */
+export function beginner(seed: number): Player {
+  const rng = makeRng(seed);
+  const seenHistory: { x: number; phase: string | null; action: string; frame: number }[] = [];
+  let attackSeen = 0;
+  let decidedFor = -1;
+  let blocks = false;
+  let punishes = false;
+  return (m) => {
+    seenHistory.push({ x: m.blue.x, phase: phaseOf(m.blue), action: m.blue.action, frame: m.blue.frame });
+    const seen = seenHistory[Math.max(0, seenHistory.length - 19)];
+    if (seen.action === 'attack' && seen.frame === 0) attackSeen++;
+    if (decidedFor !== attackSeen) {
+      decidedFor = attackSeen;
+      blocks = rng() < 0.35;
+      punishes = rng() < 0.4;
+    }
+    const dist = seen.x - m.red.x;
+    if (blocks && (seen.phase === 'windup' || seen.phase === 'active')) return { ...NO_INPUT, block: 'arm' };
+    if (punishes && (seen.phase === 'recovery' || seen.action === 'hit') && reachesAt('body', dist)) {
+      punishes = false;
+      return { ...NO_INPUT, attack: 'body' };
+    }
+    if (dist < 190 && rng() < 0.03) {
+      const r = rng();
+      return { ...NO_INPUT, attack: r < 0.5 ? 'body' : r < 0.75 ? 'head' : r < 0.9 ? 'punch' : 'push' };
+    }
+    if (dist > 175) return { ...NO_INPUT, move: 'forward' };
+    if (dist < 125) return { ...NO_INPUT, move: 'back' };
+    return NO_INPUT;
+  };
+}
+
 export function wins(player: (seed: number) => Player, level: Level, matches: number, firstSeed = 1): number {
   let won = 0;
   for (let seed = firstSeed; seed < firstSeed + matches; seed++) {

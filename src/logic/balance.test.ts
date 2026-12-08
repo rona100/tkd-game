@@ -1,8 +1,9 @@
 // Guards the spec's anti-goals and success criteria with simulated players:
-// button mashing must not win, a sensible player beats Easy, and Hard is beatable but hard.
+// button mashing must not win, a sensible player beats Easy, a beginner can compete with Easy,
+// and Hard is beatable but hard.
 import { describe, expect, it } from 'vitest';
 import type { Level } from './ai';
-import { sensible, wins, type Player } from './sim';
+import { beginner, sensible, wins, type Player } from './sim';
 import { NO_INPUT, type MoveId } from './types';
 
 /** Presses one attack key every `every` steps, walking forward or standing still. */
@@ -24,9 +25,10 @@ describe('balance', { timeout: 60_000 }, () => {
   // Spec anti-goal: "Button mashing wins. Distance and timing must matter more than pressing fast."
   // Every attack key, pressed at several rates, standing still or walking in, on every level.
   // Known gaps after rules A and B (see the spacing design): each still wins a few of 6.
+  // Easy's other two were accepted with the easier Easy (2026-12-08-easier-easy-design.md).
   // Listed so that any other pattern that starts winning fails the test.
   const KNOWN_GAPS: Record<Level, string[]> = {
-    easy: ['head every 10 walking'],
+    easy: ['head every 10 walking', 'head every 15 walking', 'body every 15 walking'],
     medium: ['punch every 10 walking'],
     hard: [],
   };
@@ -53,6 +55,13 @@ describe('balance', { timeout: 60_000 }, () => {
 
   it('a sensible player beats Easy', () => {
     expect(wins(sensible, 'easy', 10)).toBeGreaterThanOrEqual(8);
+  });
+
+  // Easier Easy design: a new player gets close matches on Easy and wins some, without Easy becoming a walkover.
+  it('a beginner wins some matches against Easy, but not most', () => {
+    const w = wins(beginner, 'easy', 40, 101);
+    expect(w).toBeGreaterThanOrEqual(6);
+    expect(w).toBeLessThanOrEqual(15);
   });
 
   it('Hard is beatable but wins most matches against a sensible player', () => {

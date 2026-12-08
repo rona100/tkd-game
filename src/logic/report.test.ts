@@ -4,7 +4,7 @@ import { ComputerOpponent, type Level } from './ai';
 import { newMatch, stepMatch } from './match';
 import { MOVES } from './moves';
 import { makeRng } from './rng';
-import { counterRate, sensible } from './sim';
+import { beginner, counterRate, sensible, wins } from './sim';
 
 const MATCHES = 40;
 const FIRST_SEED = 101;
@@ -53,12 +53,13 @@ function play(level: Level) {
 const pct = (n: number, of: number) => (of ? `${((100 * n) / of).toFixed(0)}%` : '-');
 
 describe.runIf(process.env.REPORT === '1')('balance report', () => {
-  it('prints the sensible player against each level, and the counter rates', () => {
+  it('prints the sensible player and the beginner against each level, and the counter rates', () => {
     const lines: string[] = [];
     for (const level of ['easy', 'medium', 'hard'] as Level[]) {
       const s = play(level);
       lines.push(
         `${level}: sensible player wins ${s.wins}/${MATCHES}; avg points per round red ${(s.red / s.rounds).toFixed(1)}, blue ${(s.blue / s.rounds).toFixed(1)}`,
+        `  beginner wins ${wins(beginner, level, MATCHES, FIRST_SEED)}/${MATCHES}`,
         `  computer leg blocks: ${s.legs} (${(100 * s.legs / s.attacksSeen).toFixed(1)} per 100 attacks it saw; ${s.anticipated} anticipated)`,
         `  leg blocks that stopped an attack (earned a counter): ${s.stops} (${pct(s.stops, s.legs)} of leg blocks; ${s.anticipatedStops} by anticipated ones)`,
         `  fast counter kicks thrown: ${s.fastKicks}; scored: ${s.fastScores} (${pct(s.fastScores, s.stops)} of earned counters)`,
