@@ -58,6 +58,9 @@ In dev, `window.__game` (the Phaser game) and `window.__tkd.match` (live match s
 - Claude Code only: `.claude/settings.json` enables the Playwright plugin (browser, keyboard input, screenshots, console). When its tools aren't loaded in a session, use `scripts/check.mjs`. It uses the `playwright-core` devDependency, pinned to the version whose `browsers.json` matches the installed Chromium.
 - Google Chrome is not installed on this machine. The setting `PLAYWRIGHT_MCP_BROWSER=chromium` in `.claude/settings.json` makes the plugin use Playwright's own Chromium; keep it. If the plugin reports a missing browser after an update, run `npx @playwright/mcp@latest install-browser chrome-for-testing`.
 - Screenshots go to `.playwright-mcp/`, which is gitignored.
+- Claude Code only: TypeScript code intelligence comes from the project plugin `.claude/skills/ts7-lsp/`, which runs TypeScript 7's built-in language server (`tsc --lsp --stdio`).
+  - TypeScript 7 ships no `tsserver.js`, so the official `typescript-lsp` plugin can't start here. `.claude/settings.json` switches it off for this project.
+  - The project plugin loads when Claude Code starts in the repo root, after the workspace trust prompt. Check the `/plugin` Errors tab if code intelligence is missing.
 
 ## Current state (update at the end of every piece of work)
 

@@ -1,0 +1,4 @@
+{
+  "name": "ts7-lsp",
+  "description": "TypeScript code intelligence from TypeScript 7's built-in language server (tsc --lsp). TypeScript 7 has no tsserver.js, so the official typescript-lsp plugin can't start here."
+}
