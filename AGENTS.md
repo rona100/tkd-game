@@ -36,8 +36,8 @@ In dev, `window.__game` (the Phaser game) and `window.__tkd.match` (live match s
   - The fight advances in fixed 60 Hz steps. `stepMatch(match, { red: Input, blue: Input })` changes the match in place and returns events (score, blocked, roundEnd, matchEnd).
   - The keyboard, the computer (`ai.ts`) and a future network peer all produce the same `Input` shape.
   - The computer only sees what a player could see, delayed by its level's reaction time; it never sees the other side's `Input`.
-- **Adding a move:** add one row to `MOVES` (`logic/moves.ts`: timings, reach, target, points) and one entry to `MOVE_POSES` (`art/poses.ts`), plus its poses in `POSES`. Rules code must not branch on a specific `MoveId`; tests enforce that every move has poses.
-- **Adding a block:** one row in `BLOCKS` (`logic/blocks.ts`: areas covered, held or tapped, length, earns a counter) and one entry in `BLOCK_POSES` (`art/poses.ts`). Rules code must not branch on a specific `BlockId`.
+- **Adding a move:** add one row to `MOVES` (`logic/moves.ts`: timings, reach, target, points) and one entry to `MOVE_POSES` (`art/poses.ts`), plus its poses in `POSES`. A move with its own key also needs a key in `input/keyboard.ts` and `FightScene`. Rules code must not branch on a specific `MoveId`; tests enforce that every move has poses.
+- **Adding a block:** one row in `BLOCKS` (`logic/blocks.ts`: areas covered, held or tapped, length, earns a counter) and one entry in `BLOCK_POSES` (`art/poses.ts`). The computer (`logic/ai.ts`) and the keys (`input/keyboard.ts`, `FightScene`) need code too. Rules code must not branch on a specific `BlockId`.
 - **`src/art/`: drawing.**
   - `parts.ts` holds the SVG body parts, which become textures in `BootScene`.
   - `Puppet` nests one Phaser Container per joint.
@@ -64,7 +64,7 @@ In dev, `window.__game` (the Phaser game) and `window.__tkd.match` (live match s
 As of 2026-12-08:
 - Stage 1 is merged to `main`, and so are the spacing and scoring rules (PR #1).
 - Stage 2 (leg block) is built on branch `stage2-leg-block`, not yet merged or pushed.
-- All 155 tests pass (plus the report, which runs only with `REPORT=1`); `npm run build` works.
+- All 157 tests pass (plus the report, which runs only with `REPORT=1`); `npm run build` works.
 - Balance numbers: `REPORT=1 npx vitest run src/logic/report.test.ts`.
 - Public repo: https://github.com/rona100/tkd-game (remote `origin`).
 
@@ -125,6 +125,12 @@ As of 2026-12-08:
   - `src/logic/balance.test.ts`: `KNOWN_GAPS` exempts the two accepted patterns completely. Better to cap them, for example at 3 of 6.
   - `src/logic/ai.ts`: `prevSeenX` isn't cleared outside the `fight` phase. After a break, the computer reads the jump back to the start spot as an advance (about 20 steps of extra caution).
   - No test for the exact range edge of "pinned": gap `OUT_OF_RANGE - 1` against `OUT_OF_RANGE`.
+- **From stage 2:**
+  - Nothing shows when a block stops an attack or earns the counter.
+  - With about 0.2 s reactions, a reactive leg block almost never stops a body kick (wind-up 12 steps). Its value is in anticipating, for the player and the computer.
+  - A network peer must send `block: 'leg'` as a single tap. A held `'leg'` input re-triggers every 24 steps.
+  - The punch-then-kick counter case and the fast-kick miss timing are only tested indirectly.
+  - The computer anticipates before it punishes (the order in `ai.ts`).
 - **From stage 1:**
   - The RESUME listener is never removed.
   - Held-key latches are not reset when `FightScene` is created.

@@ -128,6 +128,7 @@ describe('fight step', () => {
       return m;
     }
 
+    // A deliberate tripwire for tuning: update it when tuning COUNTER_WINDOW / COUNTER_WINDUP_SCALE within the spec's ranges.
     it('starts with a 15-step window and half the wind-up', () => {
       expect(COUNTER_WINDOW).toBe(15);
       expect(COUNTER_WINDUP_SCALE).toBe(0.5);

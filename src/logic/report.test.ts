@@ -52,7 +52,7 @@ function play(level: Level) {
 
 const pct = (n: number, of: number) => (of ? `${((100 * n) / of).toFixed(0)}%` : '-');
 
-describe.runIf(process.env.REPORT)('balance report', () => {
+describe.runIf(process.env.REPORT === '1')('balance report', () => {
   it('prints the sensible player against each level, and the counter rates', () => {
     const lines: string[] = [];
     for (const level of ['easy', 'medium', 'hard'] as Level[]) {
