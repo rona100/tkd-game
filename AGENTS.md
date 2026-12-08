@@ -12,7 +12,7 @@ A taekwondo (TKD) sparring game in the browser: 2D, Phaser 4 + TypeScript + Vite
 
 Choose hosting and networking so the later stages stay possible: a build that free static hosting can serve, a client that can be wrapped for mobile, and room for a realtime multiplayer server.
 
-The game grows in stages, each with its own short design in `docs/superpowers/specs/`. Stage 1 (first playable) is `2026-12-07-tkd-first-playable-design.md`. The spacing and scoring rules that followed are `2026-12-07-spacing-and-round-cap-design.md` (its addendum adds rule B). Stage 2 (leg block) is `2026-12-08-leg-block-design.md` (its addendum adds the computer's anticipation). The Easy level was made easier in `2026-12-08-easier-easy-design.md`. Their plans are in `docs/superpowers/plans/`.
+The game grows in stages, each with its own short design in `docs/superpowers/specs/`. Stage 1 (first playable) is `2026-12-07-tkd-first-playable-design.md`. The spacing and scoring rules that followed are `2026-12-07-spacing-and-round-cap-design.md` (its addendum adds rule B). Stage 2 (leg block) is `2026-12-08-leg-block-design.md` (its addendum adds the computer's anticipation). The Easy level was made easier in `2026-12-08-easier-easy-design.md` (its addendum makes Medium a bit easier). Their plans are in `docs/superpowers/plans/`.
 
 ## Commands
 
@@ -70,7 +70,8 @@ As of 2026-12-08:
 - TypeScript code intelligence in Claude Code comes from the project plugin (PR #4, see Tooling).
 - The key-hint bar shows in every round until the player switches it off in the pause menu (PR #6).
 - Easy is easier, merged to `main` (PR #7, design `2026-12-08-easier-easy-design.md`): slower reactions and fewer kicks after a miss. A simulated beginner (`beginner` in `sim.ts`) now wins 8 of 40 against Easy (was 0).
-- All 157 tests pass (plus the report, which runs only with `REPORT=1`); `npm run build` works.
+- Medium is a bit easier (branch `easier-medium`, addendum to the easier-Easy design): it reacts in 16 steps (was 14). The sensible player wins 35 of 40 against it (was 24); the beginner still wins none.
+- All 158 tests pass (plus the report, which runs only with `REPORT=1`); `npm run build` works.
 - Balance numbers: `REPORT=1 npx vitest run src/logic/report.test.ts`. They include the beginner's wins against each level.
 - Public repo: https://github.com/rona100/tkd-game (remote `origin`).
 
@@ -105,7 +106,8 @@ As of 2026-12-08:
 - **Easy level (2026-12-08, option A of the easier-Easy design):**
   - Easy reacts in 24 steps and kicks back after 30% of misses. A beginner should get close matches and win some, not most (the test wants 6–15 of 40).
   - Making Easy easier always lets some mashing win. The user accepted two more Easy gaps: head and body kick every 15 steps while walking. The softer option B (beginner 18 of 40, five gaps) was not chosen.
-  - Medium and Hard were left alone. Medium still beats the beginner 40 to 0.
+  - Hard was left alone.
+- **Medium level (2026-12-08, the user asked for "a bit easier"):** Medium reacts in 16 steps; the rest is unchanged. The sensible player should win most but not all (the test wants 30–38 of 40). Easier versions where the beginner wins a few made Medium about as easy as Easy and added Easy's mashing gaps, so they were not used.
 
 ## How to work here
 
@@ -151,5 +153,5 @@ As of 2026-12-08:
 
 ## Next step
 
-1. The user plays the easier Easy and stage 2 and gives feedback: the leg block, its fast kick, how often the computer uses it, level difficulty (the jump from Easy to Medium is big).
+1. The user plays the easier Easy and stage 2 and gives feedback: the leg block, its fast kick, how often the computer uses it, level difficulty (Medium was made a bit easier; the beginner still wins none there).
 2. Then the stage 3 design: side-view kicks.
