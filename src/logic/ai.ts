@@ -1,9 +1,10 @@
+import { BLOCKS } from './blocks';
 import { ARENA, MISS_RECOVERY, WALK_FWD } from './constants';
 import { OUT_OF_RANGE, RANGE, reachesAt } from './hits';
 import type { MatchState } from './match';
-import { MOVES, phaseOf, totalFrames } from './moves';
+import { MOVES, attackWindup, phaseOf } from './moves';
 import type { Rng } from './rng';
-import { NO_INPUT, type FighterState, type Input, type MoveId, type Phase, type Side } from './types';
+import { NO_INPUT, type BlockId, type FighterState, type Input, type MoveId, type Phase, type Side } from './types';
 
 export type Level = 'easy' | 'medium' | 'hard';
 
@@ -20,12 +21,18 @@ export interface LevelParams {
   punishChance: number;
   /** Chance per step of kicking an opponent who has stepped into range without attacking. */
   stopHitChance: number;
+  /** When it has rolled to block a visible attack the leg block covers: chance of using the leg instead of the arm. */
+  legBlockChance: number;
+  /** Rolled once per seen leg block: chance of throwing a move that block doesn't cover, when one reaches. */
+  kneeHeadChance: number;
+  /** Rolled once per approach: chance of lifting the knee as the opponent steps into range of what it covers. */
+  anticipateChance: number;
 }
 
 export const LEVELS: Record<Level, LevelParams> = {
-  easy: { reactionFrames: 16, goodChoice: 0.5, blockChance: 0.15, attackChance: 0.03, punishChance: 0.7, stopHitChance: 0.12 },
-  medium: { reactionFrames: 14, goodChoice: 0.7, blockChance: 0.3, attackChance: 0.035, punishChance: 0.65, stopHitChance: 0.08 },
-  hard: { reactionFrames: 12, goodChoice: 0.9, blockChance: 0.4, attackChance: 0.07, punishChance: 0.8, stopHitChance: 0.12 },
+  easy: { reactionFrames: 16, goodChoice: 0.6, blockChance: 0.15, attackChance: 0.03, punishChance: 0.8, stopHitChance: 0.12, legBlockChance: 0.2, kneeHeadChance: 0.3, anticipateChance: 0.03 },
+  medium: { reactionFrames: 14, goodChoice: 0.7, blockChance: 0.3, attackChance: 0.035, punishChance: 0.65, stopHitChance: 0.08, legBlockChance: 0.35, kneeHeadChance: 0.45, anticipateChance: 0.06 },
+  hard: { reactionFrames: 12, goodChoice: 0.9, blockChance: 0.4, attackChance: 0.07, punishChance: 0.8, stopHitChance: 0.12, legBlockChance: 0.5, kneeHeadChance: 0.6, anticipateChance: 0.1 },
 };
 
 /** What a player could see of the opponent: position and the visible move and phase. */
@@ -40,9 +47,20 @@ export interface Seen {
   attackId: number;
   /** Their strike is over and touched nothing: they are slow to recover (a player sees that). */
   missed: boolean;
+  /** Which block is up (a raised knee is plain to see). */
+  block: BlockId | null;
+  /** Increases each time the opponent starts a block. */
+  blockId: number;
+  /** Their current attack's wind-up (a fast counter kick visibly comes quicker). */
+  windup: number;
 }
 
 const ALL_MOVES = Object.keys(MOVES) as MoveId[];
+/** The arm block is the AI's default; the leg block is its occasional choice against what it covers. */
+const ARM: BlockId = 'arm';
+const LEG: BlockId = 'leg';
+/** The moves the leg block stops. */
+const LEG_COVERED = ALL_MOVES.filter((id) => BLOCKS[LEG].covers.includes(MOVES[id].target));
 /** Hover just outside kicking range; step in only to attack. */
 const TARGET_MIN = OUT_OF_RANGE + 12;
 const TARGET_MAX = OUT_OF_RANGE + 28;
@@ -75,6 +93,14 @@ export class ComputerOpponent {
   private attackCount = 0;
   private rolledFor = -1;
   private blockFor = -1;
+  /** The attack it will meet with the leg block; cleared once the leg is sent. */
+  private legFor = -1;
+  private blockCount = 0;
+  /** The last opponent block it rolled kneeHeadChance for, and the one it will answer. */
+  private kneeRolledFor = -1;
+  private answerFor = -1;
+  /** The opponent was (as last seen) in range of a move the leg block covers. */
+  private inLegRange = false;
   private targetDist = TARGET_MIN;
   private retargetIn = 0;
   private now = 0;
@@ -110,8 +136,21 @@ export class ComputerOpponent {
     const cornered = self.facing === 1 ? self.x <= ARENA.left : self.x >= ARENA.right;
     this.noticeAttack(seen);
     // The opponent moved toward this AI (judged by their movement alone, not this AI's own steps).
-    if (this.prevSeenX !== null && (seen.x - this.prevSeenX) * Math.sign(self.x - seen.x) > 0.5) this.lastAdvanceSeen = this.now;
+    const advancing = this.prevSeenX !== null && (seen.x - this.prevSeenX) * Math.sign(self.x - seen.x) > 0.5;
+    if (advancing) this.lastAdvanceSeen = this.now;
     this.prevSeenX = seen.x;
+    const reaching = ALL_MOVES.filter((id) => reachesAt(id, dist));
+    // Decided on the step the approach is seen, and good for that step only.
+    const anticipate = this.noticeApproach(seen, reaching, advancing, cornered);
+
+    // Its own block has stopped an attack and earned a fast kick: throw it, with a kick that reaches.
+    // (stepFighter counts the counter down before using it: 1 step left is none.)
+    if (self.counter > 1) {
+      const kicks = reaching.filter((id) => MOVES[id].kick);
+      if (kicks.length) return { ...NO_INPUT, attack: this.pick(kicks) };
+    }
+    // Its own timed block is running: nothing but that fast kick gets through, so wait.
+    if (self.block !== null && !BLOCKS[self.block].held) return NO_INPUT;
 
     // A visible attack is coming: block (decided once per attack) or back off; never walk into it.
     const t = this.threat;
@@ -119,27 +158,58 @@ export class ComputerOpponent {
       if (reachesAt(t.move, dist - 10)) {
         if (this.rolledFor !== t.id) {
           this.rolledFor = t.id;
-          if (this.rng() < this.params.blockChance) this.blockFor = t.id;
+          if (this.rng() < this.params.blockChance) {
+            this.blockFor = t.id;
+            if (BLOCKS[LEG].covers.includes(MOVES[t.move].target) && this.rng() < this.params.legBlockChance) this.legFor = t.id;
+          }
         }
-        // Pinned at the mat edge, backing off does nothing: block instead.
-        return this.blockFor === t.id || cornered ? { ...NO_INPUT, block: true } : { ...NO_INPUT, move: 'back' };
+        // The leg, once, and not when another block is already up. Pinned at the mat edge,
+        // the arm block covers more (and backing off does nothing).
+        if (this.legFor === t.id && self.block === null && !cornered) {
+          this.legFor = -1;
+          return { ...NO_INPUT, block: LEG };
+        }
+        return this.blockFor === t.id || cornered ? { ...NO_INPUT, block: ARM } : { ...NO_INPUT, move: 'back' };
       }
+    }
+
+    // The opponent's block is up: answer with a move it doesn't cover (decided once per block).
+    if (seen.action === 'block' && seen.block !== null) {
+      const covers = BLOCKS[seen.block].covers;
+      const open = ALL_MOVES.filter((id) => !covers.includes(MOVES[id].target));
+      if (open.length && this.kneeRolledFor !== seen.blockId) {
+        this.kneeRolledFor = seen.blockId;
+        if (this.rng() < this.params.kneeHeadChance) this.answerFor = seen.blockId;
+      }
+      const answers = open.filter((id) => reaching.includes(id));
+      if (this.answerFor === seen.blockId && answers.length) {
+        this.answerFor = -1;
+        this.approach = null;
+        return { ...NO_INPUT, attack: this.pick(answers) };
+      }
+    }
+
+    // Anticipation: the opponent has just stepped into range of what the leg block covers.
+    if (anticipate && self.block === null) {
+      this.approach = null;
+      return { ...NO_INPUT, block: LEG };
     }
 
     // Its strike is spent: counter, but only with a move that can step in and land before
     // the opponent can strike again. (Never step in while the strike is still coming.)
     if (t && t.punish && this.now >= t.dangerUntil && this.now < t.openUntil) {
-      const inTime = ALL_MOVES.filter((id) => this.now + stepsToReach(id, dist) + MOVES[id].windup < t.openUntil);
-      const reaching = inTime.filter((id) => reachesAt(id, dist));
-      if (reaching.length) {
+      // stepFighter counts the counter down before the attack starts, so judge it one step on.
+      const startsAs = { ...self, counter: Math.max(0, self.counter - 1) };
+      const inTime = ALL_MOVES.filter((id) => this.now + stepsToReach(id, dist) + attackWindup(startsAs, id) < t.openUntil);
+      const reachingInTime = inTime.filter((id) => reachesAt(id, dist));
+      if (reachingInTime.length) {
         t.punish = false;
-        return { ...NO_INPUT, attack: this.choose(reaching, inTime) };
+        return { ...NO_INPUT, attack: this.choose(reachingInTime, inTime) };
       }
       if (inTime.length) return { ...NO_INPUT, move: 'forward' };
     }
 
     // The opponent has stepped into range without attacking: hit them as they come in.
-    const reaching = ALL_MOVES.filter((id) => reachesAt(id, dist));
     if (seen.action !== 'attack' && reaching.length && this.rng() < this.params.stopHitChance) {
       this.approach = null;
       return { ...NO_INPUT, attack: this.choose(reaching) };
@@ -181,8 +251,8 @@ export class ComputerOpponent {
   }
 
   /**
-   * The first time an opponent attack is seen, work out when it ends from the move's public
-   * timings (as a player knows how long a kick takes). Seen info is reactionFrames old.
+   * The first time an opponent attack is seen, work out when it ends from its visible wind-up and
+   * the move's public timings (as a player knows how long a kick takes). Seen info is reactionFrames old.
    */
   private noticeAttack(seen: Seen): void {
     if (seen.action === 'attack' && seen.move) {
@@ -200,25 +270,53 @@ export class ComputerOpponent {
     this.threat = {
       id: seen.attackId,
       move: seen.move,
-      dangerUntil: start + mv.windup + mv.active,
-      openUntil: start + totalFrames(mv) + QUICKEST_WINDUP,
+      dangerUntil: start + seen.windup + mv.active,
+      openUntil: start + seen.windup + mv.active + mv.recovery + QUICKEST_WINDUP,
       punish: this.rng() < this.params.punishChance,
       missSeen: false,
     };
     this.approach = null;
   }
 
+  /**
+   * Rolls anticipateChance once each time the opponent is seen stepping into range of a move the
+   * leg block covers. A new roll needs them to leave that range first. Pinned at the mat edge it
+   * doesn't roll (the arm block covers more there). True: lift the knee now; the moment passes
+   * with this step, whether or not something else takes it.
+   */
+  private noticeApproach(seen: Seen, reaching: MoveId[], advancing: boolean, cornered: boolean): boolean {
+    const inRange = reaching.some((id) => LEG_COVERED.includes(id));
+    const steppedIn = inRange && !this.inLegRange && advancing && seen.action === 'step';
+    this.inLegRange = inRange;
+    return steppedIn && !cornered && this.rng() < this.params.anticipateChance;
+  }
+
   /** Records what is visible now and returns what was visible reactionFrames ago. */
   private see(opp: FighterState): Seen {
     if (opp.action === 'attack' && opp.frame === 0) this.attackCount++;
-    this.history.push({ x: opp.x, action: opp.action, move: opp.move, phase: phaseOf(opp), frame: opp.frame, attackId: this.attackCount, missed: phaseOf(opp) === 'recovery' && !opp.hasHit });
+    if (opp.action === 'block' && opp.frame === 0) this.blockCount++;
+    this.history.push({
+      x: opp.x,
+      action: opp.action,
+      move: opp.move,
+      phase: phaseOf(opp),
+      frame: opp.frame,
+      attackId: this.attackCount,
+      missed: phaseOf(opp) === 'recovery' && !opp.hasHit,
+      block: opp.block,
+      blockId: this.blockCount,
+      windup: opp.windup,
+    });
     if (this.history.length > this.params.reactionFrames + 1) this.history.shift();
     return this.history[0];
   }
 
   /** A good move with probability goodChoice, otherwise any from `fallback`. */
   private choose(good: MoveId[], fallback: MoveId[] = ALL_MOVES): MoveId {
-    const pool = good.length && this.rng() < this.params.goodChoice ? good : fallback;
+    return this.pick(good.length && this.rng() < this.params.goodChoice ? good : fallback);
+  }
+
+  private pick(pool: MoveId[]): MoveId {
     return pool[Math.floor(this.rng() * pool.length)];
   }
 }

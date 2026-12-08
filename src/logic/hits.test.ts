@@ -9,7 +9,8 @@ function activeAt(move: MoveId, D: number): [FighterState, FighterState] {
   red.x = 0;
   red.action = 'attack';
   red.move = move;
-  red.frame = MOVES[move].windup; // first active frame
+  red.windup = MOVES[move].windup;
+  red.frame = red.windup; // first active frame
   const blue = newFighter('blue');
   blue.x = D;
   return [red, blue];
@@ -59,7 +60,8 @@ describe('strikeLands', () => {
     blue.x = 460;
     blue.action = 'attack';
     blue.move = 'body';
-    blue.frame = MOVES.body.windup;
+    blue.windup = MOVES.body.windup;
+    blue.frame = blue.windup;
     expect(strikeLands(blue, red)).toBe(true);
   });
 });

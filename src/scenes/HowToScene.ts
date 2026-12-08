@@ -8,8 +8,10 @@ import { HOWTO_CONTROLS, HOWTO_SCORING, HOWTO_TIPS } from '../ui/copy';
 import { INK_HEX, color, text, fitView } from '../ui/style';
 
 const CELL_W = 290;
-const CELL_H = 200;
-const PUPPET_SCALE = 0.6;
+const CELL_H = 192;
+/** Left edge of the tips, near the move cards' left edge: the longest tip (about 910 px) must end before the Back button (x ≈ 1030). */
+const TIPS_X = 60;
+const PUPPET_SCALE = 0.56;
 
 /** Everything a new player needs on one screen. Data: { returnTo: 'Title' | 'Pause' }. */
 export class HowToScene extends Phaser.Scene {
@@ -22,13 +24,13 @@ export class HowToScene extends Phaser.Scene {
     this.add.rectangle(0, 0, GAME_W, GAME_H, color('#f2f4f7')).setOrigin(0, 0);
     text(this, GAME_W / 2, 48, 'How to play', 52, { fontStyle: 'bold' });
 
-    // Controls: 4 cells in the first row, 3 in the second.
+    // Controls: two rows of 4 cells.
     HOWTO_CONTROLS.forEach((c, i) => {
-      const row = i < 4 ? 0 : 1;
-      const perRow = row === 0 ? 4 : 3;
-      const col = row === 0 ? i : i - 4;
+      const row = Math.floor(i / 4);
+      const perRow = 4;
+      const col = i % 4;
       const cx = GAME_W / 2 + (col - (perRow - 1) / 2) * (CELL_W + 12);
-      const top = 92 + row * (CELL_H + 12);
+      const top = 82 + row * (CELL_H + 10);
       const g = this.add.graphics();
       g.fillStyle(0xffffff).fillRoundedRect(cx - CELL_W / 2, top, CELL_W, CELL_H, 10);
       g.lineStyle(2, color('#5b6573')).strokeRoundedRect(cx - CELL_W / 2, top, CELL_W, CELL_H, 10);
@@ -46,8 +48,9 @@ export class HowToScene extends Phaser.Scene {
       if (!c.pose) text(this, cx, top + 70, 'Pause the fight', 22, { color: '#4a5361' });
     });
 
-    text(this, GAME_W / 2, 532, HOWTO_SCORING, 22, { fontStyle: 'bold', align: 'center', wordWrap: { width: 1000 } });
-    HOWTO_TIPS.forEach((tip, i) => text(this, GAME_W / 2, 584 + i * 30, `•  ${tip}`, 21, { color: '#4a5361' }));
+    text(this, GAME_W / 2, 518, HOWTO_SCORING, 22, { fontStyle: 'bold', align: 'center', wordWrap: { width: 1000 } });
+    // The tips sit left of centre so the longest one stays clear of the Back button.
+    HOWTO_TIPS.forEach((tip, i) => text(this, TIPS_X, 582 + i * 28, `•  ${tip}`, 21, { color: '#4a5361' }).setOrigin(0, 0.5));
 
     const back = () => {
       if (data.returnTo === 'Pause') {

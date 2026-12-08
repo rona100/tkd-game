@@ -1,14 +1,17 @@
 import { describe, expect, it } from 'vitest';
+import { COUNTER_WINDUP_SCALE } from '../logic/constants';
 import { newFighter } from '../logic/fighter';
 import { MOVES } from '../logic/moves';
-import type { MoveId } from '../logic/types';
-import { MOVE_POSES, POSES, poseFor, type Pose } from './poses';
+import type { BlockId, MoveId } from '../logic/types';
+import { BLOCKS } from '../logic/blocks';
+import { BLOCK_POSES, MOVE_POSES, POSES, poseFor, type Pose } from './poses';
 
 const attacking = (move: MoveId, frame: number) => {
   const f = newFighter('red');
   f.action = 'attack';
   f.move = move;
   f.frame = frame;
+  f.windup = MOVES[move].windup;
   f.recovery = MOVES[move].recovery;
   return f;
 };
@@ -38,6 +41,22 @@ describe('poseFor', () => {
     expectPose(poseFor(attacking('body', MOVES.body.windup), 0), POSES.body);
   });
 
+  it('a fast kick is fully extended when its shorter wind-up ends', () => {
+    const fast = Math.ceil(MOVES.body.windup * COUNTER_WINDUP_SCALE);
+    const f = attacking('body', fast);
+    f.windup = fast;
+    expectPose(poseFor(f, 0), POSES.body);
+  });
+
+  it('a fast kick starts from the raised knee, not from guard', () => {
+    const f = attacking('body', 0);
+    f.windup = Math.ceil(MOVES.body.windup * COUNTER_WINDUP_SCALE);
+    expectPose(poseFor(f, 0), POSES.chamber);
+    expect(poseFor(f, 0).faF).not.toBeCloseTo(POSES.guard.faF, 3);
+    // A normal kick still starts from guard.
+    expectPose(poseFor(attacking('body', 0), 0), POSES.guard);
+  });
+
   it('halfway through a punch recovery is between punch and guard', () => {
     const m = MOVES.punch;
     const p = poseFor(attacking('punch', m.windup + m.active + m.recovery / 2), 0);
@@ -57,5 +76,31 @@ describe('poseFor', () => {
       expect(MOVE_POSES[id], id).toBeDefined();
       expect(POSES[MOVE_POSES[id].strike]).toBeDefined();
     }
+  });
+});
+
+describe('block poses', () => {
+  const blocking = (block: BlockId, frame: number) => {
+    const f = newFighter('red');
+    f.action = 'block';
+    f.block = block;
+    f.frame = frame;
+    return f;
+  };
+
+  it('every block in BLOCKS has a pose', () => {
+    for (const id of Object.keys(BLOCKS) as BlockId[]) expect(POSES[BLOCK_POSES[id]], id).toBeDefined();
+  });
+
+  it('a leg block shows the knee-up pose once raised', () => {
+    expectPose(poseFor(blocking('leg', 6), 0), POSES.legBlock);
+  });
+
+  it('a leg block eases back to guard over its last steps', () => {
+    expectPose(poseFor(blocking('leg', BLOCKS.leg.frames), 0), POSES.guard);
+  });
+
+  it('an arm block holds its pose however long it lasts', () => {
+    expectPose(poseFor(blocking('arm', 200), 0), POSES.block);
   });
 });

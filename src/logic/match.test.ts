@@ -1,12 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { ARENA, BREAK_FRAMES, INTRO_FRAMES, MIN_GAP, ROUND_END_FRAMES, ROUND_FRAMES, START_X, STUCK_FRAMES } from './constants';
+import {
+  ARENA, BREAK_FRAMES, COUNTER_WINDOW, COUNTER_WINDUP_SCALE, INTRO_FRAMES, MIN_GAP, ROUND_END_FRAMES, ROUND_FRAMES, START_X, STUCK_FRAMES,
+} from './constants';
+import { BLOCKS } from './blocks';
 import { OUT_OF_RANGE } from './hits';
 import { fightStep, newMatch, stepMatch, type MatchEvent, type MatchState } from './match';
 import { MOVES, totalFrames } from './moves';
 import { NO_INPUT, type Input, type MoveId, type Side } from './types';
 
 const atk = (attack: MoveId): Input => ({ ...NO_INPUT, attack });
-const block: Input = { ...NO_INPUT, block: true };
+const block: Input = { ...NO_INPUT, block: 'arm' };
+const leg: Input = { ...NO_INPUT, block: 'leg' };
 
 function fightAt(redX: number, blueX: number): MatchState {
   const m = newMatch();
@@ -53,6 +57,168 @@ describe('fight step', () => {
     expect(events.filter((e) => e.type === 'blocked')).toHaveLength(1);
     expect(events.filter((e) => e.type === 'score')).toHaveLength(0);
     expect(m.score.red).toBe(0);
+  });
+
+  describe('leg block', () => {
+    it.each([
+      ['punch', 400],
+      ['body', 340],
+      ['push', 350],
+    ] as const)('the leg block stops a %s', (move, redX) => {
+      const m = fightAt(redX, 500);
+      const events = run(m, 60, (i) => ({ red: i === 0 ? atk(move) : NO_INPUT, blue: i === 0 ? leg : NO_INPUT }));
+      expect(events.filter((e) => e.type === 'blocked')).toHaveLength(1);
+      expect(events.filter((e) => e.type === 'score')).toHaveLength(0);
+      expect(m.score.red).toBe(0);
+    });
+
+    it('a head kick goes over the leg block and scores', () => {
+      const m = fightAt(340, 500);
+      const events: MatchEvent[] = [];
+      for (let i = 0; i < 60 && events.length === 0; i++) {
+        events.push(...fightStep(m, { red: i === 0 ? atk('head') : NO_INPUT, blue: i === 0 ? leg : NO_INPUT }));
+      }
+      expect(events).toHaveLength(1);
+      expect(events[0]).toMatchObject({ type: 'score', side: 'red', points: 3 });
+      expect(m.blue.action).toBe('hit');
+      expect(m.blue.block).toBeNull();
+    });
+
+    it('a push kick blocked by the leg still pushes', () => {
+      const m = fightAt(350, 500);
+      let blockedAt = -1;
+      let xAtBlock = 0;
+      for (let i = 0; i < 60; i++) {
+        const ev = fightStep(m, { red: i === 0 ? atk('push') : NO_INPUT, blue: i === 0 ? leg : NO_INPUT });
+        if (ev.some((e) => e.type === 'blocked')) {
+          blockedAt = i;
+          xAtBlock = m.blue.x;
+        }
+        if (blockedAt >= 0 && i === blockedAt + 15) break;
+      }
+      expect(blockedAt).toBeGreaterThanOrEqual(0);
+      expect(m.blue.x - xAtBlock).toBeGreaterThanOrEqual(56);
+      expect(m.score.red).toBe(0);
+    });
+  });
+
+  describe('the fast counter', () => {
+    /** The first step the fighter is free again after tapping 'leg' at step 0. */
+    const E = BLOCKS.leg.frames;
+    const FAST_BODY = Math.ceil(MOVES.body.windup * COUNTER_WINDUP_SCALE);
+
+    /** Red throws a body kick from gap 140 and blue taps 'leg', both at step 0. Returns the step of the `blocked` event. */
+    function legBlocksBody(m: MatchState): number {
+      for (let i = 0; i < 60; i++) {
+        const ev = fightStep(m, { red: i === 0 ? atk('body') : NO_INPUT, blue: i === 0 ? leg : NO_INPUT });
+        if (ev.some((e) => e.type === 'blocked')) return i;
+      }
+      throw new Error('the leg block stopped nothing');
+    }
+
+    /** Runs the steps after `from` up to, not including, `to`, with no input. */
+    const waitUntil = (m: MatchState, from: number, to: number) => run(m, to - from - 1, () => ({}));
+
+    /** After the leg block stops red's body kick, blue starts a body kick at step `at`. */
+    function blueKicksAt(at: number): MatchState {
+      const m = fightAt(360, 500);
+      const blockedAt = legBlocksBody(m);
+      waitUntil(m, blockedAt, at);
+      fightStep(m, { red: NO_INPUT, blue: atk('body') });
+      return m;
+    }
+
+    // A deliberate tripwire for tuning: update it when tuning COUNTER_WINDOW / COUNTER_WINDUP_SCALE within the spec's ranges.
+    it('starts with a 15-step window and half the wind-up', () => {
+      expect(COUNTER_WINDOW).toBe(15);
+      expect(COUNTER_WINDUP_SCALE).toBe(0.5);
+    });
+
+    it('after the leg block stops a kick, a kick from the raised knee starts fast', () => {
+      const m = fightAt(360, 500);
+      const blockedAt = legBlocksBody(m);
+      expect(blockedAt).toBeLessThan(E - 1); // the knee is still up on the next step
+      fightStep(m, { red: NO_INPUT, blue: atk('body') });
+      expect(m.blue.action).toBe('attack');
+      expect(m.blue.move).toBe('body');
+      expect(m.blue.windup).toBe(FAST_BODY);
+      expect(m.blue.block).toBeNull();
+    });
+
+    it('the fast kick is still there COUNTER_WINDOW steps after the leg comes down, and gone one step later', () => {
+      expect(blueKicksAt(E + COUNTER_WINDOW - 1).blue.windup).toBe(FAST_BODY);
+      expect(blueKicksAt(E + COUNTER_WINDOW).blue.windup).toBe(MOVES.body.windup);
+    });
+
+    it('only one fast kick per leg block', () => {
+      const m = fightAt(360, 500);
+      legBlocksBody(m);
+      fightStep(m, { red: NO_INPUT, blue: atk('body') });
+      expect(m.blue.windup).toBe(FAST_BODY);
+      expect(m.blue.counter).toBe(0);
+    });
+
+    it('a punch during the raised knee is ignored and does not use up the counter', () => {
+      const m = fightAt(360, 500);
+      legBlocksBody(m);
+      fightStep(m, { red: NO_INPUT, blue: atk('punch') });
+      expect(m.blue.action).toBe('block');
+      expect(m.blue.block).toBe('leg');
+      fightStep(m, { red: NO_INPUT, blue: atk('body') });
+      expect(m.blue.windup).toBe(FAST_BODY);
+    });
+
+    it('the arm block earns no fast kick', () => {
+      const m = fightAt(360, 500);
+      let blockedAt = -1;
+      for (let i = 0; i < 60 && blockedAt < 0; i++) {
+        const ev = fightStep(m, { red: i === 0 ? atk('body') : NO_INPUT, blue: block });
+        if (ev.some((e) => e.type === 'blocked')) blockedAt = i;
+      }
+      expect(blockedAt).toBeGreaterThanOrEqual(0);
+      fightStep(m, { red: NO_INPUT, blue: atk('body') });
+      expect(m.blue.action).toBe('attack');
+      expect(m.blue.windup).toBe(MOVES.body.windup);
+    });
+
+    it('a leg block that stops nothing earns no fast kick', () => {
+      const m = fightAt(300, 500);
+      run(m, E, (i) => ({ blue: i === 0 ? leg : NO_INPUT }));
+      fightStep(m, { red: NO_INPUT, blue: atk('body') });
+      expect(m.blue.action).toBe('attack');
+      expect(m.blue.windup).toBe(MOVES.body.windup);
+    });
+
+    it('being hit loses the counter', () => {
+      const m = fightAt(340, 500);
+      let scored = false;
+      for (let i = 0; i < 60 && !scored; i++) {
+        if (m.blue.block === 'leg') m.blue.counter = 10;
+        const ev = fightStep(m, { red: i === 0 ? atk('head') : NO_INPUT, blue: i === 0 ? leg : NO_INPUT });
+        scored = ev.some((e) => e.type === 'score');
+      }
+      expect(scored).toBe(true);
+      expect(m.blue.action).toBe('hit');
+      expect(m.blue.counter).toBe(0);
+      expect(m.blue.block).toBeNull();
+    });
+
+    it('a fast kick is otherwise normal: same reach, points and recovery', () => {
+      const m = fightAt(360, 500);
+      legBlocksBody(m);
+      fightStep(m, { red: NO_INPUT, blue: atk('body') });
+      expect(m.blue.windup).toBe(FAST_BODY);
+      expect(m.blue.recovery).toBe(MOVES.body.recovery);
+      const events: MatchEvent[] = [];
+      let steps = 0;
+      while (m.blue.action === 'attack' && steps < 200) {
+        events.push(...fightStep(m, { red: NO_INPUT, blue: NO_INPUT }));
+        steps++;
+      }
+      expect(events.filter((e) => e.type === 'score')).toEqual([expect.objectContaining({ side: 'blue', points: 2 })]);
+      expect(m.score.blue).toBe(2);
+      expect(steps).toBe(FAST_BODY + MOVES.body.active + MOVES.body.recovery);
+    });
   });
 
   it('a blocked kick is not a miss', () => {

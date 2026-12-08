@@ -41,7 +41,7 @@ export class SpeedLines {
       return;
     }
     const m = MOVES[f.move];
-    const sinceActiveEnd = f.frame - (m.windup + m.active);
+    const sinceActiveEnd = f.frame - (f.windup + m.active);
     this.gfx.setAlpha(phase === 'active' ? 1 : Math.max(0, 1 - sinceActiveEnd / FADE_FRAMES));
     this.gfx.setPosition(f.x, HIP_Y).setScale(f.facing, 1);
     if (this.drawnFor !== f.move) this.draw(m.reach, m.strikeY);

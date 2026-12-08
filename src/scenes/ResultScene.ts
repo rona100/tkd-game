@@ -26,6 +26,6 @@ export class ResultScene extends Phaser.Scene {
     keyboardMenu(this, [
       makeButton(this, GAME_W / 2, 470, 'Play again', () => this.scene.start('Fight')),
       makeButton(this, GAME_W / 2, 545, 'Change level', () => this.scene.start('Title')),
-    ]);
+    ], 0, 600);
   }
 }

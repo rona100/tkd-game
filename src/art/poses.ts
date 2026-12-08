@@ -1,5 +1,6 @@
 import { MOVES } from '../logic/moves';
-import type { FighterState, MoveId } from '../logic/types';
+import { BLOCKS } from '../logic/blocks';
+import type { BlockId, FighterState, MoveId } from '../logic/types';
 
 /** Joint angles in degrees, plus a small body offset (dx forward, dy down). */
 export interface Pose {
@@ -8,7 +9,7 @@ export interface Pose {
   faU: number; faF: number; naU: number; naF: number;
 }
 
-export type PoseName = 'guard' | 'guardB' | 'block' | 'punch' | 'body' | 'head' | 'push' | 'step' | 'hit' | 'chamber';
+export type PoseName = 'guard' | 'guardB' | 'block' | 'punch' | 'body' | 'head' | 'push' | 'step' | 'hit' | 'chamber' | 'legBlock';
 
 export const POSES: Record<PoseName, Pose> = {
   guard: { dx: 0, dy: 0, t: 5, h: -5, fT: 25, fS: -10, fF: -3, nT: -20, nS: 18, nF: 2, faU: -20, faF: -120, naU: -40, naF: -100 },
@@ -20,8 +21,12 @@ export const POSES: Record<PoseName, Pose> = {
   push: { dx: 6, dy: -2, t: -15, h: 12, fT: 8, fS: 0, fF: -8, nT: -90, nS: 0, nF: 0, faU: 15, faF: -130, naU: 30, naF: -80 },
   step: { dx: 0, dy: -2, t: 8, h: -8, fT: 15, fS: -4, fF: -3, nT: -30, nS: 22, nF: 8, faU: -20, faF: -120, naU: -40, naF: -100 },
   hit: { dx: -10, dy: -2, t: -18, h: 12, fT: 32, fS: -12, fF: -4, nT: -12, nS: 12, nF: 2, faU: -5, faF: -105, naU: 0, naF: -85 },
+  legBlock: { dx: 2, dy: -4, t: -4, h: -2, fT: 8, fS: 0, fF: -6, nT: -85, nS: 85, nF: 15, faU: -20, faF: -120, naU: -40, naF: -100 },
   chamber: { dx: 6, dy: -2, t: -8, h: 8, fT: 6, fS: 0, fF: -6, nT: -75, nS: 110, nF: 90, faU: 10, faF: -125, naU: 20, naF: -90 },
 };
+
+/** The pose each block holds. */
+export const BLOCK_POSES: Record<BlockId, PoseName> = { arm: 'block', leg: 'legBlock' };
 
 type Keys = [number, PoseName][];
 
@@ -50,6 +55,17 @@ function kick(strike: PoseName): MovePoses {
   };
 }
 
+/**
+ * A fast counter kick starts from the raised knee, so it doesn't snap down to guard first.
+ * Keys without a chamber pose are left as they are.
+ */
+function fromChamber(keys: Keys): Keys {
+  const at = keys.findIndex(([, name]) => name === 'chamber');
+  if (at < 0) return keys;
+  const u0 = keys[at][0];
+  return keys.slice(at).map(([u, name]) => [(u - u0) / (1 - u0), name]) as Keys;
+}
+
 export const ease = (u: number): number => u * u * (3 - 2 * u);
 
 export function lerpPose(a: Pose, b: Pose, u: number): Pose {
@@ -75,12 +91,16 @@ export function poseFor(f: FighterState, timeSec: number): Pose {
     case 'attack': {
       const m = MOVES[f.move!];
       const mp = MOVE_POSES[f.move!];
-      if (f.frame < m.windup) return keyed(mp.windup, f.frame / m.windup);
-      if (f.frame < m.windup + m.active) return POSES[mp.strike];
-      return keyed(mp.recovery, (f.frame - m.windup - m.active) / f.recovery);
+      if (f.frame < f.windup) return keyed(f.windup < m.windup ? fromChamber(mp.windup) : mp.windup, f.frame / f.windup);
+      if (f.frame < f.windup + m.active) return POSES[mp.strike];
+      return keyed(mp.recovery, (f.frame - f.windup - m.active) / f.recovery);
     }
-    case 'block':
-      return lerpPose(POSES.guard, POSES.block, ease(Math.min(1, f.frame / 4)));
+    case 'block': {
+      const b = BLOCKS[f.block!];
+      const raised = lerpPose(POSES.guard, POSES[BLOCK_POSES[f.block!]], ease(Math.min(1, f.frame / 4)));
+      if (b.held) return raised;
+      return lerpPose(POSES.guard, raised, ease(Math.min(1, (b.frames - f.frame) / 4)));
+    }
     case 'hit': {
       const left = f.stunTotal > 0 ? f.stun / f.stunTotal : 0;
       return left >= 0.4 ? POSES.hit : lerpPose(POSES.guard, POSES.hit, ease(left / 0.4));

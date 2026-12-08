@@ -1,8 +1,9 @@
 import {
-  ARENA, BREAK_FRAMES, INTRO_FRAMES, MIN_GAP, ROUND_END_FRAMES, ROUND_FRAMES, ROUND_POINT_CAP, ROUNDS_TO_WIN, STUCK_FRAMES,
+  ARENA, BREAK_FRAMES, COUNTER_WINDOW, INTRO_FRAMES, MIN_GAP, ROUND_END_FRAMES, ROUND_FRAMES, ROUND_POINT_CAP, ROUNDS_TO_WIN, STUCK_FRAMES,
 } from './constants';
 import { newFighter, stepFighter } from './fighter';
 import { OUT_OF_RANGE, strikeLands, strikeTip } from './hits';
+import { BLOCKS } from './blocks';
 import { MOVES } from './moves';
 import type { Area, FighterState, Input, MoveDef, Side } from './types';
 
@@ -81,7 +82,7 @@ export function fightStep(m: MatchState, inputs: Record<Side, Input>): MatchEven
   // Decide both directions before applying either, so simultaneous hits both count.
   const landings: { att: FighterState; def: FighterState; move: MoveDef; blocked: boolean }[] = [];
   for (const [att, def] of [[m.red, m.blue], [m.blue, m.red]] as const) {
-    if (strikeLands(att, def)) landings.push({ att, def, move: MOVES[att.move!], blocked: def.action === 'block' });
+    if (strikeLands(att, def)) landings.push({ att, def, move: MOVES[att.move!], blocked: def.action === 'block' && BLOCKS[def.block!].covers.includes(MOVES[att.move!].target) });
   }
 
   const events: MatchEvent[] = [];
@@ -91,6 +92,9 @@ export function fightStep(m: MatchState, inputs: Record<Side, Input>): MatchEven
     att.hasHit = true;
     if (blocked) {
       def.knockback += move.blockKnockback;
+      // The fast counter lasts while the block is still up, then COUNTER_WINDOW steps more.
+      const blockDef = BLOCKS[def.block!];
+      if (blockDef.earnsCounter) def.counter = Math.max(0, blockDef.frames - def.frame) + COUNTER_WINDOW;
       events.push({ type: 'blocked', side: att.side, ...tip });
     } else {
       m.score[att.side] += move.points;
@@ -103,7 +107,9 @@ export function fightStep(m: MatchState, inputs: Record<Side, Input>): MatchEven
   for (const { def, move, blocked } of landings) {
     if (blocked) continue;
     def.action = 'hit';
+    def.block = null;
     def.move = null;
+    def.counter = 0;
     def.frame = 0;
     def.stepDir = 0;
     def.stun = def.stunTotal = move.hitstun;

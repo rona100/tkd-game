@@ -44,7 +44,7 @@ describe('keyHintsVisible', () => {
 });
 
 it('key hint text is the spec copy', () => {
-  expect(KEY_HINT_TEXT).toBe('← → move · ↓ block · Z punch · X body kick · C head kick · V push kick');
+  expect(KEY_HINT_TEXT).toBe('← → move · ↓ arm block · Space leg block · Z punch · X body kick · C head kick · V push kick');
 });
 
 describe('break banner', () => {
