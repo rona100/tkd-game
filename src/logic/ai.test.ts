@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { ARENA, COUNTER_WINDOW, INTRO_FRAMES, ROUND_END_FRAMES, ROUND_FRAMES } from './constants';
 import { ComputerOpponent, LEVELS, type Level } from './ai';
 import { BLOCKS } from './blocks';
-import { RANGE } from './hits';
+import { RANGE, reachesAt } from './hits';
 import { fightStep, newMatch, stepMatch, type MatchState } from './match';
 import { MOVES } from './moves';
 import { makeRng } from './rng';
@@ -53,6 +53,40 @@ function legRuns(level: Level, attack: MoveId, gap = RANGE.body + 6, blueX?: num
     if (legs) runs++;
   }
   return runs;
+}
+
+/** The farthest gap at which an attack the leg block covers reaches. */
+const COVERED = Math.max(...(Object.keys(MOVES) as MoveId[]).filter((id) => BLOCKS.leg.covers.includes(MOVES[id].target)).map((id) => RANGE[id]));
+
+/**
+ * Red stands at D `fromGap` for 30 steps, then walks in until the gap is at most `stopGap` and
+ * stands there. The AI's outputs are recorded from red's first step on, not applied.
+ * `entered` is the first step after which the gap is inside COVERED (-1 if never).
+ */
+function walkIn(level: Level, seed: number, stopGap: number, fromGap = 230, after = 150): { out: Input[]; entered: number } {
+  const m = fightAt(500 - fromGap, 500);
+  const ai = new ComputerOpponent('blue', level, makeRng(seed));
+  const out: Input[] = [];
+  let entered = -1;
+  for (let i = -30; i < after; i++) {
+    const o = ai.next(m);
+    if (i >= 0) out.push(o);
+    const walk = i >= 0 && m.blue.x - m.red.x > stopGap;
+    fightStep(m, { red: walk ? { ...NO_INPUT, move: 'forward' } : NO_INPUT, blue: NO_INPUT });
+    if (entered < 0 && m.blue.x - m.red.x <= COVERED) entered = i;
+  }
+  return { out, entered };
+}
+const legCount = (out: Input[]) => out.filter((o) => o.block === 'leg').length;
+
+/** Blue's leg block is up with `counter` steps of fast kick left; red stands at D `gap`. The AI's output. */
+function counterOutput(level: Level, seed: number, counter: number, gap: number): Input {
+  const m = fightAt(500 - gap, 500);
+  Object.assign(m.blue, { action: 'block', block: 'leg', frame: 5 });
+  const ai = new ComputerOpponent('blue', level, makeRng(seed));
+  for (let i = 0; i < 30; i++) ai.next(m); // the AI has seen red standing there
+  m.blue.counter = counter;
+  return ai.next(m);
 }
 
 /** Red taps the leg block from D 140; the AI's first attack once it can see the knee. */
@@ -123,8 +157,83 @@ describe('ComputerOpponent', () => {
     expect(legRuns('hard', 'body')).toBeGreaterThan(legRuns('easy', 'body') + 20);
   });
 
-  it('never uses the leg block when cornered', () => {
+  it('never uses the leg block when cornered: it blocks with the arm', () => {
     expect(legRuns('hard', 'body', RANGE.body + 6, ARENA.right)).toBe(0);
+    for (let seed = 1; seed <= 200; seed++) {
+      expect(outputs('hard', seed, atk('body'), RANGE.body + 6, 30, 60, ARENA.right).some((o) => o.block === 'arm')).toBe(true);
+    }
+  });
+
+  it('throws its earned fast kick only with a kick that reaches', () => {
+    const gap = 170; // only the body kick reaches
+    expect((Object.keys(MOVES) as MoveId[]).filter((id) => MOVES[id].kick && reachesAt(id, gap))).toEqual(['body']);
+    for (const level of ['easy', 'hard'] as Level[]) {
+      for (let seed = 1; seed <= 100; seed++) expect(counterOutput(level, seed, 2, gap).attack).toBe('body');
+    }
+  });
+
+  it('does not throw a "fast" kick on the last counter step, when it would no longer be fast', () => {
+    // stepFighter counts the counter down before using it, so 1 step left is none.
+    for (let seed = 1; seed <= 50; seed++) expect(counterOutput('hard', seed, 1, 150)).toEqual(NO_INPUT);
+  });
+
+  it('anticipates an opponent walking in with the leg block, more on hard than easy', () => {
+    const runs = (level: Level) => {
+      let n = 0;
+      for (let seed = 1; seed <= 200; seed++) if (legCount(walkIn(level, seed, 150).out)) n++;
+      return n;
+    };
+    expect(runs('hard')).toBeGreaterThan(runs('easy') + 20);
+  });
+
+  it('anticipates no sooner than reactionFrames after the opponent comes into range', () => {
+    for (const level of ['easy', 'hard'] as Level[]) {
+      for (let seed = 1; seed <= 200; seed++) {
+        const { out, entered } = walkIn(level, seed, 150);
+        out.forEach((o, i) => {
+          if (o.block === 'leg') expect(i).toBeGreaterThan(entered + LEVELS[level].reactionFrames);
+        });
+      }
+    }
+  });
+
+  it('does not anticipate an opponent who stays out of the covered range', () => {
+    for (let seed = 1; seed <= 200; seed++) expect(legCount(walkIn('hard', seed, COVERED + 3).out)).toBe(0);
+  });
+
+  it('rolls once per approach: an opponent who stays in range gets at most one leg', () => {
+    for (let seed = 1; seed <= 200; seed++) expect(legCount(walkIn('hard', seed, 150, 230, 400).out)).toBeLessThanOrEqual(1);
+  });
+
+  it('an anticipated leg block can stop a body kick, and the AI counters', () => {
+    // Red walks in to D 150 and throws a body kick; the AI's outputs are applied throughout.
+    let countered = 0;
+    for (let seed = 1; seed <= 200; seed++) {
+      const m = fightAt(270, 500);
+      const ai = new ComputerOpponent('blue', 'hard', makeRng(seed));
+      for (let i = 0; i < 30; i++) ai.next(m);
+      let kicked = false;
+      let blockedAt = -1;
+      for (let i = 0; i < 150; i++) {
+        const blue = ai.next(m);
+        let red: Input = NO_INPUT;
+        if (!kicked && m.red.action !== 'hit') {
+          if (m.blue.x - m.red.x > 150) red = { ...NO_INPUT, move: 'forward' };
+          else {
+            red = atk('body');
+            kicked = true;
+          }
+        }
+        const ev = fightStep(m, { red, blue });
+        if (ev.some((e) => e.type === 'blocked' && e.side === 'red') && m.blue.block === 'leg') blockedAt = i;
+        if (blockedAt >= 0 && m.blue.action === 'attack' && m.blue.frame === 0 && m.blue.windup < MOVES[m.blue.move!].windup) {
+          countered++;
+          break;
+        }
+      }
+    }
+    console.log(`anticipated leg block stopped a body kick and the AI countered: ${countered}/200 (hard)`);
+    expect(countered).toBeGreaterThan(0);
   });
 
   it('counters with a fast kick after its leg block works', () => {

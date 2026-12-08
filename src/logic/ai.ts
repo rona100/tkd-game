@@ -25,12 +25,14 @@ export interface LevelParams {
   legBlockChance: number;
   /** Rolled once per seen leg block: chance of throwing a move that block doesn't cover, when one reaches. */
   kneeHeadChance: number;
+  /** Rolled once per approach: chance of lifting the knee as the opponent steps into range of what it covers. */
+  anticipateChance: number;
 }
 
 export const LEVELS: Record<Level, LevelParams> = {
-  easy: { reactionFrames: 16, goodChoice: 0.5, blockChance: 0.15, attackChance: 0.03, punishChance: 0.7, stopHitChance: 0.12, legBlockChance: 0.2, kneeHeadChance: 0.05 },
-  medium: { reactionFrames: 14, goodChoice: 0.7, blockChance: 0.3, attackChance: 0.035, punishChance: 0.65, stopHitChance: 0.08, legBlockChance: 0.35, kneeHeadChance: 0.15 },
-  hard: { reactionFrames: 12, goodChoice: 0.9, blockChance: 0.4, attackChance: 0.07, punishChance: 0.8, stopHitChance: 0.12, legBlockChance: 0.5, kneeHeadChance: 0.35 },
+  easy: { reactionFrames: 16, goodChoice: 0.5, blockChance: 0.15, attackChance: 0.03, punishChance: 0.7, stopHitChance: 0.12, legBlockChance: 0.2, kneeHeadChance: 0.05, anticipateChance: 0.1 },
+  medium: { reactionFrames: 14, goodChoice: 0.7, blockChance: 0.3, attackChance: 0.035, punishChance: 0.65, stopHitChance: 0.08, legBlockChance: 0.35, kneeHeadChance: 0.15, anticipateChance: 0.2 },
+  hard: { reactionFrames: 12, goodChoice: 0.9, blockChance: 0.4, attackChance: 0.07, punishChance: 0.8, stopHitChance: 0.12, legBlockChance: 0.5, kneeHeadChance: 0.35, anticipateChance: 0.3 },
 };
 
 /** What a player could see of the opponent: position and the visible move and phase. */
@@ -54,10 +56,11 @@ export interface Seen {
 }
 
 const ALL_MOVES = Object.keys(MOVES) as MoveId[];
-const KICKS = ALL_MOVES.filter((id) => MOVES[id].kick);
 /** The arm block is the AI's default; the leg block is its occasional choice against what it covers. */
 const ARM: BlockId = 'arm';
 const LEG: BlockId = 'leg';
+/** The moves the leg block stops. */
+const LEG_COVERED = ALL_MOVES.filter((id) => BLOCKS[LEG].covers.includes(MOVES[id].target));
 /** Hover just outside kicking range; step in only to attack. */
 const TARGET_MIN = OUT_OF_RANGE + 12;
 const TARGET_MAX = OUT_OF_RANGE + 28;
@@ -96,6 +99,10 @@ export class ComputerOpponent {
   /** The last opponent block it rolled kneeHeadChance for, and the one it will answer. */
   private kneeRolledFor = -1;
   private answerFor = -1;
+  /** The opponent was (as last seen) in range of a move the leg block covers. */
+  private inLegRange = false;
+  /** It rolled to lift the knee for this approach and hasn't yet. */
+  private anticipating = false;
   private targetDist = TARGET_MIN;
   private retargetIn = 0;
   private now = 0;
@@ -131,14 +138,17 @@ export class ComputerOpponent {
     const cornered = self.facing === 1 ? self.x <= ARENA.left : self.x >= ARENA.right;
     this.noticeAttack(seen);
     // The opponent moved toward this AI (judged by their movement alone, not this AI's own steps).
-    if (this.prevSeenX !== null && (seen.x - this.prevSeenX) * Math.sign(self.x - seen.x) > 0.5) this.lastAdvanceSeen = this.now;
+    const advancing = this.prevSeenX !== null && (seen.x - this.prevSeenX) * Math.sign(self.x - seen.x) > 0.5;
+    if (advancing) this.lastAdvanceSeen = this.now;
     this.prevSeenX = seen.x;
     const reaching = ALL_MOVES.filter((id) => reachesAt(id, dist));
+    this.noticeApproach(seen, reaching, advancing);
 
     // Its own block has stopped an attack and earned a fast kick: throw it, with a kick that reaches.
-    if (self.counter > 0) {
+    // (stepFighter counts the counter down before using it: 1 step left is none.)
+    if (self.counter > 1) {
       const kicks = reaching.filter((id) => MOVES[id].kick);
-      if (kicks.length) return { ...NO_INPUT, attack: this.choose(kicks, KICKS) };
+      if (kicks.length) return { ...NO_INPUT, attack: this.pick(kicks) };
     }
     // Its own timed block is running: nothing but that fast kick gets through, so wait.
     if (self.block !== null && !BLOCKS[self.block].held) return NO_INPUT;
@@ -178,6 +188,13 @@ export class ComputerOpponent {
         this.approach = null;
         return { ...NO_INPUT, attack: this.pick(answers) };
       }
+    }
+
+    // Anticipation: the opponent has just stepped into range of what the leg block covers.
+    if (this.anticipating && self.block === null && !cornered) {
+      this.anticipating = false;
+      this.approach = null;
+      return { ...NO_INPUT, block: LEG };
     }
 
     // Its strike is spent: counter, but only with a move that can step in and land before
@@ -259,6 +276,18 @@ export class ComputerOpponent {
       missSeen: false,
     };
     this.approach = null;
+  }
+
+  /**
+   * Rolls anticipateChance once each time the opponent is seen stepping into range of a move the
+   * leg block covers. A new roll needs them to leave that range first.
+   */
+  private noticeApproach(seen: Seen, reaching: MoveId[], advancing: boolean): void {
+    const inRange = reaching.some((id) => LEG_COVERED.includes(id));
+    if (inRange && !this.inLegRange && advancing && seen.action === 'step') this.anticipating = this.rng() < this.params.anticipateChance;
+    // Out of range, or an attack is coming instead: the moment has passed.
+    if (!inRange || seen.action === 'attack') this.anticipating = false;
+    this.inLegRange = inRange;
   }
 
   /** Records what is visible now and returns what was visible reactionFrames ago. */
