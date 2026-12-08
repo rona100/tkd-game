@@ -211,21 +211,17 @@ describe('ComputerOpponent', () => {
 
   it('an opponent who leaves the covered range and comes back gets a new roll', () => {
     // Red walks in to D 150, back out to D 230, then in again. Blue's outputs are not applied.
-    let twice = 0;
-    for (let seed = 1; seed <= 200; seed++) {
-      const m = fightAt(270, 500);
-      const ai = new ComputerOpponent('blue', 'hard', makeRng(seed));
-      let legs = 0;
-      for (let i = -30; i < 300; i++) {
-        if (ai.next(m).block === 'leg') legs++;
-        const gap = m.blue.x - m.red.x;
-        const move = i < 0 ? 'none' : i < 100 ? (gap > 150 ? 'forward' : 'none') : i < 200 ? (gap < 230 ? 'back' : 'none') : gap > 150 ? 'forward' : 'none';
-        fightStep(m, { red: { ...NO_INPUT, move }, blue: NO_INPUT });
-      }
-      expect(legs).toBeLessThanOrEqual(2);
-      if (legs === 2) twice++;
+    // An rng that always returns 0 makes every roll succeed, so each approach gives exactly one leg block.
+    const m = fightAt(270, 500);
+    const ai = new ComputerOpponent('blue', 'hard', () => 0);
+    let legs = 0;
+    for (let i = -30; i < 300; i++) {
+      if (ai.next(m).block === 'leg') legs++;
+      const gap = m.blue.x - m.red.x;
+      const move = i < 0 ? 'none' : i < 100 ? (gap > 150 ? 'forward' : 'none') : i < 200 ? (gap < 230 ? 'back' : 'none') : gap > 150 ? 'forward' : 'none';
+      fightStep(m, { red: { ...NO_INPUT, move }, blue: NO_INPUT });
     }
-    expect(twice).toBeGreaterThan(0);
+    expect(legs).toBe(2);
   });
 
   it('lifts the anticipated knee on the step it sees the opponent come into range, or not at all', () => {
