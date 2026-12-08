@@ -153,5 +153,13 @@ As of 2026-12-08:
 
 ## Next step
 
-1. The user plays the easier Easy and stage 2 and gives feedback: the leg block, its fast kick, how often the computer uses it, level difficulty (Medium was made a bit easier; the beginner still wins none there).
-2. Then the stage 3 design: side-view kicks.
+1. **Leg block feedback (the user's next task).** The user plays Easy and Medium, trying the leg block, and gives feedback:
+   - Does the leg block feel useful?
+   - Is its fast kick worth it?
+   - Does the computer use it too often, or too rarely?
+   - Explain it in plain words if asked. Space taps the knee up for 0.4 s: it stops body kicks, punches and push kicks, but head kicks go over it. If it stops an attack, the next kick (X, C or V) comes out at double speed, once, during the block or up to 0.25 s after.
+2. **Then two small fixes, in one pull request** (suggested on 2026-12-08; confirm with the user after the feedback), plus anything the feedback turns up:
+   - Show when a block stops an attack and when the fast kick is ready. Today nothing shows, so a player can't learn the leg block.
+   - Pause the game when the window loses focus.
+   Both are also under "Known small issues".
+3. Then the stage 3 design: side-view kicks.
