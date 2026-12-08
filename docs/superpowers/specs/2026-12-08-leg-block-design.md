@@ -75,6 +75,18 @@ Defense today is one move: hold ↓ and the arm block stops everything, head kic
 - When it sees the player's knee up, it may throw a head kick, mostly on Hard.
 - It still sees only what a player could see. A raised knee is visible, and so is whether it stopped a kick.
 
+### Addendum: anticipation (chosen by the user, 2026-12-08)
+
+- **Why:** while building, it turned out the computer's leg block almost never stopped anything. Its reaction time (12–16 steps) is at least a body kick's wind-up (12 steps), so by the time it sees a kick, the kick has landed. In 40 simulated matches it raised the knee about 250 times and stopped nothing. A person uses the leg block by anticipating, not reacting.
+- **The rule:**
+  - When the computer sees the opponent step toward it and come into range of an attack the leg block covers, it may lift the knee before any attack starts.
+  - It rolls once per approach, with a new per-level chance. Starting values: easy 0.1, medium 0.2, hard 0.3, tuned by measurement.
+  - A new roll needs the opponent to leave that range and come back.
+  - It still acts only on what it saw, delayed by its reaction time. It never sees the opponent's input.
+- **The risk stays:** a raised knee is visible, and a head kick goes over it.
+- This changes "It uses it only against a visible body attack" above: it also uses it against an opponent it sees stepping in.
+- **Check:** the report adds how often the computer's leg block, anticipated or not, stops an attack and lands the counter. The balance and mashing checks are unchanged.
+
 ## Screens
 
 - A knee-up pose (`MOVE_POSES` and `POSES`, in the existing style).
