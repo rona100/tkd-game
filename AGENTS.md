@@ -68,7 +68,8 @@ As of 2026-12-08:
 - Stage 1 is merged to `main`, and so are the spacing and scoring rules (PR #1).
 - Stage 2 (leg block) is merged to `main` (PR #3).
 - TypeScript code intelligence in Claude Code comes from the project plugin (PR #4, see Tooling).
-- All 157 tests pass (plus the report, which runs only with `REPORT=1`); `npm run build` works.
+- The key-hint bar shows in every round until the player switches it off in the pause menu (PR #6).
+- All 156 tests pass (plus the report, which runs only with `REPORT=1`); `npm run build` works.
 - Balance numbers: `REPORT=1 npx vitest run src/logic/report.test.ts`.
 - Public repo: https://github.com/rona100/tkd-game (remote `origin`).
 
