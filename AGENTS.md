@@ -42,7 +42,7 @@ In dev, `window.__game` (the Phaser game) and `window.__tkd.match` (live match s
   - `parts.ts` holds the SVG body parts, which become textures in `BootScene`.
   - `Puppet` nests one Phaser Container per joint.
   - `poseFor(fighterState, time)` is the only bridge from the rules to the art. Replacing the art later only changes `src/art/`.
-- **`src/scenes/`:** the scene flow is Boot → Title ⇄ HowTo → Fight (+ Pause overlay, which can open HowTo) → Result. The registry holds `level`, `firstMatchDone` and `keyHints`.
+- **`src/scenes/`:** the scene flow is Boot → Title ⇄ HowTo → Fight (+ Pause overlay, which can open HowTo) → Result. The registry holds `level` and `keyHints` (on by default; the pause menu switches it).
 - **`src/ui/`:** pure HUD helpers live in `hud.ts` and `copy.ts` (unit-tested); the Phaser drawing lives in `hudView.ts`, `button.ts` and `style.ts`.
 - **Sharp rendering:** layout is always in 1280×720 units, but the canvas is `RENDER_SCALE` times larger (`ui/renderScale.ts`: device pixels the game fills, chosen once at load, capped at 3). Every scene calls `fitView(this)` first in `create()`. Make text with `text()` or `TEXT_BASE` so it gets the matching resolution.
 

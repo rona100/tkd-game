@@ -2,22 +2,20 @@ import Phaser from 'phaser';
 import { keys } from '../input/keys';
 import { GAME_H, GAME_W } from '../logic/constants';
 import { keyboardMenu, makeButton } from '../ui/button';
-import { keyHintsVisible, type KeyHintsSetting } from '../ui/hud';
 import { text, fitView } from '../ui/style';
 
-/** Overlay over the paused fight. Data: { round } for the key-hints label. */
+/** Overlay over the paused fight. */
 export class PauseScene extends Phaser.Scene {
   constructor() {
     super('Pause');
   }
 
-  create(data: { round: number }) {
+  create() {
     fitView(this);
     this.add.rectangle(0, 0, GAME_W, GAME_H, 0x0b0b0b, 0.55).setOrigin(0, 0);
     text(this, GAME_W / 2, 150, 'Paused', 64, { fontStyle: 'bold', color: '#ffffff' });
 
-    const hintsOn = () =>
-      keyHintsVisible(this.registry.get('keyHints') as KeyHintsSetting, this.registry.get('firstMatchDone') as boolean, data.round);
+    const hintsOn = () => this.registry.get('keyHints') as boolean;
     const hintsLabel = () => `Key hints: ${hintsOn() ? 'on' : 'off'}`;
 
     const resume = () => {
@@ -25,7 +23,7 @@ export class PauseScene extends Phaser.Scene {
       this.scene.stop();
     };
     const hints = makeButton(this, GAME_W / 2, 400, hintsLabel(), () => {
-      this.registry.set('keyHints', hintsOn() ? 'off' : 'on');
+      this.registry.set('keyHints', !hintsOn());
       hints.setLabel(hintsLabel());
     });
     const buttons = [

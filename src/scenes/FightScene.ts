@@ -13,7 +13,6 @@ import { FixedStep } from '../logic/loop';
 import { newMatch, stepMatch, type MatchEvent, type MatchState } from '../logic/match';
 import { makeRng } from '../logic/rng';
 import { NO_INPUT, type Side } from '../logic/types';
-import { keyHintsVisible, type KeyHintsSetting } from '../ui/hud';
 import { Hud } from '../ui/hudView';
 
 const PRESS_KEYS = { punch: 'KeyZ', body: 'KeyX', head: 'KeyC', push: 'KeyV', leg: 'Space' } as const;
@@ -55,7 +54,7 @@ export class FightScene extends Phaser.Scene {
     this.hud = new Hud(this);
     keys().on(this, 'Escape', () => {
       if (this.match.phase === 'over') return;
-      this.scene.launch('Pause', { round: this.match.round });
+      this.scene.launch('Pause');
       this.scene.pause();
     });
     // Presses made while paused must not fire when the fight resumes.
@@ -72,12 +71,7 @@ export class FightScene extends Phaser.Scene {
       this.puppets[side].setPose(poseFor(f, time / 1000), f.x, HIP_Y, f.facing);
       this.speed[side].update(f);
     }
-    const hints = keyHintsVisible(
-      this.registry.get('keyHints') as KeyHintsSetting,
-      this.registry.get('firstMatchDone') as boolean,
-      this.match.round,
-    );
-    this.hud.update(this.match, hints);
+    this.hud.update(this.match, this.registry.get('keyHints') as boolean);
   }
 
   private step(): void {
@@ -94,7 +88,6 @@ export class FightScene extends Phaser.Scene {
       this.hud.popup(e);
     }
     if (e.type === 'matchEnd') {
-      this.registry.set('firstMatchDone', true);
       this.scene.start('Result', { winner: e.winner, results: this.match.results });
     }
   }
