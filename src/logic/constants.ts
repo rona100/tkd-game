@@ -23,6 +23,10 @@ export const ROUND_POINT_CAP = 60;
 export const STUCK_FRAMES = 90;
 /** How long the referee's break stops play. */
 export const BREAK_FRAMES = 45;
+/** Steps after a counter-earning block comes down in which a kick still starts fast. */
+export const COUNTER_WINDOW = 15;
+/** A fast counter kick's wind-up is the move's times this, rounded up. */
+export const COUNTER_WINDUP_SCALE = 0.5;
 /** The arena container is drawn at this scale, so the world is 800×450 units. */
 export const WORLD_SCALE = 1.6;
 export const GAME_W = 1280;

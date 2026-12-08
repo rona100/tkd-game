@@ -75,9 +75,9 @@ export function poseFor(f: FighterState, timeSec: number): Pose {
     case 'attack': {
       const m = MOVES[f.move!];
       const mp = MOVE_POSES[f.move!];
-      if (f.frame < m.windup) return keyed(mp.windup, f.frame / m.windup);
-      if (f.frame < m.windup + m.active) return POSES[mp.strike];
-      return keyed(mp.recovery, (f.frame - m.windup - m.active) / f.recovery);
+      if (f.frame < f.windup) return keyed(mp.windup, f.frame / f.windup);
+      if (f.frame < f.windup + m.active) return POSES[mp.strike];
+      return keyed(mp.recovery, (f.frame - f.windup - m.active) / f.recovery);
     }
     case 'block':
       return lerpPose(POSES.guard, POSES.block, ease(Math.min(1, f.frame / 4)));

@@ -1,5 +1,5 @@
 import {
-  ARENA, BREAK_FRAMES, INTRO_FRAMES, MIN_GAP, ROUND_END_FRAMES, ROUND_FRAMES, ROUND_POINT_CAP, ROUNDS_TO_WIN, STUCK_FRAMES,
+  ARENA, BREAK_FRAMES, COUNTER_WINDOW, INTRO_FRAMES, MIN_GAP, ROUND_END_FRAMES, ROUND_FRAMES, ROUND_POINT_CAP, ROUNDS_TO_WIN, STUCK_FRAMES,
 } from './constants';
 import { newFighter, stepFighter } from './fighter';
 import { OUT_OF_RANGE, strikeLands, strikeTip } from './hits';
@@ -92,6 +92,9 @@ export function fightStep(m: MatchState, inputs: Record<Side, Input>): MatchEven
     att.hasHit = true;
     if (blocked) {
       def.knockback += move.blockKnockback;
+      // The fast counter lasts while the block is still up, then COUNTER_WINDOW steps more.
+      const blockDef = BLOCKS[def.block!];
+      if (blockDef.earnsCounter) def.counter = Math.max(0, blockDef.frames - def.frame) + COUNTER_WINDOW;
       events.push({ type: 'blocked', side: att.side, ...tip });
     } else {
       m.score[att.side] += move.points;
@@ -106,6 +109,7 @@ export function fightStep(m: MatchState, inputs: Record<Side, Input>): MatchEven
     def.action = 'hit';
     def.block = null;
     def.move = null;
+    def.counter = 0;
     def.frame = 0;
     def.stepDir = 0;
     def.stun = def.stunTotal = move.hitstun;

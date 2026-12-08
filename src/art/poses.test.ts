@@ -9,6 +9,7 @@ const attacking = (move: MoveId, frame: number) => {
   f.action = 'attack';
   f.move = move;
   f.frame = frame;
+  f.windup = MOVES[move].windup;
   f.recovery = MOVES[move].recovery;
   return f;
 };
@@ -36,6 +37,12 @@ describe('poseFor', () => {
   it('a body kick starts from guard and is fully extended when active', () => {
     expectPose(poseFor(attacking('body', 0), 0), POSES.guard);
     expectPose(poseFor(attacking('body', MOVES.body.windup), 0), POSES.body);
+  });
+
+  it('a fast kick is fully extended when its shorter wind-up ends', () => {
+    const f = attacking('body', 6);
+    f.windup = 6;
+    expectPose(poseFor(f, 0), POSES.body);
   });
 
   it('halfway through a punch recovery is between punch and guard', () => {

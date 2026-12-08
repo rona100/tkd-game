@@ -24,6 +24,8 @@ export interface MoveDef {
   /** Height of the striking point relative to the hip (negative = up). */
   strikeY: number;
   target: Area;
+  /** A kick (not a hand strike): only kicks can be the fast counter. */
+  kick: boolean;
   points: number;
   knockback: number;
   blockKnockback: number;
@@ -55,6 +57,10 @@ export interface FighterState {
   stepDir: -1 | 0 | 1;
   /** Set while action === 'attack'. */
   move: MoveId | null;
+  /** Wind-up length of the current attack, set when it starts: the move's, or shorter for a fast counter. */
+  windup: number;
+  /** Steps left in which a kick starts fast (earned by a block that stops an attack). */
+  counter: number;
   /** Steps since the current action began. */
   frame: number;
   /** This attack already connected (hit or blocked). */

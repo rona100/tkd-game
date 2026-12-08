@@ -78,6 +78,53 @@ describe('stepFighter', () => {
     });
   });
 
+  describe('the fast counter', () => {
+    /** Steps with no input until the fighter's attack is over. */
+    const finishAttack = (f: ReturnType<typeof newFighter>) => {
+      for (let n = 0; f.action === 'attack' && n < 200; n++) stepFighter(f, NO_INPUT);
+    };
+
+    it('counts down once per step', () => {
+      const f = newFighter('red');
+      f.counter = 5;
+      stepFighter(f, NO_INPUT);
+      expect(f.counter).toBe(4);
+      for (let i = 0; i < 10; i++) stepFighter(f, NO_INPUT);
+      expect(f.counter).toBe(0);
+    });
+
+    it('only one fast kick per counter', () => {
+      const f = newFighter('red');
+      f.counter = 200;
+      stepFighter(f, inp({ attack: 'body' }));
+      expect(f.windup).toBe(Math.ceil(MOVES.body.windup * 0.5));
+      expect(f.counter).toBe(0);
+      finishAttack(f);
+      stepFighter(f, inp({ attack: 'body' }));
+      expect(f.windup).toBe(MOVES.body.windup);
+    });
+
+    it('a punch is never fast and does not use up the counter', () => {
+      const f = newFighter('red');
+      f.counter = 200;
+      stepFighter(f, inp({ attack: 'punch' }));
+      expect(f.windup).toBe(MOVES.punch.windup);
+      expect(f.counter).toBeGreaterThan(0);
+      finishAttack(f);
+      stepFighter(f, inp({ attack: 'head' }));
+      expect(f.windup).toBe(Math.ceil(MOVES.head.windup * 0.5));
+    });
+
+    it('a kick with the arm block held does not cut the leg block short', () => {
+      const f = newFighter('red');
+      stepFighter(f, inp({ block: 'leg' }));
+      f.counter = 200;
+      stepFighter(f, inp({ attack: 'body', block: 'arm' }));
+      expect(f.action).toBe('block');
+      expect(f.block).toBe('leg');
+    });
+  });
+
   /** Starts an attack, then counts the steps until the fighter is idle again. */
   const attackLength = (move: 'punch' | 'body', connect: boolean) => {
     const f = newFighter('red');
