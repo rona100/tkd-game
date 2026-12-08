@@ -87,6 +87,11 @@ Defense today is one move: hold ↓ and the arm block stops everything, head kic
 - **Mashing:** the same patterns as now, plus Space alone, and Space followed by each kick. Every rhythm (2, 6, 10, 15 steps), standing and walking, on every level. No new pattern may win more than 1 of 6 matches. The two patterns the user already accepted (`KNOWN_GAPS` in `balance.test.ts`) stay as they are.
 - **Balance:** the same targets as now. A sensible player beats Easy at least 8 of 10 times, and Hard 3 to 15 of 30 times.
 - **Leg block against arm block:** measure how often a counter lands right after each kind of block. The leg block's counter must land clearly more often: at least 1.5 times as often. If it doesn't, tune the wind-up cut (between 0.3 and 0.6) and `COUNTER_WINDOW`; don't change the design.
+  - **How it is measured (Claude's call, 2026-12-08):**
+    - The attacker throws a punch, body kick or push kick at every distance where it reaches, then holds the arm block as soon as it can.
+    - The defender blocks it, then throws its best kick 13 steps (about 0.2 s, a player's reaction) after the block. That's the same delay as the simulated sensible player.
+    - With instant reactions the comparison means nothing: the arm block's counter already lands 83% of the time.
+    - Measured before the build: the arm block's counter lands 18% of the time at 13 steps. A counter with half the wind-up lands 57%.
 - **Report to the user:**
   - the counter rates for both blocks;
   - how often each level uses the leg block and lands the counter;
