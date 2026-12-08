@@ -9,7 +9,7 @@ import { INK_HEX, color, text, fitView } from '../ui/style';
 
 const CELL_W = 290;
 const CELL_H = 192;
-/** Left edge of the tips: the longest one (about 815 px) ends before the Back button, as near the centre as it can. */
+/** Left edge of the tips, near the move cards' left edge: the longest tip (about 910 px) must end before the Back button (x ≈ 1030). */
 const TIPS_X = 60;
 const PUPPET_SCALE = 0.56;
 
