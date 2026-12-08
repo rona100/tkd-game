@@ -2,7 +2,8 @@
 import { FIGHT_BANNER_AT, STEP_HZ } from '../logic/constants';
 import type { MatchState } from '../logic/match';
 
-export type KeyHintsSetting = 'auto' | 'on' | 'off';
+/** The key-hint bar shows in every round until the player switches it off in the pause menu. */
+export const KEY_HINTS_DEFAULT = true;
 
 export const KEY_HINT_TEXT = '← → move · ↓ arm block · Space leg block · Z punch · X body kick · C head kick · V push kick';
 
@@ -24,8 +25,3 @@ export function bannerFor(m: MatchState): string | null {
   return null;
 }
 
-/** 'auto' shows the key hints only in round 1 of the player's first match. */
-export function keyHintsVisible(setting: KeyHintsSetting, firstMatchDone: boolean, round: number): boolean {
-  if (setting === 'auto') return !firstMatchDone && round === 1;
-  return setting === 'on';
-}

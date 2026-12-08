@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { FIGHT_BANNER_AT } from '../logic/constants';
 import { newMatch, type MatchState } from '../logic/match';
-import { KEY_HINT_TEXT, bannerFor, formatClock, keyHintsVisible } from './hud';
+import { KEY_HINTS_DEFAULT, KEY_HINT_TEXT, bannerFor, formatClock } from './hud';
 
 const match = (p: Partial<MatchState>): MatchState => Object.assign(newMatch(), p);
 
@@ -31,16 +31,8 @@ describe('bannerFor', () => {
   });
 });
 
-describe('keyHintsVisible', () => {
-  it('auto shows them only in round 1 of the first match', () => {
-    expect(keyHintsVisible('auto', false, 1)).toBe(true);
-    expect(keyHintsVisible('auto', false, 2)).toBe(false);
-    expect(keyHintsVisible('auto', true, 1)).toBe(false);
-  });
-  it('on and off override auto', () => {
-    expect(keyHintsVisible('on', true, 3)).toBe(true);
-    expect(keyHintsVisible('off', false, 1)).toBe(false);
-  });
+it('key hints are on by default, in every round, until switched off in the pause menu', () => {
+  expect(KEY_HINTS_DEFAULT).toBe(true);
 });
 
 it('key hint text is the spec copy', () => {
