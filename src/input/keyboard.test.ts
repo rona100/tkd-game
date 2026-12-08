@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { keysToInput, type KeyState } from './keyboard';
 
 const keys = (p: Partial<KeyState>): KeyState => ({
-  left: false, right: false, down: false, punch: false, body: false, head: false, push: false, ...p,
+  left: false, right: false, down: false, leg: false, punch: false, body: false, head: false, push: false, ...p,
 });
 
 describe('keysToInput', () => {
@@ -11,6 +11,9 @@ describe('keysToInput', () => {
     expect(keysToInput(keys({ right: true }), -1).move).toBe('back');
     expect(keysToInput(keys({ left: true }), 1).move).toBe('back');
   });
+
+  it('Space taps the leg block', () => expect(keysToInput(keys({ leg: true }), 1).block).toBe('leg'));
+  it('down held and Space on the same step: the arm block wins', () => expect(keysToInput(keys({ down: true, leg: true }), 1).block).toBe('arm'));
 
   it('both arrows held means no move', () => {
     expect(keysToInput(keys({ left: true, right: true }), 1).move).toBe('none');

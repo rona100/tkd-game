@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { newFighter } from '../logic/fighter';
 import { MOVES } from '../logic/moves';
-import type { MoveId } from '../logic/types';
-import { MOVE_POSES, POSES, poseFor, type Pose } from './poses';
+import type { BlockId, MoveId } from '../logic/types';
+import { BLOCKS } from '../logic/blocks';
+import { BLOCK_POSES, MOVE_POSES, POSES, poseFor, type Pose } from './poses';
 
 const attacking = (move: MoveId, frame: number) => {
   const f = newFighter('red');
@@ -64,5 +65,31 @@ describe('poseFor', () => {
       expect(MOVE_POSES[id], id).toBeDefined();
       expect(POSES[MOVE_POSES[id].strike]).toBeDefined();
     }
+  });
+});
+
+describe('block poses', () => {
+  const blocking = (block: BlockId, frame: number) => {
+    const f = newFighter('red');
+    f.action = 'block';
+    f.block = block;
+    f.frame = frame;
+    return f;
+  };
+
+  it('every block in BLOCKS has a pose', () => {
+    for (const id of Object.keys(BLOCKS) as BlockId[]) expect(POSES[BLOCK_POSES[id]], id).toBeDefined();
+  });
+
+  it('a leg block shows the knee-up pose once raised', () => {
+    expectPose(poseFor(blocking('leg', 6), 0), POSES.legBlock);
+  });
+
+  it('a leg block eases back to guard over its last steps', () => {
+    expectPose(poseFor(blocking('leg', BLOCKS.leg.frames), 0), POSES.guard);
+  });
+
+  it('an arm block holds its pose however long it lasts', () => {
+    expectPose(poseFor(blocking('arm', 200), 0), POSES.block);
   });
 });

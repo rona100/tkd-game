@@ -16,7 +16,8 @@ import { NO_INPUT, type Side } from '../logic/types';
 import { keyHintsVisible, type KeyHintsSetting } from '../ui/hud';
 import { Hud } from '../ui/hudView';
 
-const ATTACK_KEYS = { punch: 'KeyZ', body: 'KeyX', head: 'KeyC', push: 'KeyV' } as const;
+const PRESS_KEYS = { punch: 'KeyZ', body: 'KeyX', head: 'KeyC', push: 'KeyV', leg: 'Space' } as const;
+const NO_PRESSES = { punch: false, body: false, head: false, push: false, leg: false };
 
 export class FightScene extends Phaser.Scene {
   private match!: MatchState;
@@ -26,8 +27,8 @@ export class FightScene extends Phaser.Scene {
   private ai: ComputerOpponent | null = null;
   private fixed = new FixedStep();
   private hud!: Hud;
-  /** Attack keys pressed since the last step; cleared by the step that uses them. */
-  private pressed = { punch: false, body: false, head: false, push: false };
+  /** Attack and leg-block keys pressed since the last step; cleared by the step that uses them. */
+  private pressed = { ...NO_PRESSES };
 
   constructor() {
     super('Fight');
@@ -49,7 +50,7 @@ export class FightScene extends Phaser.Scene {
     this.arena.add([drawArena(this), shadows, this.speed.red.gfx, this.speed.blue.gfx, this.puppets.red.root, this.puppets.blue.root]);
 
     // A press is remembered until the next step uses it, so a tap shorter than a frame still counts.
-    for (const [a, code] of Object.entries(ATTACK_KEYS)) keys().on(this, code, () => (this.pressed[a as keyof typeof ATTACK_KEYS] = true));
+    for (const [a, code] of Object.entries(PRESS_KEYS)) keys().on(this, code, () => (this.pressed[a as keyof typeof PRESS_KEYS] = true));
 
     this.hud = new Hud(this);
     keys().on(this, 'Escape', () => {
@@ -58,7 +59,7 @@ export class FightScene extends Phaser.Scene {
       this.scene.pause();
     });
     // Presses made while paused must not fire when the fight resumes.
-    this.events.on(Phaser.Scenes.Events.RESUME, () => (this.pressed = { punch: false, body: false, head: false, push: false }));
+    this.events.on(Phaser.Scenes.Events.RESUME, () => (this.pressed = { ...NO_PRESSES }));
 
     if (import.meta.env.DEV) (window as unknown as { __tkd: unknown }).__tkd = { match: this.match, level };
   }
@@ -82,7 +83,7 @@ export class FightScene extends Phaser.Scene {
   private step(): void {
     const k = keys();
     const red = keysToInput({ left: k.isHeld('ArrowLeft'), right: k.isHeld('ArrowRight'), down: k.isHeld('ArrowDown'), ...this.pressed }, 1);
-    this.pressed = { punch: false, body: false, head: false, push: false };
+    this.pressed = { ...NO_PRESSES };
     const blue = this.ai ? this.ai.next(this.match) : NO_INPUT;
     for (const e of stepMatch(this.match, { red, blue })) this.onEvent(e);
   }

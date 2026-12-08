@@ -4,7 +4,7 @@ import type { MatchState } from '../logic/match';
 
 export type KeyHintsSetting = 'auto' | 'on' | 'off';
 
-export const KEY_HINT_TEXT = '← → move · ↓ block · Z punch · X body kick · C head kick · V push kick';
+export const KEY_HINT_TEXT = '← → move · ↓ arm block · Space leg block · Z punch · X body kick · C head kick · V push kick';
 
 /** Whole seconds left, rounded up, as m:ss. */
 export function formatClock(framesLeft: number): string {

@@ -3,6 +3,7 @@ import type { PoseName } from '../art/poses';
 export const HOWTO_CONTROLS: { keys: string; move: string; pose: PoseName | null }[] = [
   { keys: '← →', move: 'Step', pose: 'step' },
   { keys: '↓ hold', move: 'Arm block', pose: 'block' },
+  { keys: 'Space', move: 'Leg block', pose: 'legBlock' },
   { keys: 'Z', move: 'Punch', pose: 'punch' },
   { keys: 'X', move: 'Body kick', pose: 'body' },
   { keys: 'C', move: 'Head kick', pose: 'head' },
@@ -17,4 +18,5 @@ export const HOWTO_TIPS = [
   'Kicks score more, but leave you open while you recover.',
   'Block when the opponent comes in.',
   'Step out of range, then counter.',
+  'The leg block stops body attacks, not head kicks. A kick right after it comes out faster.',
 ];

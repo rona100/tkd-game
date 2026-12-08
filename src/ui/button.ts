@@ -26,15 +26,19 @@ export function makeButton(scene: Phaser.Scene, x: number, y: number, label: str
   return { container, setFocused: draw, setLabel: (s) => txt.setText(s), activate: onClick };
 }
 
-/** ↑/↓ move the focus between buttons, Enter or Space presses the focused one. Mouse hover moves the focus too. */
-export function keyboardMenu(scene: Phaser.Scene, buttons: Button[], start = 0): void {
+/** ↑/↓ move the focus between buttons, Enter or Space presses the focused one (not before readyAfterMs). Mouse hover moves the focus too. */
+export function keyboardMenu(scene: Phaser.Scene, buttons: Button[], start = 0, readyAfterMs = 0): void {
   let focus = start;
+  const madeAt = performance.now();
+  const press = () => {
+    if (performance.now() - madeAt >= readyAfterMs) buttons[focus].activate();
+  };
   const show = () => buttons.forEach((b, i) => b.setFocused(i === focus));
   buttons.forEach((b, i) => b.container.on('pointerover', () => { focus = i; show(); }));
   const k = keys();
   k.on(scene, 'ArrowUp', () => { focus = (focus + buttons.length - 1) % buttons.length; show(); });
   k.on(scene, 'ArrowDown', () => { focus = (focus + 1) % buttons.length; show(); });
-  k.on(scene, 'Enter', () => buttons[focus].activate());
-  k.on(scene, 'Space', () => buttons[focus].activate());
+  k.on(scene, 'Enter', press);
+  k.on(scene, 'Space', press);
   show();
 }
