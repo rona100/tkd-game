@@ -66,7 +66,8 @@ In dev, `window.__game` (the Phaser game) and `window.__tkd.match` (live match s
 
 As of 2026-12-08:
 - Stage 1 is merged to `main`, and so are the spacing and scoring rules (PR #1).
-- Stage 2 (leg block) is built on branch `stage2-leg-block`, not yet merged or pushed.
+- Stage 2 (leg block) is merged to `main` (PR #3).
+- TypeScript code intelligence in Claude Code comes from the project plugin (PR #4, see Tooling).
 - All 157 tests pass (plus the report, which runs only with `REPORT=1`); `npm run build` works.
 - Balance numbers: `REPORT=1 npx vitest run src/logic/report.test.ts`.
 - Public repo: https://github.com/rona100/tkd-game (remote `origin`).
@@ -145,5 +146,4 @@ As of 2026-12-08:
 ## Next step
 
 1. The user plays stage 2 and gives feedback: the leg block, its fast kick, how often the computer uses it, level difficulty.
-2. Review the branch and open a pull request (ask first).
-3. Then the stage 3 design: side-view kicks.
+2. Then the stage 3 design: side-view kicks.
