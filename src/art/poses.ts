@@ -55,6 +55,17 @@ function kick(strike: PoseName): MovePoses {
   };
 }
 
+/**
+ * A fast counter kick starts from the raised knee, so it doesn't snap down to guard first.
+ * Keys without a chamber pose are left as they are.
+ */
+function fromChamber(keys: Keys): Keys {
+  const at = keys.findIndex(([, name]) => name === 'chamber');
+  if (at < 0) return keys;
+  const u0 = keys[at][0];
+  return keys.slice(at).map(([u, name]) => [(u - u0) / (1 - u0), name]) as Keys;
+}
+
 export const ease = (u: number): number => u * u * (3 - 2 * u);
 
 export function lerpPose(a: Pose, b: Pose, u: number): Pose {
@@ -80,7 +91,7 @@ export function poseFor(f: FighterState, timeSec: number): Pose {
     case 'attack': {
       const m = MOVES[f.move!];
       const mp = MOVE_POSES[f.move!];
-      if (f.frame < f.windup) return keyed(mp.windup, f.frame / f.windup);
+      if (f.frame < f.windup) return keyed(f.windup < m.windup ? fromChamber(mp.windup) : mp.windup, f.frame / f.windup);
       if (f.frame < f.windup + m.active) return POSES[mp.strike];
       return keyed(mp.recovery, (f.frame - f.windup - m.active) / f.recovery);
     }

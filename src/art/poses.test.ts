@@ -48,6 +48,15 @@ describe('poseFor', () => {
     expectPose(poseFor(f, 0), POSES.body);
   });
 
+  it('a fast kick starts from the raised knee, not from guard', () => {
+    const f = attacking('body', 0);
+    f.windup = Math.ceil(MOVES.body.windup * COUNTER_WINDUP_SCALE);
+    expectPose(poseFor(f, 0), POSES.chamber);
+    expect(poseFor(f, 0).faF).not.toBeCloseTo(POSES.guard.faF, 3);
+    // A normal kick still starts from guard.
+    expectPose(poseFor(attacking('body', 0), 0), POSES.guard);
+  });
+
   it('halfway through a punch recovery is between punch and guard', () => {
     const m = MOVES.punch;
     const p = poseFor(attacking('punch', m.windup + m.active + m.recovery / 2), 0);
