@@ -1,6 +1,7 @@
 // Pure HUD helpers (no Phaser), so they can be unit tested. The drawing is in hudView.ts.
 import { FIGHT_BANNER_AT, STEP_HZ } from '../logic/constants';
-import type { MatchState } from '../logic/match';
+import type { MatchEvent, MatchState } from '../logic/match';
+import type { FighterState, Side } from '../logic/types';
 
 /** The key-hint bar shows in every round until the player switches it off in the pause menu. */
 export const KEY_HINTS_DEFAULT = true;
@@ -25,3 +26,24 @@ export function bannerFor(m: MatchState): string | null {
   return null;
 }
 
+
+export const BLOCK_TEXT = 'BLOCK';
+export const FAST_KICK_TEXT = 'FAST KICK!';
+/** In its last 3 × this many steps, FAST KICK! blinks: this many steps on, this many off. */
+export const FAST_KICK_BLINK = 5;
+
+/** The fighter whose block stopped the attack (the event names the attacker). */
+export function blockerOf(e: Extract<MatchEvent, { type: 'blocked' }>): Side {
+  return e.side === 'red' ? 'blue' : 'red';
+}
+
+/** FAST KICK! shows while the fast kick is ready: steady, then blinking as it runs out. Only while fighting. */
+export function fastKickVisible(f: FighterState, phase: MatchState['phase']): boolean {
+  if (phase !== 'fight' || f.counter <= 0) return false;
+  return f.counter > 3 * FAST_KICK_BLINK || Math.floor(f.counter / FAST_KICK_BLINK) % 2 === 0;
+}
+
+/** Esc or leaving the window pauses the fight, until the match is over. */
+export function canAutoPause(m: MatchState): boolean {
+  return m.phase !== 'over';
+}
