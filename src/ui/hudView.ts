@@ -2,12 +2,14 @@ import Phaser from 'phaser';
 import { GAME_H, GAME_W, HIP_Y, WORLD_SCALE } from '../logic/constants';
 import type { MatchEvent, MatchState } from '../logic/match';
 import type { Side } from '../logic/types';
-import { KEY_HINT_TEXT, bannerFor, formatClock } from './hud';
+import { BLOCK_TEXT, FAST_KICK_TEXT, KEY_HINT_TEXT, bannerFor, fastKickVisible, formatClock } from './hud';
 import { BLUE, INK_HEX, RED, TEXT_BASE, color, text } from './style';
 
 const S = 2.4; // the mockup scoreboard is 140×34; drawn at this scale
 
-/** Scoreboard, banners, key-hint bar and "+N" pop-ups, drawn over the fight. */
+const sideColor = (side: Side) => (side === 'red' ? RED : BLUE);
+
+/** Scoreboard, banners, key-hint bar, "+N" and BLOCK pop-ups and FAST KICK! labels, drawn over the fight. */
 export class Hud {
   private readonly scoreText: Record<Side, Phaser.GameObjects.Text>;
   private readonly roundText: Phaser.GameObjects.Text;
@@ -15,6 +17,7 @@ export class Hud {
   private readonly dots: Phaser.GameObjects.Graphics;
   private readonly banner: Phaser.GameObjects.Text;
   private readonly hints: Phaser.GameObjects.Container;
+  private readonly fastKick: Record<Side, Phaser.GameObjects.Text>;
   private m: MatchState | null = null;
 
   constructor(private readonly scene: Phaser.Scene) {
@@ -41,6 +44,11 @@ export class Hud {
     const bar = scene.add.rectangle(0, 0, GAME_W, 40, 0x1d2430, 0.85).setOrigin(0, 0);
     const hint = scene.add.text(GAME_W / 2, 20, KEY_HINT_TEXT, { ...TEXT_BASE, fontSize: '22px', color: '#ffffff' }).setOrigin(0.5);
     this.hints = scene.add.container(0, GAME_H - 40, [bar, hint]);
+
+    const fastKick = () => text(scene, 0, 0, FAST_KICK_TEXT, 30, {
+      fontStyle: 'bold', color: '#ffd23f', stroke: INK_HEX, strokeThickness: 6,
+    }).setVisible(false);
+    this.fastKick = { red: fastKick(), blue: fastKick() };
   }
 
   update(m: MatchState, hintsOn: boolean): void {
@@ -52,6 +60,9 @@ export class Hud {
     const b = bannerFor(m);
     this.banner.setText(b ?? '').setVisible(b !== null);
     this.hints.setVisible(hintsOn);
+    for (const side of ['red', 'blue'] as const) {
+      this.fastKick[side].setPosition(m[side].x * WORLD_SCALE, (HIP_Y - 138) * WORLD_SCALE).setVisible(fastKickVisible(m[side], m.phase));
+    }
 
     const x0 = GAME_W / 2 - (140 * S) / 2;
     const cy = 14 + 46 * S;
@@ -67,10 +78,20 @@ export class Hud {
 
   /** "+N" in the scorer's color above the scorer's head; rises and fades. */
   popup(e: Extract<MatchEvent, { type: 'score' }>): void {
-    const x = (this.m ? this.m[e.side].x : e.x) * WORLD_SCALE;
-    const y = (HIP_Y - 150) * WORLD_SCALE;
-    const t = text(this.scene, x, y, `+${e.points}`, 48, {
-      fontStyle: 'bold', color: e.side === 'red' ? RED : BLUE, stroke: INK_HEX, strokeThickness: 6,
+    this.rise(e.side, this.m ? this.m[e.side].x : e.x, HIP_Y - 150, `+${e.points}`, 48);
+  }
+
+  /** BLOCK in the blocker's color, above their head and above where FAST KICK! shows; rises and fades. */
+  blockPopup(side: Side): void {
+    if (this.m) this.rise(side, this.m[side].x, HIP_Y - 172, BLOCK_TEXT, 40);
+  }
+
+  /** Text in the side's color at world x and height y; rises 40 px and fades over 0.8 s. */
+  private rise(side: Side, worldX: number, worldY: number, label: string, size: number): void {
+    const x = worldX * WORLD_SCALE;
+    const y = worldY * WORLD_SCALE;
+    const t = text(this.scene, x, y, label, size, {
+      fontStyle: 'bold', color: sideColor(side), stroke: INK_HEX, strokeThickness: 6,
     });
     this.scene.tweens.add({ targets: t, y: y - 40, alpha: 0, duration: 800, ease: 'Quad.easeOut', onComplete: () => t.destroy() });
   }

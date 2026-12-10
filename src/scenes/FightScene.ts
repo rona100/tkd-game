@@ -13,9 +13,12 @@ import { FixedStep } from '../logic/loop';
 import { newMatch, stepMatch, type MatchEvent, type MatchState } from '../logic/match';
 import { makeRng } from '../logic/rng';
 import { NO_INPUT, type Side } from '../logic/types';
+import { blockerOf } from '../ui/hud';
 import { Hud } from '../ui/hudView';
 
 const PRESS_KEYS = { punch: 'KeyZ', body: 'KeyX', head: 'KeyC', push: 'KeyV', leg: 'Space' } as const;
+/** The grey spark where an attack meets a block (a score's star is yellow). */
+const BLOCK_SPARK = '#c9ced6';
 const NO_PRESSES = { punch: false, body: false, head: false, push: false, leg: false };
 
 export class FightScene extends Phaser.Scene {
@@ -86,6 +89,10 @@ export class FightScene extends Phaser.Scene {
     if (e.type === 'score') {
       impactStar(this, this.arena, e.x, e.y);
       this.hud.popup(e);
+    }
+    if (e.type === 'blocked') {
+      impactStar(this, this.arena, e.x, e.y, BLOCK_SPARK);
+      this.hud.blockPopup(blockerOf(e));
     }
     if (e.type === 'matchEnd') {
       this.scene.start('Result', { winner: e.winner, results: this.match.results });
