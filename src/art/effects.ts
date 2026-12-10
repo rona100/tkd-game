@@ -8,12 +8,12 @@ import { MOVE_POSES } from './poses';
 const hex = (c: string) => Phaser.Display.Color.HexStringToColor(c).color;
 const STAR = [0, -22, 5, -8, 20, -10, 10, 1, 18, 15, 2, 9, -8, 20, -6, 5, -21, -2, -6, -7];
 
-/** The mockup's yellow impact star at a world point (y relative to the hip); grows and fades over 0.25 s. */
-export function impactStar(scene: Phaser.Scene, parent: Phaser.GameObjects.Container, x: number, y: number): void {
+/** The mockup's impact star at a world point (y relative to the hip); grows and fades over 0.25 s. Yellow for a score, grey for a block. */
+export function impactStar(scene: Phaser.Scene, parent: Phaser.GameObjects.Container, x: number, y: number, fill = '#ffe066'): void {
   const g = new Phaser.GameObjects.Graphics(scene);
   const pts = [];
   for (let i = 0; i < STAR.length; i += 2) pts.push(new Phaser.Math.Vector2(STAR[i], STAR[i + 1]));
-  g.fillStyle(hex('#ffe066')).fillPoints(pts, true);
+  g.fillStyle(hex(fill)).fillPoints(pts, true);
   g.lineStyle(2.4, hex(INK)).strokePoints(pts, true);
   g.setPosition(x, HIP_Y + y);
   parent.add(g);

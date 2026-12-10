@@ -13,9 +13,12 @@ import { FixedStep } from '../logic/loop';
 import { newMatch, stepMatch, type MatchEvent, type MatchState } from '../logic/match';
 import { makeRng } from '../logic/rng';
 import { NO_INPUT, type Side } from '../logic/types';
+import { blockerOf, canAutoPause } from '../ui/hud';
 import { Hud } from '../ui/hudView';
 
 const PRESS_KEYS = { punch: 'KeyZ', body: 'KeyX', head: 'KeyC', push: 'KeyV', leg: 'Space' } as const;
+/** The grey spark where an attack meets a block (a score's star is yellow). */
+const BLOCK_SPARK = '#c9ced6';
 const NO_PRESSES = { punch: false, body: false, head: false, push: false, leg: false };
 
 export class FightScene extends Phaser.Scene {
@@ -28,6 +31,11 @@ export class FightScene extends Phaser.Scene {
   private hud!: Hud;
   /** Attack and leg-block keys pressed since the last step; cleared by the step that uses them. */
   private pressed = { ...NO_PRESSES };
+  /**
+   * Set as soon as pause() asks for the pause menu. Phaser only queues launch() and pause() until
+   * the next game step (and a hidden tab runs no steps), so isPaused() can't stop a second request.
+   */
+  private pauseAsked = false;
 
   constructor() {
     super('Fight');
@@ -40,6 +48,7 @@ export class FightScene extends Phaser.Scene {
     this.match = newMatch();
     this.ai = dev.aiOff ? null : new ComputerOpponent('blue', level, makeRng(dev.seed ?? Date.now()));
     this.fixed = new FixedStep();
+    this.pauseAsked = false;
 
     this.arena = this.add.container(0, 0).setScale(WORLD_SCALE);
     const shadows = new Phaser.GameObjects.Container(this);
@@ -52,13 +61,21 @@ export class FightScene extends Phaser.Scene {
     for (const [a, code] of Object.entries(PRESS_KEYS)) keys().on(this, code, () => (this.pressed[a as keyof typeof PRESS_KEYS] = true));
 
     this.hud = new Hud(this);
-    keys().on(this, 'Escape', () => {
-      if (this.match.phase === 'over') return;
-      this.scene.launch('Pause');
-      this.scene.pause();
+    keys().on(this, 'Escape', () => this.pause());
+    // Leaving the window or tab pauses the fight, so no points are lost while away.
+    const onBlur = () => this.pause();
+    const onHidden = () => { if (document.visibilityState === 'hidden') this.pause(); };
+    window.addEventListener('blur', onBlur);
+    document.addEventListener('visibilitychange', onHidden);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      window.removeEventListener('blur', onBlur);
+      document.removeEventListener('visibilitychange', onHidden);
     });
     // Presses made while paused must not fire when the fight resumes.
-    this.events.on(Phaser.Scenes.Events.RESUME, () => (this.pressed = { ...NO_PRESSES }));
+    this.events.on(Phaser.Scenes.Events.RESUME, () => {
+      this.pressed = { ...NO_PRESSES };
+      this.pauseAsked = false;
+    });
 
     if (import.meta.env.DEV) (window as unknown as { __tkd: unknown }).__tkd = { match: this.match, level };
   }
@@ -82,10 +99,22 @@ export class FightScene extends Phaser.Scene {
     for (const e of stepMatch(this.match, { red, blue })) this.onEvent(e);
   }
 
+  /** Opens the pause menu, unless the fight is already paused or the match is over. */
+  private pause(): void {
+    if (!canAutoPause(this.match) || this.pauseAsked) return;
+    this.pauseAsked = true;
+    this.scene.launch('Pause');
+    this.scene.pause();
+  }
+
   protected onEvent(e: MatchEvent): void {
     if (e.type === 'score') {
       impactStar(this, this.arena, e.x, e.y);
       this.hud.popup(e);
+    }
+    if (e.type === 'blocked') {
+      impactStar(this, this.arena, e.x, e.y, BLOCK_SPARK);
+      this.hud.blockPopup(blockerOf(e));
     }
     if (e.type === 'matchEnd') {
       this.scene.start('Result', { winner: e.winner, results: this.match.results });

@@ -12,7 +12,7 @@ A taekwondo (TKD) sparring game in the browser: 2D, Phaser 4 + TypeScript + Vite
 
 Choose hosting and networking so the later stages stay possible: a build that free static hosting can serve, a client that can be wrapped for mobile, and room for a realtime multiplayer server.
 
-The game grows in stages, each with its own short design in `docs/superpowers/specs/`. Stage 1 (first playable) is `2026-12-07-tkd-first-playable-design.md`. The spacing and scoring rules that followed are `2026-12-07-spacing-and-round-cap-design.md` (its addendum adds rule B). Stage 2 (leg block) is `2026-12-08-leg-block-design.md` (its addendum adds the computer's anticipation). The Easy level was made easier in `2026-12-08-easier-easy-design.md` (its addendum makes Medium a bit easier). Their plans are in `docs/superpowers/plans/`.
+The game grows in stages, each with its own short design in `docs/superpowers/specs/`. Stage 1 (first playable) is `2026-12-07-tkd-first-playable-design.md`. The spacing and scoring rules that followed are `2026-12-07-spacing-and-round-cap-design.md` (its addendum adds rule B). Stage 2 (leg block) is `2026-12-08-leg-block-design.md` (its addendum adds the computer's anticipation). The Easy level was made easier in `2026-12-08-easier-easy-design.md` (its addendum makes Medium a bit easier). Block feedback and pausing on focus loss are in `2026-12-10-block-feedback-and-focus-pause-design.md`. Their plans are in `docs/superpowers/plans/`.
 
 ## Commands
 
@@ -64,14 +64,15 @@ In dev, `window.__game` (the Phaser game) and `window.__tkd.match` (live match s
 
 ## Current state (update at the end of every piece of work)
 
-As of 2026-12-08:
+As of 2026-12-10:
 - Stage 1 is merged to `main`, and so are the spacing and scoring rules (PR #1).
 - Stage 2 (leg block) is merged to `main` (PR #3).
 - TypeScript code intelligence in Claude Code comes from the project plugin (PR #4, see Tooling).
 - The key-hint bar shows in every round until the player switches it off in the pause menu (PR #6).
 - Easy is easier, merged to `main` (PR #7, design `2026-12-08-easier-easy-design.md`): slower reactions and fewer kicks after a miss. A simulated beginner (`beginner` in `sim.ts`) now wins 8 of 40 against Easy (was 0).
 - Medium is a bit easier (PR #9, addendum to the easier-Easy design): it reacts in 16 steps (was 14). The sensible player wins 35 of 40 against it (was 24); the beginner still wins none.
-- All 158 tests pass (plus the report, which runs only with `REPORT=1`); `npm run build` works.
+- Block feedback and pause on focus loss (PR #11, design `2026-12-10-block-feedback-and-focus-pause-design.md`): when a block stops an attack, a grey spark shows and BLOCK rises above the blocker; FAST KICK! shows above them while the fast kick is ready (steady, then blinking in its last 0.25 s). Leaving the window or tab during a fight opens the pause menu. Browser checks: `scripts/checks/block-feedback.mjs`, `scripts/checks/focus-pause.mjs`. The user found the leg block OK (2026-12-10).
+- All 164 tests pass (plus the report, which runs only with `REPORT=1`); `npm run build` works.
 - Balance numbers: `REPORT=1 npx vitest run src/logic/report.test.ts`. They include the beginner's wins against each level.
 - Public repo: https://github.com/rona100/tkd-game (remote `origin`).
 
@@ -138,7 +139,6 @@ As of 2026-12-08:
   - `src/logic/ai.ts`: `prevSeenX` isn't cleared outside the `fight` phase. After a break, the computer reads the jump back to the start spot as an advance (about 20 steps of extra caution).
   - No test for the exact range edge of "pinned": gap `OUT_OF_RANGE - 1` against `OUT_OF_RANGE`.
 - **From stage 2:**
-  - Nothing shows when a block stops an attack or earns the counter.
   - With about 0.2 s reactions, a reactive leg block almost never stops a body kick (wind-up 12 steps). Its value is in anticipating, for the player and the computer.
   - A network peer must send `block: 'leg'` as a single tap. A held `'leg'` input re-triggers every 24 steps.
   - The punch-then-kick counter case and the fast-kick miss timing are only tested indirectly.
@@ -148,18 +148,8 @@ As of 2026-12-08:
   - Held-key latches are not reset when `FightScene` is created.
   - The result screen numbers rounds oddly.
   - The round banner shows through the pause overlay.
-  - The game doesn't pause when the window loses focus.
   - The buzzer test sets `lastScorer` by hand.
 
 ## Next step
 
-1. **Leg block feedback (the user's next task).** The user plays Easy and Medium, trying the leg block, and gives feedback:
-   - Does the leg block feel useful?
-   - Is its fast kick worth it?
-   - Does the computer use it too often, or too rarely?
-   - Explain it in plain words if asked. Space taps the knee up for 0.4 s: it stops body kicks, punches and push kicks, but head kicks go over it. If it stops an attack, the next kick (X, C or V) comes out at double speed, once, during the block or up to 0.25 s after.
-2. **Then two small fixes, in one pull request** (suggested on 2026-12-08; confirm with the user after the feedback), plus anything the feedback turns up:
-   - Show when a block stops an attack and when the fast kick is ready. Today nothing shows, so a player can't learn the leg block.
-   - Pause the game when the window loses focus.
-   Both are also under "Known small issues".
-3. Then the stage 3 design: side-view kicks.
+1. **The stage 3 design: side-view kicks.** Talk it through with the user first (see "How to work here").
