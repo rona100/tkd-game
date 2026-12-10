@@ -42,7 +42,7 @@
   - `BLOCK_TEXT = 'BLOCK'`, `FAST_KICK_TEXT = 'FAST KICK!'`
   - `FAST_KICK_BLINK = 5` (steps on, then steps off)
   - `blockerOf(e: Extract<MatchEvent, { type: 'blocked' }>): Side`: the side opposite `e.side`
-  - `fastKickVisible(f: FighterState, phase: MatchState['phase']): boolean`: `phase === 'fight' && f.counter > 0 && Math.floor(f.counter / FAST_KICK_BLINK) % 2 === 0`. Blinking counts down with `counter`, so the label is on for the first steps of the window.
+  - `fastKickVisible(f: FighterState, phase: MatchState['phase']): boolean`: `phase === 'fight' && f.counter > 0 && (f.counter > 3 * FAST_KICK_BLINK || Math.floor(f.counter / FAST_KICK_BLINK) % 2 === 0)`. Steady while there is time, blinking in the last 15 steps (0.25 s) as it runs out.
   - `canAutoPause(m: MatchState): boolean`: `m.phase !== 'over'`. Esc uses it too.
 
 - [ ] **Step 1: Write the failing tests** in `src/ui/hud.test.ts`
@@ -57,15 +57,16 @@ describe('blockerOf', () => {
 
 describe('fastKickVisible', () => {
   const f = (counter: number) => ({ ...newFighter('red'), counter });
-  it('blinks while the fast kick is ready', () => {
+  it('shows steadily, then blinks as the fast kick runs out', () => {
+    expect(fastKickVisible(f(39), 'fight')).toBe(true);
     expect(fastKickVisible(f(14), 'fight')).toBe(true);
     expect(fastKickVisible(f(9), 'fight')).toBe(false);
   });
 });
 ```
 
-With `FAST_KICK_BLINK = 5`, `counter` 1–4 → on, 5–9 → off, 10–14 → on. Assert exactly these:
-- `fastKickVisible(f(1), 'fight')` and `f(14)` → `true`; `f(5)` and `f(9)` → `false`
+With `FAST_KICK_BLINK = 5`: `counter` 16 and up → on; 10–14 → on, 15 → off, 5–9 → off, 1–4 → on. Assert exactly these:
+- `fastKickVisible(f(39), 'fight')`, `f(16)`, `f(14)`, `f(1)` → `true`; `f(15)`, `f(9)`, `f(5)` → `false`
 - `fastKickVisible(f(0), 'fight')` → `false` (kick used or window over)
 - `fastKickVisible(f(10), 'roundEnd')`, `'break'`, `'intro'`, `'over'` → `false`
 - `canAutoPause(match({ phase: 'fight' }))`, `'intro'`, `'break'`, `'roundEnd'` → `true`; `'over'` → `false`
