@@ -31,6 +31,11 @@ export class FightScene extends Phaser.Scene {
   private hud!: Hud;
   /** Attack and leg-block keys pressed since the last step; cleared by the step that uses them. */
   private pressed = { ...NO_PRESSES };
+  /**
+   * Set as soon as pause() asks for the pause menu. Phaser only queues launch() and pause() until
+   * the next game step (and a hidden tab runs no steps), so isPaused() can't stop a second request.
+   */
+  private pauseAsked = false;
 
   constructor() {
     super('Fight');
@@ -43,6 +48,7 @@ export class FightScene extends Phaser.Scene {
     this.match = newMatch();
     this.ai = dev.aiOff ? null : new ComputerOpponent('blue', level, makeRng(dev.seed ?? Date.now()));
     this.fixed = new FixedStep();
+    this.pauseAsked = false;
 
     this.arena = this.add.container(0, 0).setScale(WORLD_SCALE);
     const shadows = new Phaser.GameObjects.Container(this);
@@ -66,7 +72,10 @@ export class FightScene extends Phaser.Scene {
       document.removeEventListener('visibilitychange', onHidden);
     });
     // Presses made while paused must not fire when the fight resumes.
-    this.events.on(Phaser.Scenes.Events.RESUME, () => (this.pressed = { ...NO_PRESSES }));
+    this.events.on(Phaser.Scenes.Events.RESUME, () => {
+      this.pressed = { ...NO_PRESSES };
+      this.pauseAsked = false;
+    });
 
     if (import.meta.env.DEV) (window as unknown as { __tkd: unknown }).__tkd = { match: this.match, level };
   }
@@ -92,7 +101,8 @@ export class FightScene extends Phaser.Scene {
 
   /** Opens the pause menu, unless the fight is already paused or the match is over. */
   private pause(): void {
-    if (!canAutoPause(this.match) || this.scene.isPaused()) return;
+    if (!canAutoPause(this.match) || this.pauseAsked) return;
+    this.pauseAsked = true;
     this.scene.launch('Pause');
     this.scene.pause();
   }
