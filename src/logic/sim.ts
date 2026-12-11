@@ -2,7 +2,7 @@
 import { ComputerOpponent, type Level } from './ai';
 import { stops } from './blocks';
 import { MIN_GAP } from './constants';
-import { reachesAt } from './hits';
+import { RANGE, reachesAt } from './hits';
 import { fightStep, newMatch, stepMatch, type MatchState } from './match';
 import { MOVES, phaseOf } from './moves';
 import { makeRng } from './rng';
@@ -30,6 +30,111 @@ export function sensible(seed: number): Player {
     if (dist < 140) return { ...NO_INPUT, move: 'back' };
     return NO_INPUT;
   };
+}
+
+/** Situational habits added to the sensible player, for the stage 3 kick measurement. */
+export interface Habits {
+  /** Throw the axe kick at an arm block it sees held, when the axe kick reaches. */
+  axeAnswer?: boolean;
+  /** Meet a body attack with the knee instead of the arm, then counter with this kick. */
+  legCounter?: MoveId;
+  /** Punish recovery with the side kick when only it reaches. */
+  sidePunish?: boolean;
+}
+
+/** The sensible player plus `h`. With no habits it plays exactly as `sensible` (same inputs, same rolls). */
+export function situational(h: Habits): (seed: number) => Player {
+  return (seed) => {
+    const rng = makeRng(seed);
+    const seenHistory: { x: number; phase: string | null; action: string; move: MoveId | null; block: BlockId | null }[] = [];
+    return (m) => {
+      seenHistory.push({ x: m.blue.x, phase: phaseOf(m.blue), action: m.blue.action, move: m.blue.move, block: m.blue.block });
+      const seen = seenHistory[Math.max(0, seenHistory.length - 13)];
+      const dist = seen.x - m.red.x;
+      const coming = seen.phase === 'windup' || seen.phase === 'active';
+      // Its own earned fast kick is plain to the player: no delay.
+      if (h.legCounter && m.red.counter > 0 && reachesAt(h.legCounter, dist)) return { ...NO_INPUT, attack: h.legCounter };
+      if (coming && seen.move && !stops('arm', seen.move)) return { ...NO_INPUT, move: 'back' };
+      if (coming && rng() < 0.5) return { ...NO_INPUT, block: h.legCounter && seen.move && stops('leg', seen.move) ? 'leg' : 'arm' };
+      if (h.axeAnswer && seen.action === 'block' && seen.block === 'arm' && reachesAt('axe', dist)) return { ...NO_INPUT, attack: 'axe' };
+      const punishable = seen.phase === 'recovery' || seen.action === 'hit';
+      if (punishable && reachesAt('body', dist)) return { ...NO_INPUT, attack: 'body' };
+      if (h.sidePunish && punishable && reachesAt('sideKick', dist)) return { ...NO_INPUT, attack: 'sideKick' };
+      if (reachesAt('body', dist) && rng() < 0.04) return { ...NO_INPUT, attack: rng() < 0.7 ? 'body' : 'head' };
+      if (dist > 165) return { ...NO_INPUT, move: 'forward' };
+      if (dist < 140) return { ...NO_INPUT, move: 'back' };
+      return NO_INPUT;
+    };
+  };
+}
+
+/** The sensible player's defence, but every attack is `kick`, kept at that kick's range. */
+export function oneKick(kick: MoveId): (seed: number) => Player {
+  return (seed) => {
+    const rng = makeRng(seed);
+    const seenHistory: { x: number; phase: string | null; action: string; move: MoveId | null }[] = [];
+    const far = RANGE[kick] - 5;
+    const near = RANGE[kick] - 30;
+    return (m) => {
+      seenHistory.push({ x: m.blue.x, phase: phaseOf(m.blue), action: m.blue.action, move: m.blue.move });
+      const seen = seenHistory[Math.max(0, seenHistory.length - 13)];
+      const dist = seen.x - m.red.x;
+      const coming = seen.phase === 'windup' || seen.phase === 'active';
+      if (coming && seen.move && !stops('arm', seen.move)) return { ...NO_INPUT, move: 'back' };
+      if (coming && rng() < 0.5) return { ...NO_INPUT, block: 'arm' };
+      if ((seen.phase === 'recovery' || seen.action === 'hit') && reachesAt(kick, dist)) return { ...NO_INPUT, attack: kick };
+      if (reachesAt(kick, dist) && rng() < 0.04) return { ...NO_INPUT, attack: kick };
+      if (dist > far) return { ...NO_INPUT, move: 'forward' };
+      if (dist < near) return { ...NO_INPUT, move: 'back' };
+      return NO_INPUT;
+    };
+  };
+}
+
+/** Kick measurement results; `you` and `cpu` are points per match, the watched move's numbers are per match too. */
+export interface KickStats {
+  wins: number;
+  you: number;
+  cpu: number;
+  /** The watched move: thrown, landed, and points scored with it, per match. */
+  used: number;
+  landed: number;
+  points: number;
+  /** Computer attacks stopped by the player's knee, and fast counters thrown with the watched move, per match. */
+  kneeStops: number;
+  fastCounters: number;
+}
+
+/** Plays `matches` matches of `player` (red) against `level` and measures the watched move. */
+export function kickStats(player: (seed: number) => Player, level: Level, watch: MoveId | null, matches = 40, firstSeed = 101): KickStats {
+  const s = { wins: 0, you: 0, cpu: 0, used: 0, landed: 0, points: 0, kneeStops: 0, fastCounters: 0 };
+  for (let seed = firstSeed; seed < firstSeed + matches; seed++) {
+    const m = newMatch();
+    const ai = new ComputerOpponent('blue', level, makeRng(seed));
+    const p = player(seed);
+    for (let i = 0; i < 40000 && m.phase !== 'over'; i++) {
+      const events = stepMatch(m, { red: p(m, i), blue: ai.next(m) });
+      const r = m.red;
+      if (watch && r.action === 'attack' && r.frame === 0 && r.move === watch) {
+        s.used++;
+        if (r.windup < MOVES[watch].windup) s.fastCounters++;
+      }
+      for (const e of events) {
+        if (e.type === 'score' && e.side === 'red' && r.move === watch) {
+          s.landed++;
+          s.points += e.points;
+        }
+        if (e.type === 'blocked' && e.side === 'blue' && r.block === 'leg') s.kneeStops++;
+      }
+    }
+    if (m.winner === 'red') s.wins++;
+    for (const r of m.results) {
+      s.you += r.red;
+      s.cpu += r.blue;
+    }
+  }
+  const per = (n: number) => n / matches;
+  return { wins: s.wins, you: per(s.you), cpu: per(s.cpu), used: per(s.used), landed: per(s.landed), points: per(s.points), kneeStops: per(s.kneeStops), fastCounters: per(s.fastCounters) };
 }
 
 /**

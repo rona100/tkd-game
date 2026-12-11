@@ -1,7 +1,9 @@
 // The simulated players used by the balance tests.
 import { describe, expect, it } from 'vitest';
-import { fightStep, newMatch } from './match';
-import { sensible } from './sim';
+import { ComputerOpponent } from './ai';
+import { fightStep, newMatch, stepMatch } from './match';
+import { makeRng } from './rng';
+import { kickStats, oneKick, sensible, situational, type Player } from './sim';
 import { NO_INPUT, type Input } from './types';
 
 describe('sensible player', () => {
@@ -22,5 +24,37 @@ describe('sensible player', () => {
       expect(out.some((o) => o.block === 'arm'), `seed ${seed}`).toBe(false);
       expect(out.some((o) => o.move === 'back'), `seed ${seed}`).toBe(true);
     }
+  });
+});
+
+/** Plays one Medium match driven by `drive`, calling `also` on the same state each step; returns both players' inputs. */
+function shadow(drive: Player, also: Player, seed: number): [Input[], Input[]] {
+  const m = newMatch();
+  const ai = new ComputerOpponent('blue', 'medium', makeRng(seed));
+  const a: Input[] = [];
+  const b: Input[] = [];
+  for (let i = 0; i < 40000 && m.phase !== 'over'; i++) {
+    const red = drive(m, i);
+    a.push(red);
+    b.push(also(m, i));
+    stepMatch(m, { red, blue: ai.next(m) });
+  }
+  return [a, b];
+}
+
+describe('kick measurement players', () => {
+  it('situational with no habits plays exactly as the sensible player', () => {
+    const [a, b] = shadow(sensible(7), situational({})(7), 7);
+    expect(b).toEqual(a);
+  });
+
+  it('a one-kick player attacks only with its kick', () => {
+    const [a] = shadow(oneKick('front')(7), () => NO_INPUT, 7);
+    const attacks = new Set(a.map((i) => i.attack).filter((x) => x !== null));
+    expect([...attacks]).toEqual(['front']);
+  });
+
+  it('a knee-counter player gets body attacks stopped by its knee', () => {
+    expect(kickStats(situational({ legCounter: 'body' }), 'medium', 'body', 2).kneeStops).toBeGreaterThan(0);
   });
 });
