@@ -1,6 +1,6 @@
 # Stage 3, side-view kicks: design
 
-Status: draft, for the user's approval. Questions from the builder check answered by the user on 2026-12-10.
+Status: approved by the user on 2026-12-10. Questions from the builder check answered by the user on 2026-12-10. The addendum at the end records what changed while building (2026-12-11).
 Adds to the stage 1 design (`2026-12-07-tkd-first-playable-design.md`), the spacing rules (`2026-12-07-spacing-and-round-cap-design.md`) and stage 2 (`2026-12-08-leg-block-design.md`). Everything there stands unless this document says otherwise.
 
 ## Why
@@ -135,3 +135,26 @@ That is intended (the side kick is a real long-range threat), but it changes the
 - The pose angles.
 - How the key-hint bar fits the longer text.
 - The order of the work (one kick at a time is suggested: front, side, then axe with `getsPast`).
+
+## Addendum: what changed while building (2026-12-11)
+
+Tuning only the new kicks' numbers could not meet the balance targets, so the builder stopped and asked twice.
+
+- **The user chose option A (2026-12-11): retune the level settings too**, with the same targets; reaction times stay as they are. Final changes: Easy `goodChoice` 0.6 → 0.4 and `stopHitChance` 0.12 → 0.06; Hard `attackChance` 0.07 → 0.03. Medium is unchanged.
+- **The counter check (stage 2):**
+  - its simulated attacker now steps back from a kick its arm block doesn't stop (the axe kick), like the sensible player (user's OK, 2026-12-11);
+  - its bar is 1.3 instead of 1.5 (user's choice, 2026-12-11). The faster and longer kicks make hitting back easier after any block. Keeping 1.5 meant either a front kick no faster than the body kick, or accepting "walk in + front kick" as a mashing gap on Easy.
+- **Final kick numbers** (windup/active/recovery, reach, knockback hit/blocked):
+  - front kick 10/5/22, reach 125, 20/24;
+  - side kick 20/6/24, reach 175, 60/50;
+  - axe kick 28/6/28, reach 130, 20/6.
+- **The computer:**
+  - Stepping in on its own, it picks any move, as planned.
+  - It also doesn't stop-hit while walking in with a chosen move. Without this, its first attack was a side kick 80% of the time.
+- **Results** (sensible player's wins; the beginner's against Easy):
+  - Easy: sensible 40/40; beginner 8/40 (was 8 before stage 3).
+  - Medium: 36/40 (was 35).
+  - Hard: 11/40 (was 11).
+  - Counter check: 0.85 leg, 0.65 arm.
+  - No mashing pattern with a new kick wins.
+- **Open:** the side kick is 55–75% of the computer's points. Most come from its stop-hits and punishes, where at distances 175–199 only the side kick reaches. This is for the user to judge (the anti-goal "one new kick replaces the old ones").

@@ -413,7 +413,7 @@ describe('ComputerOpponent', () => {
       const first = Array.from({ length: 200 }, (_, i) => firstAttackAtArmBlock(level, i + 1)).filter((a) => a !== null);
       const share = first.filter((a) => a === 'axe').length / first.length;
       expect(share, level).toBeGreaterThanOrEqual(LEVELS[level].axeAnswerChance);
-      expect(share, level).toBeLessThanOrEqual(LEVELS[level].axeAnswerChance + 0.25);
+      expect(share, level).toBeLessThanOrEqual(LEVELS[level].axeAnswerChance + 0.15);
     }
   });
 
