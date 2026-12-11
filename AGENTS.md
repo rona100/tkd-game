@@ -161,9 +161,7 @@ As of 2026-12-11:
 ## Next step
 
 1. **Practice screen: in progress on the branch `practice-screen` (not pushed).**
-   - Done: talked through with the user; the short design `docs/superpowers/specs/2026-12-11-practice-screen-design.md` is written and committed. **It waits for the user's approval** (status "draft"). Ask the user to approve it first.
-   - The user's choices (2026-12-11): a still training dummy (not an empty mat); the dummy can hold a block (D cycles standing → arm block → knee up); approach A, a new `PracticeScene` of its own, reusing `fightStep`, puppets, effects, pop-ups, key hints and the pause menu. The fight screen, rules and computer don't change.
-   - Claude's calls in the design, for the user to check: the dummy pushed to the edge sends both fighters back to their start spots; "knee up" re-lifts after each 0.4 s block; no score total; Practice ignores the level; D is the dummy key.
-   - After approval: write the plan in `docs/superpowers/plans/`, build it test-first, review the branch, open a pull request.
+   - The user approved the design on 2026-12-11 (`docs/superpowers/specs/2026-12-11-practice-screen-design.md`), including Claude's calls: the dummy pushed to the edge sends both fighters back to their start spots; "knee up" re-lifts after each 0.4 s block; no score total; Practice ignores the level; D is the dummy key.
+   - The plan is `docs/superpowers/plans/2026-12-11-practice-screen.md` (6 tasks). Next: build it test-first, review the branch, open a pull request (ask first).
 2. **The user plays stage 3** (Easy and Medium) and gives feedback: do the three kicks feel different and useful, and do the poses read as the kicks? Ask in particular about the side kick, which is most of the computer's points. (The practice screen helps with this.) The user asked on 2026-12-11 whether the new kicks are worth using: they score the same points as the old ones; the front kick is only 0.03 s faster than the body kick, the side kick's reach is its real value, and the axe kick is situational.
 3. Then the stage 4 design: turning kicks.

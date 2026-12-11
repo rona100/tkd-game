@@ -1,6 +1,6 @@
 # Practice screen: short design
 
-Status: draft, for the user's approval.
+Status: approved by the user (2026-12-11).
 A new screen. The fight, its rules and the computer don't change.
 
 ## Why
