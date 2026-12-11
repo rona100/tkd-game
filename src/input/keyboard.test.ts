@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { keysToInput, type KeyState } from './keyboard';
 
 const keys = (p: Partial<KeyState>): KeyState => ({
-  left: false, right: false, down: false, leg: false, punch: false, body: false, head: false, push: false, ...p,
+  left: false, right: false, up: false, down: false, leg: false, punch: false, body: false, head: false, push: false, ...p,
 });
 
 describe('keysToInput', () => {
@@ -30,5 +30,15 @@ describe('keysToInput', () => {
   it('two attacks pressed together: the first in punch, body, head, push order', () => {
     expect(keysToInput(keys({ punch: true, head: true }), 1).attack).toBe('punch');
     expect(keysToInput(keys({ push: true, head: true }), 1).attack).toBe('head');
+  });
+
+  it('up + X is the front kick; X alone is still the body kick', () => {
+    expect(keysToInput(keys({ up: true, body: true }), 1).attack).toBe('front');
+    expect(keysToInput(keys({ body: true }), 1).attack).toBe('body');
+  });
+
+  it('up + Z is still a punch, and up alone does nothing', () => {
+    expect(keysToInput(keys({ up: true, punch: true }), 1).attack).toBe('punch');
+    expect(keysToInput(keys({ up: true }), 1)).toEqual({ move: 'none', block: null, attack: null });
   });
 });

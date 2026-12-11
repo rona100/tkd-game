@@ -4,6 +4,8 @@ import type { Input, MoveId } from '../logic/types';
 export interface KeyState {
   left: boolean;
   right: boolean;
+  /** Held: turns a kick key into its stage 3 kick (UP_KICKS). */
+  up: boolean;
   down: boolean;
   leg: boolean;
   punch: boolean;
@@ -14,8 +16,13 @@ export interface KeyState {
 
 const ATTACK_ORDER: MoveId[] = ['punch', 'body', 'head', 'push'];
 
+/** With ↑ held, these kick keys throw another kick: ↑ + X is the front kick. */
+export const UP_KICKS: Partial<Record<MoveId, MoveId>> = { body: 'front' };
+
 export function keysToInput(k: KeyState, facing: 1 | -1): Input {
   const dir = (k.right ? 1 : 0) - (k.left ? 1 : 0);
   const move = dir === 0 ? 'none' : dir === facing ? 'forward' : 'back';
-  return { move, block: k.down ? 'arm' : k.leg ? 'leg' : null, attack: ATTACK_ORDER.find((id) => k[id]) ?? null };
+  const pressed = ATTACK_ORDER.find((id) => k[id as keyof KeyState]) ?? null;
+  const attack = pressed && k.up ? (UP_KICKS[pressed] ?? pressed) : pressed;
+  return { move, block: k.down ? 'arm' : k.leg ? 'leg' : null, attack };
 }
