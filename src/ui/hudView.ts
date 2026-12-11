@@ -41,9 +41,10 @@ export class Hud {
       fontStyle: 'bold', color: INK_HEX, stroke: '#ffffff', strokeThickness: 10,
     });
 
-    const bar = scene.add.rectangle(0, 0, GAME_W, 40, 0x1d2430, 0.85).setOrigin(0, 0);
-    const hint = scene.add.text(GAME_W / 2, 20, KEY_HINT_TEXT, { ...TEXT_BASE, fontSize: '22px', color: '#ffffff' }).setOrigin(0.5);
-    this.hints = scene.add.container(0, GAME_H - 40, [bar, hint]);
+    const barH = 8 + 22 * KEY_HINT_TEXT.split('\n').length;
+    const bar = scene.add.rectangle(0, 0, GAME_W, barH, 0x1d2430, 0.85).setOrigin(0, 0);
+    const hint = scene.add.text(GAME_W / 2, barH / 2, KEY_HINT_TEXT, { ...TEXT_BASE, fontSize: '18px', color: '#ffffff', align: 'center', lineSpacing: 2 }).setOrigin(0.5);
+    this.hints = scene.add.container(0, GAME_H - barH, [bar, hint]);
 
     const fastKick = () => text(scene, 0, 0, FAST_KICK_TEXT, 30, {
       fontStyle: 'bold', color: '#ffd23f', stroke: INK_HEX, strokeThickness: 6,

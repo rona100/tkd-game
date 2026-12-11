@@ -7,11 +7,13 @@ import { keyboardMenu, makeButton } from '../ui/button';
 import { HOWTO_CONTROLS, HOWTO_SCORING, HOWTO_TIPS } from '../ui/copy';
 import { INK_HEX, color, text, fitView } from '../ui/style';
 
-const CELL_W = 290;
+/** Two rows of PER_ROW cards. */
+const PER_ROW = 6;
+const CELL_W = 196;
 const CELL_H = 192;
 /** Left edge of the tips, near the move cards' left edge: the longest tip (about 910 px) must end before the Back button (x ≈ 1030). */
 const TIPS_X = 60;
-const PUPPET_SCALE = 0.56;
+const PUPPET_SCALE = 0.5;
 
 /** Everything a new player needs on one screen. Data: { returnTo: 'Title' | 'Pause' }. */
 export class HowToScene extends Phaser.Scene {
@@ -24,27 +26,26 @@ export class HowToScene extends Phaser.Scene {
     this.add.rectangle(0, 0, GAME_W, GAME_H, color('#f2f4f7')).setOrigin(0, 0);
     text(this, GAME_W / 2, 48, 'How to play', 52, { fontStyle: 'bold' });
 
-    // Controls: two rows of 4 cells.
+    // Controls: two rows of PER_ROW cells.
     HOWTO_CONTROLS.forEach((c, i) => {
-      const row = Math.floor(i / 4);
-      const perRow = 4;
-      const col = i % 4;
-      const cx = GAME_W / 2 + (col - (perRow - 1) / 2) * (CELL_W + 12);
+      const row = Math.floor(i / PER_ROW);
+      const col = i % PER_ROW;
+      const cx = GAME_W / 2 + (col - (PER_ROW - 1) / 2) * (CELL_W + 12);
       const top = 82 + row * (CELL_H + 10);
       const g = this.add.graphics();
       g.fillStyle(0xffffff).fillRoundedRect(cx - CELL_W / 2, top, CELL_W, CELL_H, 10);
       g.lineStyle(2, color('#5b6573')).strokeRoundedRect(cx - CELL_W / 2, top, CELL_W, CELL_H, 10);
       if (c.pose) {
-        const holder = this.add.container(cx - 40, top).setScale(PUPPET_SCALE);
+        const holder = this.add.container(cx - 30, top).setScale(PUPPET_SCALE);
         const p = new Puppet(this, 'red');
         p.setPose(POSES[c.pose], 0, 135, 1);
         holder.add([p.shadow, p.root]);
       }
       // Key badge and move name along the bottom of the cell.
-      const bw = Math.max(44, c.keys.length * 16 + 20);
-      g.fillStyle(color(INK_HEX)).fillRoundedRect(cx - CELL_W / 2 + 12, top + CELL_H - 44, bw, 34, 6);
-      text(this, cx - CELL_W / 2 + 12 + bw / 2, top + CELL_H - 27, c.keys, 20, { fontStyle: 'bold', color: '#ffffff' });
-      text(this, cx - CELL_W / 2 + 24 + bw, top + CELL_H - 27, c.move, 22, { fontStyle: 'bold' }).setOrigin(0, 0.5);
+      const bw = Math.max(40, c.keys.length * 12 + 14);
+      g.fillStyle(color(INK_HEX)).fillRoundedRect(cx - CELL_W / 2 + 8, top + CELL_H - 42, bw, 32, 6);
+      text(this, cx - CELL_W / 2 + 8 + bw / 2, top + CELL_H - 26, c.keys, 18, { fontStyle: 'bold', color: '#ffffff' });
+      text(this, cx - CELL_W / 2 + 14 + bw, top + CELL_H - 26, c.move, 18, { fontStyle: 'bold' }).setOrigin(0, 0.5);
       if (!c.pose) text(this, cx, top + 70, 'Pause the fight', 22, { color: '#4a5361' });
     });
 
