@@ -165,10 +165,10 @@ describe('ComputerOpponent', () => {
   });
 
   it('throws its earned fast kick only with a kick that reaches', () => {
-    const gap = 170; // only the body kick reaches
-    expect((Object.keys(MOVES) as MoveId[]).filter((id) => MOVES[id].kick && reachesAt(id, gap))).toEqual(['body']);
+    const gap = RANGE.body + 10; // only the side kick reaches
+    expect((Object.keys(MOVES) as MoveId[]).filter((id) => MOVES[id].kick && reachesAt(id, gap))).toEqual(['sideKick']);
     for (const level of ['easy', 'hard'] as Level[]) {
-      for (let seed = 1; seed <= 100; seed++) expect(counterOutput(level, seed, 2, gap).attack).toBe('body');
+      for (let seed = 1; seed <= 100; seed++) expect(counterOutput(level, seed, 2, gap).attack).toBe('sideKick');
     }
   });
 
@@ -370,5 +370,25 @@ describe('ComputerOpponent', () => {
     }
     expect(m.phase).toBe('over');
     expect(scored).toBe(true);
+  });
+
+  // Stage 3 design, "The computer": out at its hovering distance only the side kick reaches, so
+  // picking "a move that reaches from there" would make it a side-kick-only fighter.
+  it('stepping in on its own, it does not always pick the side kick', () => {
+    const first: MoveId[] = [];
+    for (let seed = 1; seed <= 200; seed++) {
+      const m = fightAt(270, 500);
+      const ai = new ComputerOpponent('blue', 'hard', makeRng(seed));
+      for (let i = 0; i < 600; i++) {
+        stepMatch(m, { red: NO_INPUT, blue: ai.next(m) });
+        if (m.blue.action === 'attack') {
+          first.push(m.blue.move!);
+          break;
+        }
+      }
+    }
+    expect(first.length).toBeGreaterThan(100);
+    expect(new Set(first).size).toBeGreaterThanOrEqual(2);
+    expect(first.filter((id) => id === 'sideKick').length / first.length).toBeLessThan(0.6);
   });
 });

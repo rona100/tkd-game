@@ -209,8 +209,10 @@ export class ComputerOpponent {
       if (inTime.length) return { ...NO_INPUT, move: 'forward' };
     }
 
-    // The opponent has stepped into range without attacking: hit them as they come in.
-    if (seen.action !== 'attack' && reaching.length && this.rng() < this.params.stopHitChance) {
+    // The opponent has stepped into range without attacking: hit them as they come in. Not while
+    // walking in with a chosen move (the approach below): at the start of that walk only the
+    // longest-reaching kick reaches, so this would always throw it.
+    if (!this.approach && seen.action !== 'attack' && reaching.length && this.rng() < this.params.stopHitChance) {
       this.approach = null;
       return { ...NO_INPUT, attack: this.choose(reaching) };
     }
@@ -228,8 +230,9 @@ export class ComputerOpponent {
     // kicking is only safe to enter right after a kick (the counter above).
     const calm = this.now - this.lastAttackSeen > CALM_STEPS;
     if (calm && dist <= TARGET_MAX + 20 && this.rng() < this.params.attackChance) {
-      const near = ALL_MOVES.filter((id) => reachesAt(id, OUT_OF_RANGE - 20));
-      this.approach = { move: this.choose(near, ALL_MOVES), until: this.now + APPROACH_STEPS };
+      // Any move: the approach walks in until it reaches. (Picking a move that reaches from out here
+      // would always be the longest-reaching kick.)
+      this.approach = { move: this.pick(ALL_MOVES), until: this.now + APPROACH_STEPS };
       return { ...NO_INPUT, move: 'forward' };
     }
 

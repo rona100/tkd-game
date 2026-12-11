@@ -9,7 +9,7 @@ export interface Pose {
   faU: number; faF: number; naU: number; naF: number;
 }
 
-export type PoseName = 'guard' | 'guardB' | 'block' | 'punch' | 'body' | 'head' | 'push' | 'step' | 'hit' | 'chamber' | 'legBlock' | 'front';
+export type PoseName = 'guard' | 'guardB' | 'block' | 'punch' | 'body' | 'head' | 'push' | 'step' | 'hit' | 'chamber' | 'legBlock' | 'front' | 'sideKick';
 
 export const POSES: Record<PoseName, Pose> = {
   guard: { dx: 0, dy: 0, t: 5, h: -5, fT: 25, fS: -10, fF: -3, nT: -20, nS: 18, nF: 2, faU: -20, faF: -120, naU: -40, naF: -100 },
@@ -23,6 +23,7 @@ export const POSES: Record<PoseName, Pose> = {
   hit: { dx: -10, dy: -2, t: -18, h: 12, fT: 32, fS: -12, fF: -4, nT: -12, nS: 12, nF: 2, faU: -5, faF: -105, naU: 0, naF: -85 },
   legBlock: { dx: 2, dy: -4, t: -4, h: -2, fT: 8, fS: 0, fF: -6, nT: -85, nS: 85, nF: 15, faU: -20, faF: -120, naU: -40, naF: -100 },
   front: { dx: 8, dy: -2, t: -10, h: 8, fT: 8, fS: 0, fF: -8, nT: -80, nS: -5, nF: -30, faU: 10, faF: -125, naU: 25, naF: -85 },
+  sideKick: { dx: 4, dy: -2, t: -30, h: 25, fT: 12, fS: 0, fF: -8, nT: -95, nS: 0, nF: -60, faU: 25, faF: -120, naU: 60, naF: -50 },
   chamber: { dx: 6, dy: -2, t: -8, h: 8, fT: 6, fS: 0, fF: -6, nT: -75, nS: 110, nF: 90, faU: 10, faF: -125, naU: 20, naF: -90 },
 };
 
@@ -46,6 +47,7 @@ export const MOVE_POSES: Record<MoveId, MovePoses> = {
   head: kick('head'),
   push: kick('push'),
   front: kick('front'),
+  sideKick: kick('sideKick'),
 };
 
 function kick(strike: PoseName): MovePoses {
