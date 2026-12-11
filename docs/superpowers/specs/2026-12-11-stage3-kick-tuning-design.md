@@ -94,3 +94,24 @@ The side kick's share of the computer's points (55–75% today) is reported; a f
 
 - The exact numbers inside the ranges above, and the guard's chances and length, chosen by measurement and reported to the user.
 - Which level settings to retune if a balance test fails, reported with the numbers.
+
+## Addendum (2026-12-11, while building): the side kick stays as it is
+
+Measured with the front kick at reach 150: every step faster on the side kick made the computer much stronger, since it already scores 55–75% of its points with it. Sensible player against Medium 31 (wind-up 20) → 33 / 23 / 28 / 24 (18 / 17 / 16 / 15); against Hard 9 → 4 / 4 / 2 / 1. The player's side-kick punish on Medium gained little (34–40 wins against the usual player's 31–33, partly chance). The user chose to leave the side kick unchanged (wind-up 20): it already has its job, the longest reach and the safest kick. The other option, a faster side kick that the computer uses less, was not chosen. The side-kick goal and its measured success are dropped.
+
+Comparisons between two players use 80 matches, not 40: with 40, a difference of 1–3 wins is within chance.
+
+## Addendum 2 (2026-12-11, while building): the front kick stays as it is
+
+Measured against all balance tests:
+
+| Front kick reach | Counter after a knee block | Walk-in mashing | Beginner vs Easy (6–15) |
+|---|---|---|---|
+| 125 (today) | not used | fine | 8 |
+| 140 | not used enough | fine | ok |
+| 145 | not used enough | ↑+X every 15 steps walking beats Easy 6/6 | 4 |
+| 150 | works (beats the body-kick counter) | beats Easy 6/6 and Medium 5/6 | 1 |
+
+A longer recovery at reach 150 (26 or 30 steps) didn't stop the mashing and made the counter worse. The cause: most attacks the knee stops are the computer's side kicks from far away, and after them only a long kick reaches; a front kick that long is the fastest kick with a long reach, and mashable. The user chose to leave the front kick unchanged: its value is speed up close and striking first against the axe kick; the counter after a knee block stays with the body kick, which already works well. Giving the front kick another job (for example getting past the knee) would be its own small design.
+
+What remains of this design: the faster axe kick and the computer holding its guard.
