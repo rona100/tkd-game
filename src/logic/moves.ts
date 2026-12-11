@@ -9,6 +9,7 @@ export const MOVES: Record<MoveId, MoveDef> = {
   push: { id: 'push', windup: 12, active: 6, recovery: 20, reach: 135, strikeY: -30, target: 'body', kick: true, points: 2, knockback: 60, blockKnockback: 60, hitstun: 18, getsPast: [] },
   front: { id: 'front', windup: 8, active: 5, recovery: 16, reach: 125, strikeY: -35, target: 'body', kick: true, points: 2, knockback: 20, blockKnockback: 6, hitstun: 18, getsPast: [] },
   sideKick: { id: 'sideKick', windup: 16, active: 6, recovery: 24, reach: 175, strikeY: -35, target: 'body', kick: true, points: 2, knockback: 50, blockKnockback: 30, hitstun: 22, getsPast: [] },
+  axe: { id: 'axe', windup: 20, active: 6, recovery: 28, reach: 130, strikeY: -100, target: 'head', kick: true, points: 3, knockback: 20, blockKnockback: 6, hitstun: 26, getsPast: ['arm'] },
 };
 
 export const totalFrames = (m: MoveDef): number => m.windup + m.active + m.recovery;

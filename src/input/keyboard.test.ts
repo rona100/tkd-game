@@ -39,6 +39,8 @@ describe('keysToInput', () => {
 
   it('up + V is the side kick', () => expect(keysToInput(keys({ up: true, push: true }), 1).attack).toBe('sideKick'));
 
+  it('up + C is the axe kick', () => expect(keysToInput(keys({ up: true, head: true }), 1).attack).toBe('axe'));
+
   it('up + Z is still a punch, and up alone does nothing', () => {
     expect(keysToInput(keys({ up: true, punch: true }), 1).attack).toBe('punch');
     expect(keysToInput(keys({ up: true }), 1)).toEqual({ move: 'none', block: null, attack: null });

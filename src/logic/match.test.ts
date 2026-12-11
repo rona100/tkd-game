@@ -509,3 +509,40 @@ describe('round cap and breaks', () => {
     expect(m.stuckFrames).toBe(0);
   });
 });
+
+// Stage 3 design: the axe kick gets past the arm block; the new kicks work with the leg block's counter.
+describe('stage 3 kicks', () => {
+  it('an axe kick scores 3 through a held arm block', () => {
+    const m = fightAt(360, 500);
+    const events = run(m, 60, (i) => ({ red: i === 0 ? atk('axe') : NO_INPUT, blue: block }));
+    expect(events.filter((e) => e.type === 'blocked')).toHaveLength(0);
+    expect(events.filter((e) => e.type === 'score')).toEqual([expect.objectContaining({ side: 'red', points: 3, area: 'head' })]);
+    expect(m.blue.stunTotal).toBe(MOVES.axe.hitstun);
+  });
+
+  it('the leg block does not stop the axe kick', () => {
+    const m = fightAt(360, 500);
+    run(m, 60, (i) => ({ red: i === 0 ? atk('axe') : NO_INPUT, blue: i === 0 ? leg : NO_INPUT }));
+    expect(m.score.red).toBe(3);
+  });
+
+  it.each(['front', 'sideKick'] as MoveId[])('a %s into a leg block is blocked and earns the fast counter', (move) => {
+    const m = fightAt(360, 500);
+    let earned = false;
+    const events = run(m, 40, (i) => {
+      if (m.blue.counter > 0) earned = true;
+      return { red: i === 0 ? atk(move) : NO_INPUT, blue: i === 0 ? leg : NO_INPUT };
+    });
+    expect(events.filter((e) => e.type === 'blocked')).toHaveLength(1);
+    expect(m.score.red).toBe(0);
+    expect(earned || m.blue.counter > 0).toBe(true);
+  });
+
+  it.each(['front', 'sideKick', 'axe'] as MoveId[])('a %s comes out fast in the counter window', (move) => {
+    const m = fightAt(300, 500);
+    m.blue.counter = 10;
+    fightStep(m, { red: NO_INPUT, blue: atk(move) });
+    expect(m.blue.move).toBe(move);
+    expect(m.blue.windup).toBe(Math.ceil(MOVES[move].windup * COUNTER_WINDUP_SCALE));
+  });
+});

@@ -16,8 +16,8 @@ export interface KeyState {
 
 const ATTACK_ORDER: MoveId[] = ['punch', 'body', 'head', 'push'];
 
-/** With ↑ held, these kick keys throw another kick: ↑ + X is the front kick, ↑ + V the side kick. */
-export const UP_KICKS: Partial<Record<MoveId, MoveId>> = { body: 'front', push: 'sideKick' };
+/** With ↑ held, these kick keys throw another kick: ↑ + X is the front kick, ↑ + V the side kick, ↑ + C the axe kick. */
+export const UP_KICKS: Partial<Record<MoveId, MoveId>> = { body: 'front', push: 'sideKick', head: 'axe' };
 
 export function keysToInput(k: KeyState, facing: 1 | -1): Input {
   const dir = (k.right ? 1 : 0) - (k.left ? 1 : 0);

@@ -1,5 +1,5 @@
 export type Side = 'red' | 'blue';
-export type MoveId = 'punch' | 'body' | 'head' | 'push' | 'front' | 'sideKick';
+export type MoveId = 'punch' | 'body' | 'head' | 'push' | 'front' | 'sideKick' | 'axe';
 export type BlockId = 'arm' | 'leg';
 export type Area = 'body' | 'head';
 export type Phase = 'windup' | 'active' | 'recovery';
