@@ -32,8 +32,9 @@ describe('balance', { timeout: 60_000 }, () => {
     medium: ['punch every 10 walking'],
     hard: [],
   };
-  const ATTACKS: MoveId[] = ['punch', 'body', 'head', 'push'];
-  const KICKS: MoveId[] = ['body', 'head', 'push'];
+  // Stage 3 adds the front, side and axe kicks (↑ + X, V, C).
+  const ATTACKS: MoveId[] = ['punch', 'body', 'head', 'push', 'front', 'sideKick', 'axe'];
+  const KICKS: MoveId[] = ['body', 'head', 'push', 'front', 'sideKick', 'axe'];
   const RHYTHMS = [2, 6, 10, 15];
   const both = (name: string, make: (walk: boolean) => Player) =>
     [false, true].map((walk) => ({ name: `${name}${walk ? ' walking' : ''}`, player: make(walk) }));

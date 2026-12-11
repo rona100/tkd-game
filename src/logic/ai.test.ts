@@ -165,10 +165,10 @@ describe('ComputerOpponent', () => {
   });
 
   it('throws its earned fast kick only with a kick that reaches', () => {
-    const gap = 170; // only the body kick reaches
-    expect((Object.keys(MOVES) as MoveId[]).filter((id) => MOVES[id].kick && reachesAt(id, gap))).toEqual(['body']);
+    const gap = RANGE.body + 10; // only the side kick reaches
+    expect((Object.keys(MOVES) as MoveId[]).filter((id) => MOVES[id].kick && reachesAt(id, gap))).toEqual(['sideKick']);
     for (const level of ['easy', 'hard'] as Level[]) {
-      for (let seed = 1; seed <= 100; seed++) expect(counterOutput(level, seed, 2, gap).attack).toBe('body');
+      for (let seed = 1; seed <= 100; seed++) expect(counterOutput(level, seed, 2, gap).attack).toBe('sideKick');
     }
   });
 
@@ -370,5 +370,67 @@ describe('ComputerOpponent', () => {
     }
     expect(m.phase).toBe('over');
     expect(scored).toBe(true);
+  });
+
+  // Stage 3 design, "The computer": out at its hovering distance only the side kick reaches, so
+  // picking "a move that reaches from there" would make it a side-kick-only fighter.
+  it('stepping in on its own, it does not always pick the side kick', () => {
+    const first: MoveId[] = [];
+    for (let seed = 1; seed <= 200; seed++) {
+      const m = fightAt(270, 500);
+      const ai = new ComputerOpponent('blue', 'hard', makeRng(seed));
+      for (let i = 0; i < 600; i++) {
+        stepMatch(m, { red: NO_INPUT, blue: ai.next(m) });
+        if (m.blue.action === 'attack') {
+          first.push(m.blue.move!);
+          break;
+        }
+      }
+    }
+    expect(first.length).toBeGreaterThan(100);
+    expect(new Set(first).size).toBeGreaterThanOrEqual(2);
+    expect(first.filter((id) => id === 'sideKick').length / first.length).toBeLessThan(0.6);
+  });
+
+  /**
+   * Red holds the arm block at D 140 (every move reaches); the AI's first attack once it can see the
+   * block (reactionFrames on). Outputs are not applied.
+   */
+  function firstAttackAtArmBlock(level: Level, seed: number): MoveId | null {
+    const m = fightAt(360, 500);
+    const ai = new ComputerOpponent('blue', level, makeRng(seed));
+    const seenFrom = LEVELS[level].reactionFrames + 1;
+    for (let i = 0; i < 120; i++) {
+      const o = ai.next(m);
+      if (i >= seenFrom && o.attack) return o.attack;
+      fightStep(m, { red: { ...NO_INPUT, block: 'arm' }, blue: NO_INPUT });
+    }
+    return null;
+  }
+
+  it('answers a held arm block with the axe kick sometimes, not always', () => {
+    for (const level of ['easy', 'medium', 'hard'] as Level[]) {
+      const first = Array.from({ length: 200 }, (_, i) => firstAttackAtArmBlock(level, i + 1)).filter((a) => a !== null);
+      const share = first.filter((a) => a === 'axe').length / first.length;
+      expect(share, level).toBeGreaterThanOrEqual(LEVELS[level].axeAnswerChance);
+      expect(share, level).toBeLessThanOrEqual(LEVELS[level].axeAnswerChance + 0.15);
+    }
+  });
+
+  it('steps back from an axe kick instead of holding the arm block', () => {
+    for (const level of ['easy', 'medium', 'hard'] as Level[]) {
+      for (let seed = 1; seed <= 100; seed++) {
+        const during = outputs(level, seed, atk('axe'), 140).slice(0, MOVES.axe.windup + MOVES.axe.active);
+        expect(during.some((o) => o.block === 'arm'), `${level} seed ${seed}`).toBe(false);
+      }
+      const backs = Array.from({ length: 100 }, (_, i) => outputs(level, i + 1, atk('axe'), 140)).filter((out) => out.some((o) => o.move === 'back')).length;
+      expect(backs, level).toBeGreaterThan(50);
+    }
+  });
+
+  it('pinned at the edge, it still arm-blocks an axe kick', () => {
+    let arms = 0;
+    for (let seed = 1; seed <= 100; seed++) if (outputs('hard', seed, atk('axe'), 140, 30, 60, ARENA.right).some((o) => o.block === 'arm')) arms++;
+    expect(arms).toBeGreaterThan(0);
   });
 });

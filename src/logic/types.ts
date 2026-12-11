@@ -1,5 +1,5 @@
 export type Side = 'red' | 'blue';
-export type MoveId = 'punch' | 'body' | 'head' | 'push';
+export type MoveId = 'punch' | 'body' | 'head' | 'push' | 'front' | 'sideKick' | 'axe';
 export type BlockId = 'arm' | 'leg';
 export type Area = 'body' | 'head';
 export type Phase = 'windup' | 'active' | 'recovery';
@@ -30,6 +30,8 @@ export interface MoveDef {
   knockback: number;
   blockKnockback: number;
   hitstun: number;
+  /** Blocks this move gets past even when they cover its target (the axe kick comes down over the arm block). */
+  getsPast: BlockId[];
 }
 
 export interface BlockDef {

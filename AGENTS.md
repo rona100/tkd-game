@@ -12,7 +12,7 @@ A taekwondo (TKD) sparring game in the browser: 2D, Phaser 4 + TypeScript + Vite
 
 Choose hosting and networking so the later stages stay possible: a build that free static hosting can serve, a client that can be wrapped for mobile, and room for a realtime multiplayer server.
 
-The game grows in stages, each with its own short design in `docs/superpowers/specs/`. Stage 1 (first playable) is `2026-12-07-tkd-first-playable-design.md`. The spacing and scoring rules that followed are `2026-12-07-spacing-and-round-cap-design.md` (its addendum adds rule B). Stage 2 (leg block) is `2026-12-08-leg-block-design.md` (its addendum adds the computer's anticipation). The Easy level was made easier in `2026-12-08-easier-easy-design.md` (its addendum makes Medium a bit easier). Block feedback and pausing on focus loss are in `2026-12-10-block-feedback-and-focus-pause-design.md`. Their plans are in `docs/superpowers/plans/`.
+The game grows in stages, each with its own short design in `docs/superpowers/specs/`. Stage 1 (first playable) is `2026-12-07-tkd-first-playable-design.md`. The spacing and scoring rules that followed are `2026-12-07-spacing-and-round-cap-design.md` (its addendum adds rule B). Stage 2 (leg block) is `2026-12-08-leg-block-design.md` (its addendum adds the computer's anticipation). The Easy level was made easier in `2026-12-08-easier-easy-design.md` (its addendum makes Medium a bit easier). Block feedback and pausing on focus loss are in `2026-12-10-block-feedback-and-focus-pause-design.md`. Stage 3 (front, side and axe kicks) is `2026-12-10-stage3-side-view-kicks-design.md`. Their plans are in `docs/superpowers/plans/`.
 
 ## Commands
 
@@ -36,7 +36,7 @@ In dev, `window.__game` (the Phaser game) and `window.__tkd.match` (live match s
   - The fight advances in fixed 60 Hz steps. `stepMatch(match, { red: Input, blue: Input })` changes the match in place and returns events (score, blocked, roundEnd, matchEnd).
   - The keyboard, the computer (`ai.ts`) and a future network peer all produce the same `Input` shape.
   - The computer only sees what a player could see, delayed by its level's reaction time; it never sees the other side's `Input`.
-- **Adding a move:** add one row to `MOVES` (`logic/moves.ts`: timings, reach, target, points) and one entry to `MOVE_POSES` (`art/poses.ts`), plus its poses in `POSES`. A move with its own key also needs a key in `input/keyboard.ts` and `FightScene`. Rules code must not branch on a specific `MoveId`; tests enforce that every move has poses.
+- **Adding a move:** add one row to `MOVES` (`logic/moves.ts`: timings, reach, target, points, and `getsPast`: the blocks it gets past even when they cover its target) and one entry to `MOVE_POSES` (`art/poses.ts`), plus its poses in `POSES`. A move with its own key also needs a key in `input/keyboard.ts` and `FightScene`; a ↑ + key move is one entry in `UP_KICKS` (`input/keyboard.ts`). Whether a block stops a move is always `stops(block, move)` (`logic/blocks.ts`). Add it to How to play (`ui/copy.ts`) and the key hints (`ui/hud.ts`). Rules code must not branch on a specific `MoveId`; tests enforce that every move has poses.
 - **Adding a block:** one row in `BLOCKS` (`logic/blocks.ts`: areas covered, held or tapped, length, earns a counter) and one entry in `BLOCK_POSES` (`art/poses.ts`). The computer (`logic/ai.ts`) and the keys (`input/keyboard.ts`, `FightScene`) need code too. Rules code must not branch on a specific `BlockId`.
 - **`src/art/`: drawing.**
   - `parts.ts` holds the SVG body parts, which become textures in `BootScene`.
@@ -72,7 +72,8 @@ As of 2026-12-10:
 - Easy is easier, merged to `main` (PR #7, design `2026-12-08-easier-easy-design.md`): slower reactions and fewer kicks after a miss. A simulated beginner (`beginner` in `sim.ts`) now wins 8 of 40 against Easy (was 0).
 - Medium is a bit easier (PR #9, addendum to the easier-Easy design): it reacts in 16 steps (was 14). The sensible player wins 35 of 40 against it (was 24); the beginner still wins none.
 - Block feedback and pause on focus loss (PR #11, design `2026-12-10-block-feedback-and-focus-pause-design.md`): when a block stops an attack, a grey spark shows and BLOCK rises above the blocker; FAST KICK! shows above them while the fast kick is ready (steady, then blinking in its last 0.25 s). Leaving the window or tab during a fight opens the pause menu. Browser checks: `scripts/checks/block-feedback.mjs`, `scripts/checks/focus-pause.mjs`. The user found the leg block OK (2026-12-10).
-- All 164 tests pass (plus the report, which runs only with `REPORT=1`); `npm run build` works.
+- Stage 3 (front, side and axe kicks) is on the branch `stage3-side-view-kicks` (design `2026-12-10-stage3-side-view-kicks-design.md`). ↑+X front kick (fastest kick), ↑+V side kick (longest reach, pushes hard), ↑+C axe kick (head, gets past the arm block). Balance after tuning (`REPORT=1`): sensible player wins 40/40 against Easy, 36/40 against Medium, 11/40 against Hard; the beginner wins 8/40 against Easy; counter check 0.85 (leg) against 0.65 (arm). The side kick is 55–75% of the computer's points (accepted by the user for now, 2026-12-11; see Decisions). Browser checks: `scripts/checks/new-kicks.mjs`, `scripts/checks/howto-kicks.mjs`.
+- All 187 tests pass (plus the report, which runs only with `REPORT=1`); `npm run build` works.
 - Balance numbers: `REPORT=1 npx vitest run src/logic/report.test.ts`. They include the beginner's wins against each level.
 - Public repo: https://github.com/rona100/tkd-game (remote `origin`).
 
@@ -90,7 +91,7 @@ As of 2026-12-10:
   - Stage 2: leg block only (the hand push was dropped on 2026-12-08; see `2026-12-08-leg-block-design.md`).
     - Space taps a leg block: 0.4 s, covers the body, head kicks go over it. If it stops an attack, one fast kick follows.
     - The computer may lift the knee when it sees the player step into range (user's decision, 2026-12-08).
-  - Stage 3: side-view kicks.
+  - Stage 3: side-view kicks. The user chose three (2026-12-10): front (↑+X), side (↑+V) and axe (↑+C). The hook and crescent kicks were left out (they play like the head and axe kicks); they may come back later.
   - Stage 4: turning kicks.
   - Stage 5: jumping kicks.
   - Then publishing.
@@ -108,6 +109,13 @@ As of 2026-12-10:
   - Easy reacts in 24 steps and kicks back after 30% of misses. A beginner should get close matches and win some, not most (the test wants 6–15 of 40).
   - Making Easy easier always lets some mashing win. The user accepted two more Easy gaps: head and body kick every 15 steps while walking. The softer option B (beginner 18 of 40, five gaps) was not chosen.
   - Hard was left alone.
+- **Stage 3 balance (2026-12-11, the user's choices):**
+  - A move can get past a block (`getsPast`); the axe kick gets past the arm block. Approach A of the stage 3 design.
+  - The computer throws the axe kick at a raised arm block with its own per-level chance, `axeAnswerChance` (0.2 / 0.3 / 0.4), and steps back from an axe kick instead of blocking it.
+  - The simulated `sensible` player, and the counter check's attacker, step back from an axe kick (a real player learns that fast). The `beginner` doesn't.
+  - Level settings were retuned (option A): Easy `goodChoice` 0.4 and `stopHitChance` 0.06; Hard `attackChance` 0.03. Reaction times and Medium are unchanged.
+  - The side kick is 55–75% of the computer's points (mostly stop-hits and punishes, where only it reaches). The user accepted this for now (2026-12-11) and judges it by playing. If it feels repetitive, the fix is: in stop-hits and punishes, prefer another kick that reaches after a short step.
+  - The counter check's bar is 1.3 (was 1.5): stage 3's faster and longer kicks make hitting back easier after any block. Keeping 1.5 meant a slower front kick (not the fastest kick) or a front-kick mashing gap on Easy.
 - **Medium level (2026-12-08, the user asked for "a bit easier"):** Medium reacts in 16 steps; the rest is unchanged. The sensible player should win most but not all (the test wants 30–38 of 40). Easier versions where the beginner wins a few made Medium about as easy as Easy and added Easy's mashing gaps, so they were not used.
 
 ## How to work here
@@ -152,4 +160,6 @@ As of 2026-12-10:
 
 ## Next step
 
-1. **The stage 3 design: side-view kicks.** Talk it through with the user first (see "How to work here").
+1. **The user plays stage 3** (Easy and Medium) and gives feedback: do the three kicks feel different and useful, and do the poses read as the kicks? Ask in particular about the side kick, which is most of the computer's points.
+2. **Practice screen (the user's request, 2026-12-11).** A screen where the player practices the kicks alone: no opponent, or a still training dummy (decide with the user in the design talk). Each time the player throws a move, the screen names it (for example "Front kick"). It needs its own short design, like every feature.
+3. Then the stage 4 design: turning kicks.

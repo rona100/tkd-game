@@ -1,6 +1,6 @@
 // Simulated players and measurements shared by the balance, counter and report tests. Test-only code; no test cases here.
 import { ComputerOpponent, type Level } from './ai';
-import { BLOCKS } from './blocks';
+import { stops } from './blocks';
 import { MIN_GAP } from './constants';
 import { reachesAt } from './hits';
 import { fightStep, newMatch, stepMatch, type MatchState } from './match';
@@ -10,15 +10,20 @@ import { NO_INPUT, type BlockId, type Input, type MoveId } from './types';
 
 export type Player = (m: MatchState, i: number) => Input;
 
-/** About 200 ms reactions: keeps body-kick range, blocks half the attacks it sees, punishes recovery. */
+/**
+ * About 200 ms reactions: keeps body-kick range, blocks half the attacks it sees, punishes recovery.
+ * Steps back from an attack the arm block doesn't stop (the axe kick), as a real player soon learns to.
+ */
 export function sensible(seed: number): Player {
   const rng = makeRng(seed);
-  const seenHistory: { x: number; phase: string | null; action: string }[] = [];
+  const seenHistory: { x: number; phase: string | null; action: string; move: MoveId | null }[] = [];
   return (m) => {
-    seenHistory.push({ x: m.blue.x, phase: phaseOf(m.blue), action: m.blue.action });
+    seenHistory.push({ x: m.blue.x, phase: phaseOf(m.blue), action: m.blue.action, move: m.blue.move });
     const seen = seenHistory[Math.max(0, seenHistory.length - 13)];
     const dist = seen.x - m.red.x;
-    if ((seen.phase === 'windup' || seen.phase === 'active') && rng() < 0.5) return { ...NO_INPUT, block: 'arm' };
+    const coming = seen.phase === 'windup' || seen.phase === 'active';
+    if (coming && seen.move && !stops('arm', seen.move)) return { ...NO_INPUT, move: 'back' };
+    if (coming && rng() < 0.5) return { ...NO_INPUT, block: 'arm' };
     if ((seen.phase === 'recovery' || seen.action === 'hit') && reachesAt('body', dist)) return { ...NO_INPUT, attack: 'body' };
     if (reachesAt('body', dist) && rng() < 0.04) return { ...NO_INPUT, attack: rng() < 0.7 ? 'body' : 'head' };
     if (dist > 165) return { ...NO_INPUT, move: 'forward' };
@@ -80,14 +85,15 @@ const REACTION = 13;
 
 /**
  * Leg block design, "Check", "How it is measured": red throws each move the leg block covers, at
- * every gap it reaches (from MIN_GAP, in steps of 2), then holds the arm block as soon as it can. Blue blocks it
+ * every gap it reaches (from MIN_GAP, in steps of 2), then holds the arm block as soon as it can
+ * (stepping back instead from a kick the arm block doesn't stop, once it has seen it for REACTION steps). Blue blocks it
  * with `block` (the arm held until the blocked event; the leg tapped on red's first step), then
  * throws each kick REACTION steps after the blocked event. A case lands if any of those kicks scores.
  * Returns lands / cases.
  */
 export function counterRate(block: BlockId): number {
   const ids = Object.keys(MOVES) as MoveId[];
-  const covered = ids.filter((id) => BLOCKS.leg.covers.includes(MOVES[id].target));
+  const covered = ids.filter((id) => stops('leg', id));
   const kicks = ids.filter((id) => MOVES[id].kick);
   let cases = 0;
   let lands = 0;
@@ -109,7 +115,10 @@ function counterScores(block: BlockId, move: MoveId, gap: number, kick: MoveId):
   m.red.x = 500 - gap;
   let blockedAt = -1;
   for (let i = 0; i < 200; i++) {
-    const red: Input = i === 0 ? { ...NO_INPUT, attack: move } : { ...NO_INPUT, block: 'arm' };
+    // The attacker covers up with the arm block, but steps back from a kick it can see the arm
+    // block doesn't stop (the axe kick), as the sensible player does.
+    const dodges = m.blue.action === 'attack' && m.blue.frame >= REACTION && !stops('arm', m.blue.move!);
+    const red: Input = i === 0 ? { ...NO_INPUT, attack: move } : dodges ? { ...NO_INPUT, move: 'back' } : { ...NO_INPUT, block: 'arm' };
     let blue: Input = NO_INPUT;
     if (blockedAt < 0) blue = block === 'arm' ? { ...NO_INPUT, block: 'arm' } : i === 0 ? { ...NO_INPUT, block: 'leg' } : NO_INPUT;
     else if (i === blockedAt + REACTION) blue = { ...NO_INPUT, attack: kick };

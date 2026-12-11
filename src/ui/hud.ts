@@ -6,7 +6,9 @@ import type { FighterState, Side } from '../logic/types';
 /** The key-hint bar shows in every round until the player switches it off in the pause menu. */
 export const KEY_HINTS_DEFAULT = true;
 
-export const KEY_HINT_TEXT = '← → move · ↓ arm block · Space leg block · Z punch · X body kick · C head kick · V push kick';
+/** Two lines: the stage 1–2 keys, then the stage 3 kicks (↑ with a kick key). */
+export const KEY_HINT_TEXT =
+  '← → move · ↓ arm block · Space leg block · Z punch · X body kick · C head kick · V push kick\n↑+X front kick · ↑+C axe kick · ↑+V side kick';
 
 /** Whole seconds left, rounded up, as m:ss. */
 export function formatClock(framesLeft: number): string {

@@ -93,7 +93,7 @@ export class FightScene extends Phaser.Scene {
 
   private step(): void {
     const k = keys();
-    const red = keysToInput({ left: k.isHeld('ArrowLeft'), right: k.isHeld('ArrowRight'), down: k.isHeld('ArrowDown'), ...this.pressed }, 1);
+    const red = keysToInput({ left: k.isHeld('ArrowLeft'), right: k.isHeld('ArrowRight'), up: k.isHeld('ArrowUp'), down: k.isHeld('ArrowDown'), ...this.pressed }, 1);
     this.pressed = { ...NO_PRESSES };
     const blue = this.ai ? this.ai.next(this.match) : NO_INPUT;
     for (const e of stepMatch(this.match, { red, blue })) this.onEvent(e);
