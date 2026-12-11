@@ -5,7 +5,7 @@ import { newMatch, stepMatch } from './match';
 import { MOVES } from './moves';
 import type { MoveId } from './types';
 import { makeRng } from './rng';
-import { beginner, counterRate, sensible, wins } from './sim';
+import { beginner, counterRate, kickStats, oneKick, sensible, situational, wins, type Habits, type KickStats } from './sim';
 
 const MATCHES = 40;
 const FIRST_SEED = 101;
@@ -71,4 +71,27 @@ describe.runIf(process.env.REPORT === '1')('balance report', () => {
     lines.push(`counter check: arm block counter lands ${counterRate('arm').toFixed(2)}, leg block counter ${counterRate('leg').toFixed(2)}`);
     console.log(lines.join('\n'));
   }, 300_000);
+
+  // Stage 3 kick tuning design: each new kick as the only kick, and in its own situation.
+  it('prints the kick measurement', () => {
+    const row = (name: string, k: KickStats, watch: MoveId | null) =>
+      `  ${name.padEnd(26)} wins ${String(k.wins).padStart(2)}/${MATCHES}  points per match you ${k.you.toFixed(1)}, computer ${k.cpu.toFixed(1)}` +
+      (watch ? `  | ${watch}: ${k.used.toFixed(1)} thrown, lands ${pct(k.landed, k.used)}${k.kneeStops ? `, knee stops ${k.kneeStops.toFixed(1)}, fast counters ${k.fastCounters.toFixed(1)}` : ''}` : '');
+    const habits: [string, Habits, MoveId | null][] = [
+      ['usual player', {}, null],
+      ['+ axe vs held arm block', { axeAnswer: true }, 'axe'],
+      ['+ knee, counter body', { legCounter: 'body' }, 'body'],
+      ['+ knee, counter front', { legCounter: 'front' }, 'front'],
+      ['+ side kick punish', { sidePunish: true }, 'sideKick'],
+      ['+ all three (front)', { axeAnswer: true, legCounter: 'front', sidePunish: true }, null],
+    ];
+    const lines: string[] = [];
+    for (const level of ['easy', 'medium', 'hard'] as Level[]) {
+      lines.push(`${level}, one kick only:`);
+      for (const kick of ['body', 'head', 'front', 'sideKick', 'axe'] as MoveId[]) lines.push(row(`only ${kick}`, kickStats(oneKick(kick), level, kick, MATCHES, FIRST_SEED), kick));
+      lines.push(`${level}, situations:`);
+      for (const [name, h, watch] of habits) lines.push(row(name, kickStats(situational(h), level, watch, MATCHES, FIRST_SEED), watch));
+    }
+    console.log(lines.join('\n'));
+  }, 600_000);
 });
