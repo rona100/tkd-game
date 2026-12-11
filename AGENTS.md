@@ -160,4 +160,5 @@ As of 2026-12-10:
 ## Next step
 
 1. **The user plays stage 3** (Easy and Medium) and gives feedback: do the three kicks feel different and useful, and do the poses read as the kicks? Ask in particular about the side kick, which is most of the computer's points.
-2. Then the stage 4 design: turning kicks.
+2. **Practice screen (the user's request, 2026-12-11).** A screen where the player practices the kicks alone: no opponent, or a still training dummy (decide with the user in the design talk). Each time the player throws a move, the screen names it (for example "Front kick"). It needs its own short design, like every feature.
+3. Then the stage 4 design: turning kicks.
