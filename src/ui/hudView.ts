@@ -86,7 +86,7 @@ export class Hud {
 }
 
 /** Height of the key-hint bar along the bottom of the screen. */
-export const KEY_HINT_BAR_H = 8 + 22 * KEY_HINT_TEXT.split('\n').length;
+const KEY_HINT_BAR_H = 8 + 22 * KEY_HINT_TEXT.split('\n').length;
 
 /** The key-hint bar along the bottom of the screen. */
 export function keyHintBar(scene: Phaser.Scene): Phaser.GameObjects.Container {

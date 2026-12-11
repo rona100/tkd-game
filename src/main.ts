@@ -4,6 +4,7 @@ import { BootScene } from './scenes/BootScene';
 import { FightScene } from './scenes/FightScene';
 import { HowToScene } from './scenes/HowToScene';
 import { PauseScene } from './scenes/PauseScene';
+import { PracticeScene } from './scenes/PracticeScene';
 import { ResultScene } from './scenes/ResultScene';
 import { TitleScene } from './scenes/TitleScene';
 import { RENDER_SCALE } from './ui/renderScale';
@@ -28,7 +29,8 @@ const game = new Phaser.Game({
   fps: { smoothStep: false },
   // Keyboard comes from src/input/keys.ts (see there why), not Phaser's keyboard plugin.
   input: { keyboard: false },
-  scene: [BootScene, TitleScene, HowToScene, FightScene, PauseScene, ResultScene],
+  // Scenes draw in list order: the pause menu comes after the screens it covers (How to play is brought to the top when opened from it).
+  scene: [BootScene, TitleScene, HowToScene, FightScene, PracticeScene, PauseScene, ResultScene],
 });
 
 if (import.meta.env.DEV) (window as unknown as { __game: Phaser.Game }).__game = game;
