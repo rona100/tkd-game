@@ -1,6 +1,6 @@
 # Stage 3 kick tuning: short design
 
-Status: approved by the user (2026-12-11).
+Status: approved by the user (2026-12-11); stopped while building (see addendum 3): only the measurement ships.
 Changes the numbers of the three stage 3 kicks and adds one habit to the computer. No new moves, keys or screens.
 
 ## Why
@@ -115,3 +115,34 @@ Measured against all balance tests:
 A longer recovery at reach 150 (26 or 30 steps) didn't stop the mashing and made the counter worse. The cause: most attacks the knee stops are the computer's side kicks from far away, and after them only a long kick reaches; a front kick that long is the fastest kick with a long reach, and mashable. The user chose to leave the front kick unchanged: its value is speed up close and striking first against the axe kick; the counter after a knee block stays with the body kick, which already works well. Giving the front kick another job (for example getting past the knee) would be its own small design.
 
 What remains of this design: the faster axe kick and the computer holding its guard.
+
+## Addendum 3 (2026-12-11, while building): the tuning stops here
+
+**The axe kick and the guard didn't work out either.** Measured with the guard built as designed:
+
+- With guard chances of 0.0015 / 0.003 / 0.005 per step (Easy / Medium / Hard) and axe wind-ups from 28 down to 22, the axe kick was thrown at a held guard 0.00–0.01 times a match.
+- Higher chances (up to 0.02 / 0.04 / 0.06) made it 0.03–0.06 a match on Medium and Hard, and it never landed. A guarding Medium or Hard computer sees the axe kick (in 16 or 12 steps) and steps back before a 22–24 step wind-up lands. Meanwhile the sensible player's wins against Hard fell from 11 to 6 of 40.
+- A throwaway test where a guarding computer stays behind its arms half the time made the axe kick land, but it was still thrown only about 0.03 times a match.
+
+The cause: this computer fights from about 180 apart (one Medium match: median gap 182), just outside most kicks, where only the side kick reaches. It is almost never within the axe kick's reach (152) with its arms up.
+
+**All moves against the old moves only.** Two copies of the computer, one allowed all seven moves and one only the punch, body, head and push kicks, at the same level, 200 matches each with sides swapped:
+
+| Level | Wins: all moves | Wins: old only | Points per match (all / old) |
+|---|---|---|---|
+| Easy | 134 | 66 | 63 / 54 |
+| Medium | 107 | 93 | 68 / 68 |
+| Hard | 19 | 181 | 59 / 81 |
+
+The new kicks add options and risk, not raw power. They help against a sloppy opponent, mostly through the side kick (51–61% of the all-moves player's points). Against a sharp one, a player who throws slow kicks without care is punished. The computer picks moves at random when it steps in, so the Hard computer is probably weaker for having them.
+
+**The user chose to stop the tuning (2026-12-11).** No kick or computer change ships. What this branch keeps:
+- the kick measurement in the simulation (`situational`, `oneKick`, `kickStats` in `sim.ts`);
+- the kick measurement printed by the balance report (`REPORT=1`).
+
+The kicks keep their roles as a risk-and-reward choice:
+- **side kick:** long range and the safest kick;
+- **front kick:** fastest up close, and the strike-first answer to the axe kick;
+- **axe kick:** the answer to a person who holds ↓ (online play).
+
+A computer that walks in close behind a raised guard would be its own design, perhaps with stage 4's footwork.
