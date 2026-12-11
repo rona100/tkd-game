@@ -1,6 +1,6 @@
 # Stage 3 kick tuning: short design
 
-Status: draft, for the user's approval.
+Status: approved by the user (2026-12-11).
 Changes the numbers of the three stage 3 kicks and adds one habit to the computer. No new moves, keys or screens.
 
 ## Why
