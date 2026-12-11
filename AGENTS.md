@@ -12,7 +12,7 @@ A taekwondo (TKD) sparring game in the browser: 2D, Phaser 4 + TypeScript + Vite
 
 Choose hosting and networking so the later stages stay possible: a build that free static hosting can serve, a client that can be wrapped for mobile, and room for a realtime multiplayer server.
 
-The game grows in stages, each with its own short design in `docs/superpowers/specs/`. Stage 1 (first playable) is `2026-12-07-tkd-first-playable-design.md`. The spacing and scoring rules that followed are `2026-12-07-spacing-and-round-cap-design.md` (its addendum adds rule B). Stage 2 (leg block) is `2026-12-08-leg-block-design.md` (its addendum adds the computer's anticipation). The Easy level was made easier in `2026-12-08-easier-easy-design.md` (its addendum makes Medium a bit easier). Block feedback and pausing on focus loss are in `2026-12-10-block-feedback-and-focus-pause-design.md`. Stage 3 (front, side and axe kicks) is `2026-12-10-stage3-side-view-kicks-design.md`. Their plans are in `docs/superpowers/plans/`.
+The game grows in stages, each with its own short design in `docs/superpowers/specs/`. Stage 1 (first playable) is `2026-12-07-tkd-first-playable-design.md`. The spacing and scoring rules that followed are `2026-12-07-spacing-and-round-cap-design.md` (its addendum adds rule B). Stage 2 (leg block) is `2026-12-08-leg-block-design.md` (its addendum adds the computer's anticipation). The Easy level was made easier in `2026-12-08-easier-easy-design.md` (its addendum makes Medium a bit easier). Block feedback and pausing on focus loss are in `2026-12-10-block-feedback-and-focus-pause-design.md`. Stage 3 (front, side and axe kicks) is `2026-12-10-stage3-side-view-kicks-design.md`. The practice screen is `2026-12-11-practice-screen-design.md`. Their plans are in `docs/superpowers/plans/`.
 
 ## Commands
 
@@ -42,7 +42,10 @@ In dev, `window.__game` (the Phaser game) and `window.__tkd.match` (live match s
   - `parts.ts` holds the SVG body parts, which become textures in `BootScene`.
   - `Puppet` nests one Phaser Container per joint.
   - `poseFor(fighterState, time)` is the only bridge from the rules to the art. Replacing the art later only changes `src/art/`.
-- **`src/scenes/`:** the scene flow is Boot → Title ⇄ HowTo → Fight (+ Pause overlay, which can open HowTo) → Result. The registry holds `level` and `keyHints` (on by default; the pause menu switches it).
+- **`src/scenes/`:** the scene flow is Boot → Title ⇄ HowTo → Fight (+ Pause overlay, which can open HowTo) → Result, and Title → Practice (+ the same Pause overlay). The registry holds `level` and `keyHints` (on by default; the pause menu switches it).
+  - The pause menu is launched with `{ from: 'Fight' | 'Practice' }` and resumes or quits that screen. `wirePause` (`scenes/pauseOnLeave.ts`) is the shared Esc / leave-the-window pausing.
+  - Both screens share `PlayerKeys` (`input/playerKeys.ts`: the keyboard as an `Input` each step), `Stage` (`art/stage.ts`: mat, puppets, speed lines, impact star and spark) and the pop-ups and key-hint bar in `ui/hudView.ts`.
+  - Practice: `logic/practice.ts` wraps `fightStep` with the dummy's input (`DummyMode`: standing, arm block, knee up) and sends both fighters to their start spots after the dummy stands at the edge for 0.5 s. Move names are `MOVE_NAMES` / `BLOCK_NAMES` in `ui/copy.ts`.
 - **`src/ui/`:** pure HUD helpers live in `hud.ts` and `copy.ts` (unit-tested); the Phaser drawing lives in `hudView.ts`, `button.ts` and `style.ts`.
 - **Sharp rendering:** layout is always in 1280×720 units, but the canvas is `RENDER_SCALE` times larger (`ui/renderScale.ts`: device pixels the game fills, chosen once at load, capped at 3). Every scene calls `fitView(this)` first in `create()`. Make text with `text()` or `TEXT_BASE` so it gets the matching resolution.
 
@@ -64,7 +67,7 @@ In dev, `window.__game` (the Phaser game) and `window.__tkd.match` (live match s
 
 ## Current state (update at the end of every piece of work)
 
-As of 2026-12-10:
+As of 2026-12-11:
 - Stage 1 is merged to `main`, and so are the spacing and scoring rules (PR #1).
 - Stage 2 (leg block) is merged to `main` (PR #3).
 - TypeScript code intelligence in Claude Code comes from the project plugin (PR #4, see Tooling).
@@ -72,8 +75,9 @@ As of 2026-12-10:
 - Easy is easier, merged to `main` (PR #7, design `2026-12-08-easier-easy-design.md`): slower reactions and fewer kicks after a miss. A simulated beginner (`beginner` in `sim.ts`) now wins 8 of 40 against Easy (was 0).
 - Medium is a bit easier (PR #9, addendum to the easier-Easy design): it reacts in 16 steps (was 14). The sensible player wins 35 of 40 against it (was 24); the beginner still wins none.
 - Block feedback and pause on focus loss (PR #11, design `2026-12-10-block-feedback-and-focus-pause-design.md`): when a block stops an attack, a grey spark shows and BLOCK rises above the blocker; FAST KICK! shows above them while the fast kick is ready (steady, then blinking in its last 0.25 s). Leaving the window or tab during a fight opens the pause menu. Browser checks: `scripts/checks/block-feedback.mjs`, `scripts/checks/focus-pause.mjs`. The user found the leg block OK (2026-12-10).
-- Stage 3 (front, side and axe kicks) is on the branch `stage3-side-view-kicks` (design `2026-12-10-stage3-side-view-kicks-design.md`). ↑+X front kick (fastest kick), ↑+V side kick (longest reach, pushes hard), ↑+C axe kick (head, gets past the arm block). Balance after tuning (`REPORT=1`): sensible player wins 40/40 against Easy, 36/40 against Medium, 11/40 against Hard; the beginner wins 8/40 against Easy; counter check 0.85 (leg) against 0.65 (arm). The side kick is 55–75% of the computer's points (accepted by the user for now, 2026-12-11; see Decisions). Browser checks: `scripts/checks/new-kicks.mjs`, `scripts/checks/howto-kicks.mjs`.
-- All 187 tests pass (plus the report, which runs only with `REPORT=1`); `npm run build` works.
+- Stage 3 (front, side and axe kicks) is merged to `main` (PR #12, design `2026-12-10-stage3-side-view-kicks-design.md`). ↑+X front kick (fastest kick), ↑+V side kick (longest reach, pushes hard), ↑+C axe kick (head, gets past the arm block). Balance after tuning (`REPORT=1`): sensible player wins 40/40 against Easy, 36/40 against Medium, 11/40 against Hard; the beginner wins 8/40 against Easy; counter check 0.85 (leg) against 0.65 (arm). The side kick is 55–75% of the computer's points (accepted by the user for now, 2026-12-11; see Decisions). Browser checks: `scripts/checks/new-kicks.mjs`, `scripts/checks/howto-kicks.mjs`.
+- Practice screen built on the branch `practice-screen`, PR #13 (design `2026-12-11-practice-screen-design.md`): Title → Practice, a still training dummy (D: standing → arm block → knee up), each move's name shown as it starts, "+N" and BLOCK as in a fight, Esc and leaving the window pause it. Browser check: `scripts/checks/practice.mjs`.
+- All 218 tests pass (plus the report, which runs only with `REPORT=1`); `npm run build` works.
 - Balance numbers: `REPORT=1 npx vitest run src/logic/report.test.ts`. They include the beginner's wins against each level.
 - Public repo: https://github.com/rona100/tkd-game (remote `origin`).
 
@@ -160,6 +164,9 @@ As of 2026-12-10:
 
 ## Next step
 
-1. **The user plays stage 3** (Easy and Medium) and gives feedback: do the three kicks feel different and useful, and do the poses read as the kicks? Ask in particular about the side kick, which is most of the computer's points.
-2. **Practice screen (the user's request, 2026-12-11).** A screen where the player practices the kicks alone: no opponent, or a still training dummy (decide with the user in the design talk). Each time the player throws a move, the screen names it (for example "Front kick"). It needs its own short design, like every feature.
+1. **Practice screen: pull request #13 (branch `practice-screen`) waits for the user to merge it.**
+   - The user approved the design on 2026-12-11 (`docs/superpowers/specs/2026-12-11-practice-screen-design.md`), including Claude's calls: the dummy pushed to the edge sends both fighters back to their start spots; "knee up" re-lifts after each 0.4 s block; no score total; Practice ignores the level; D is the dummy key.
+   - Built from the plan `docs/superpowers/plans/2026-12-11-practice-screen.md` (all 6 tasks). Layout calls made while building: the dummy line is at the top left (above the key-hint bar it covered the fighters' feet); the move's name shows just under PRACTICE, above the rising pop-ups.
+   - The whole-branch review found no blocking issues. Deferred minors: the RESUME listener item (now in `scenes/pauseOnLeave.ts`); `FightScene` could call `scorePopup`/`blockPopup` with `this.match` directly; "Adding a move / block" here doesn't mention `MOVE_NAMES` / `BLOCK_NAMES`.
+2. **The user plays stage 3** (Easy and Medium) and gives feedback: do the three kicks feel different and useful, and do the poses read as the kicks? Ask in particular about the side kick, which is most of the computer's points. (The practice screen helps with this.) The user asked on 2026-12-11 whether the new kicks are worth using: they score the same points as the old ones; the front kick is only 0.03 s faster than the body kick, the side kick's reach is its real value, and the axe kick is situational.
 3. Then the stage 4 design: turning kicks.

@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { MOVE_POSES, POSES } from '../art/poses';
+import { BLOCK_POSES, MOVE_POSES, POSES } from '../art/poses';
 import { MOVES } from '../logic/moves';
-import type { MoveId } from '../logic/types';
-import { HOWTO_CONTROLS, HOWTO_SCORING, HOWTO_TIPS } from './copy';
+import { BLOCKS } from '../logic/blocks';
+import type { BlockId, MoveId } from '../logic/types';
+import { BLOCK_NAMES, HOWTO_CONTROLS, HOWTO_SCORING, HOWTO_TIPS, MOVE_NAMES } from './copy';
 
 describe('How to play copy', () => {
   it('scoring and tips are the spec text', () => {
@@ -26,6 +27,22 @@ describe('How to play copy', () => {
   it('every move has a How to play card showing its strike pose', () => {
     for (const id of Object.keys(MOVES) as MoveId[]) {
       expect(HOWTO_CONTROLS.some((c) => c.pose === MOVE_POSES[id].strike), id).toBe(true);
+    }
+  });
+});
+
+describe('move and block names', () => {
+  it('are the practice screen\'s words', () => {
+    expect(MOVE_NAMES).toEqual({ punch: 'Punch', body: 'Body kick', head: 'Head kick', push: 'Push kick', front: 'Front kick', sideKick: 'Side kick', axe: 'Axe kick' });
+    expect(BLOCK_NAMES).toEqual({ arm: 'Arm block', leg: 'Leg block' });
+  });
+
+  it('every move and block is named as on its How to play card', () => {
+    for (const id of Object.keys(MOVES) as MoveId[]) {
+      expect(MOVE_NAMES[id], id).toBe(HOWTO_CONTROLS.find((c) => c.pose === MOVE_POSES[id].strike)?.move);
+    }
+    for (const id of Object.keys(BLOCKS) as BlockId[]) {
+      expect(BLOCK_NAMES[id], id).toBe(HOWTO_CONTROLS.find((c) => c.pose === BLOCK_POSES[id])?.move);
     }
   });
 });

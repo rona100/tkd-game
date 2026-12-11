@@ -47,6 +47,7 @@ export class TitleScene extends Phaser.Scene {
     keyboardMenu(this, [
       makeButton(this, GAME_W / 2, 420, 'Start', () => this.scene.start('Fight')),
       makeButton(this, GAME_W / 2, 495, 'How to play', () => this.scene.start('HowTo', { returnTo: 'Title' })),
+      makeButton(this, GAME_W / 2, 570, 'Practice', () => this.scene.start('Practice')),
     ]);
   }
 }
