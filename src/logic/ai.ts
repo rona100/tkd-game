@@ -1,4 +1,4 @@
-import { BLOCKS } from './blocks';
+import { BLOCKS, stops } from './blocks';
 import { ARENA, MISS_RECOVERY, WALK_FWD } from './constants';
 import { OUT_OF_RANGE, RANGE, reachesAt } from './hits';
 import type { MatchState } from './match';
@@ -23,16 +23,18 @@ export interface LevelParams {
   stopHitChance: number;
   /** When it has rolled to block a visible attack the leg block covers: chance of using the leg instead of the arm. */
   legBlockChance: number;
-  /** Rolled once per seen leg block: chance of throwing a move that block doesn't cover, when one reaches. */
+  /** Rolled once per seen leg block: chance of throwing a move that block doesn't stop, when one reaches. */
   kneeHeadChance: number;
+  /** Rolled once per seen arm block: chance of throwing a move that block doesn't stop (the axe kick), when one reaches. */
+  axeAnswerChance: number;
   /** Rolled once per approach: chance of lifting the knee as the opponent steps into range of what it covers. */
   anticipateChance: number;
 }
 
 export const LEVELS: Record<Level, LevelParams> = {
-  easy: { reactionFrames: 24, goodChoice: 0.6, blockChance: 0.15, attackChance: 0.03, punishChance: 0.3, stopHitChance: 0.12, legBlockChance: 0.2, kneeHeadChance: 0.3, anticipateChance: 0.03 },
-  medium: { reactionFrames: 16, goodChoice: 0.7, blockChance: 0.3, attackChance: 0.035, punishChance: 0.65, stopHitChance: 0.08, legBlockChance: 0.35, kneeHeadChance: 0.45, anticipateChance: 0.06 },
-  hard: { reactionFrames: 12, goodChoice: 0.9, blockChance: 0.4, attackChance: 0.07, punishChance: 0.8, stopHitChance: 0.12, legBlockChance: 0.5, kneeHeadChance: 0.6, anticipateChance: 0.1 },
+  easy: { reactionFrames: 24, goodChoice: 0.6, blockChance: 0.15, attackChance: 0.03, punishChance: 0.3, stopHitChance: 0.12, legBlockChance: 0.2, kneeHeadChance: 0.3, axeAnswerChance: 0.2, anticipateChance: 0.03 },
+  medium: { reactionFrames: 16, goodChoice: 0.7, blockChance: 0.3, attackChance: 0.035, punishChance: 0.65, stopHitChance: 0.08, legBlockChance: 0.35, kneeHeadChance: 0.45, axeAnswerChance: 0.3, anticipateChance: 0.06 },
+  hard: { reactionFrames: 12, goodChoice: 0.9, blockChance: 0.4, attackChance: 0.07, punishChance: 0.8, stopHitChance: 0.12, legBlockChance: 0.5, kneeHeadChance: 0.6, axeAnswerChance: 0.4, anticipateChance: 0.1 },
 };
 
 /** What a player could see of the opponent: position and the visible move and phase. */
@@ -60,7 +62,7 @@ const ALL_MOVES = Object.keys(MOVES) as MoveId[];
 const ARM: BlockId = 'arm';
 const LEG: BlockId = 'leg';
 /** The moves the leg block stops. */
-const LEG_COVERED = ALL_MOVES.filter((id) => BLOCKS[LEG].covers.includes(MOVES[id].target));
+const LEG_COVERED = ALL_MOVES.filter((id) => stops(LEG, id));
 /** Hover just outside kicking range; step in only to attack. */
 const TARGET_MIN = OUT_OF_RANGE + 12;
 const TARGET_MAX = OUT_OF_RANGE + 28;
@@ -160,7 +162,7 @@ export class ComputerOpponent {
           this.rolledFor = t.id;
           if (this.rng() < this.params.blockChance) {
             this.blockFor = t.id;
-            if (BLOCKS[LEG].covers.includes(MOVES[t.move].target) && this.rng() < this.params.legBlockChance) this.legFor = t.id;
+            if (stops(LEG, t.move) && this.rng() < this.params.legBlockChance) this.legFor = t.id;
           }
         }
         // The leg, once, and not when another block is already up. Pinned at the mat edge,
@@ -169,17 +171,19 @@ export class ComputerOpponent {
           this.legFor = -1;
           return { ...NO_INPUT, block: LEG };
         }
-        return this.blockFor === t.id || cornered ? { ...NO_INPUT, block: ARM } : { ...NO_INPUT, move: 'back' };
+        // The arm block only if it stops this move (not an axe kick); pinned at the edge it's all there is.
+        if (cornered || (this.blockFor === t.id && stops(ARM, t.move))) return { ...NO_INPUT, block: ARM };
+        return { ...NO_INPUT, move: 'back' };
       }
     }
 
     // The opponent's block is up: answer with a move it doesn't cover (decided once per block).
     if (seen.action === 'block' && seen.block !== null) {
-      const covers = BLOCKS[seen.block].covers;
-      const open = ALL_MOVES.filter((id) => !covers.includes(MOVES[id].target));
+      const block = seen.block;
+      const open = ALL_MOVES.filter((id) => !stops(block, id));
       if (open.length && this.kneeRolledFor !== seen.blockId) {
         this.kneeRolledFor = seen.blockId;
-        if (this.rng() < this.params.kneeHeadChance) this.answerFor = seen.blockId;
+        if (this.rng() < this.answerChance(block)) this.answerFor = seen.blockId;
       }
       const answers = open.filter((id) => reaching.includes(id));
       if (this.answerFor === seen.blockId && answers.length) {
@@ -312,6 +316,11 @@ export class ComputerOpponent {
     });
     if (this.history.length > this.params.reactionFrames + 1) this.history.shift();
     return this.history[0];
+  }
+
+  /** Chance of answering a seen block with a move it doesn't stop: over the knee, or the axe kick over the arms. */
+  private answerChance(block: BlockId): number {
+    return block === LEG ? this.params.kneeHeadChance : this.params.axeAnswerChance;
   }
 
   /** A good move with probability goodChoice, otherwise any from `fallback`. */

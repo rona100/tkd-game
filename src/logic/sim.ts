@@ -1,6 +1,6 @@
 // Simulated players and measurements shared by the balance, counter and report tests. Test-only code; no test cases here.
 import { ComputerOpponent, type Level } from './ai';
-import { BLOCKS } from './blocks';
+import { BLOCKS, stops } from './blocks';
 import { MIN_GAP } from './constants';
 import { reachesAt } from './hits';
 import { fightStep, newMatch, stepMatch, type MatchState } from './match';
@@ -10,15 +10,20 @@ import { NO_INPUT, type BlockId, type Input, type MoveId } from './types';
 
 export type Player = (m: MatchState, i: number) => Input;
 
-/** About 200 ms reactions: keeps body-kick range, blocks half the attacks it sees, punishes recovery. */
+/**
+ * About 200 ms reactions: keeps body-kick range, blocks half the attacks it sees, punishes recovery.
+ * Steps back from an attack the arm block doesn't stop (the axe kick), as a real player soon learns to.
+ */
 export function sensible(seed: number): Player {
   const rng = makeRng(seed);
-  const seenHistory: { x: number; phase: string | null; action: string }[] = [];
+  const seenHistory: { x: number; phase: string | null; action: string; move: MoveId | null }[] = [];
   return (m) => {
-    seenHistory.push({ x: m.blue.x, phase: phaseOf(m.blue), action: m.blue.action });
+    seenHistory.push({ x: m.blue.x, phase: phaseOf(m.blue), action: m.blue.action, move: m.blue.move });
     const seen = seenHistory[Math.max(0, seenHistory.length - 13)];
     const dist = seen.x - m.red.x;
-    if ((seen.phase === 'windup' || seen.phase === 'active') && rng() < 0.5) return { ...NO_INPUT, block: 'arm' };
+    const coming = seen.phase === 'windup' || seen.phase === 'active';
+    if (coming && seen.move && !stops('arm', seen.move)) return { ...NO_INPUT, move: 'back' };
+    if (coming && rng() < 0.5) return { ...NO_INPUT, block: 'arm' };
     if ((seen.phase === 'recovery' || seen.action === 'hit') && reachesAt('body', dist)) return { ...NO_INPUT, attack: 'body' };
     if (reachesAt('body', dist) && rng() < 0.04) return { ...NO_INPUT, attack: rng() < 0.7 ? 'body' : 'head' };
     if (dist > 165) return { ...NO_INPUT, move: 'forward' };
