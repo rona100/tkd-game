@@ -7,9 +7,9 @@ export const MOVES: Record<MoveId, MoveDef> = {
   body: { id: 'body', windup: 12, active: 6, recovery: 18, reach: 150, strikeY: -35, target: 'body', kick: true, points: 2, knockback: 28, blockKnockback: 8, hitstun: 20, getsPast: [] },
   head: { id: 'head', windup: 18, active: 6, recovery: 26, reach: 145, strikeY: -105, target: 'head', kick: true, points: 3, knockback: 28, blockKnockback: 8, hitstun: 26, getsPast: [] },
   push: { id: 'push', windup: 12, active: 6, recovery: 20, reach: 135, strikeY: -30, target: 'body', kick: true, points: 2, knockback: 60, blockKnockback: 60, hitstun: 18, getsPast: [] },
-  front: { id: 'front', windup: 8, active: 5, recovery: 16, reach: 125, strikeY: -35, target: 'body', kick: true, points: 2, knockback: 20, blockKnockback: 6, hitstun: 18, getsPast: [] },
-  sideKick: { id: 'sideKick', windup: 16, active: 6, recovery: 24, reach: 175, strikeY: -35, target: 'body', kick: true, points: 2, knockback: 50, blockKnockback: 30, hitstun: 22, getsPast: [] },
-  axe: { id: 'axe', windup: 20, active: 6, recovery: 28, reach: 130, strikeY: -100, target: 'head', kick: true, points: 3, knockback: 20, blockKnockback: 6, hitstun: 26, getsPast: ['arm'] },
+  front: { id: 'front', windup: 10, active: 5, recovery: 22, reach: 125, strikeY: -35, target: 'body', kick: true, points: 2, knockback: 20, blockKnockback: 24, hitstun: 18, getsPast: [] },
+  sideKick: { id: 'sideKick', windup: 20, active: 6, recovery: 24, reach: 175, strikeY: -35, target: 'body', kick: true, points: 2, knockback: 60, blockKnockback: 50, hitstun: 22, getsPast: [] },
+  axe: { id: 'axe', windup: 28, active: 6, recovery: 28, reach: 130, strikeY: -100, target: 'head', kick: true, points: 3, knockback: 20, blockKnockback: 6, hitstun: 26, getsPast: ['arm'] },
 };
 
 export const totalFrames = (m: MoveDef): number => m.windup + m.active + m.recovery;

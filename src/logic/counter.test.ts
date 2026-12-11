@@ -3,7 +3,9 @@ import { describe, expect, it } from 'vitest';
 import { counterRate } from './sim';
 
 describe('counter check', () => {
-  it('the leg block counter lands at least 1.5 times as often as the arm block counter', () => {
-    expect(counterRate('leg')).toBeGreaterThanOrEqual(1.5 * counterRate('arm'));
+  // The bar was 1.5 until stage 3. Its faster and longer kicks make hitting back easier after any
+  // block, so the user lowered it to 1.3 (2026-12-11): the leg block still counters clearly better.
+  it('the leg block counter lands at least 1.3 times as often as the arm block counter', () => {
+    expect(counterRate('leg')).toBeGreaterThanOrEqual(1.3 * counterRate('arm'));
   });
 });

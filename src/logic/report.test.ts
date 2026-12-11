@@ -3,6 +3,7 @@ import { describe, it } from 'vitest';
 import { ComputerOpponent, type Level } from './ai';
 import { newMatch, stepMatch } from './match';
 import { MOVES } from './moves';
+import type { MoveId } from './types';
 import { makeRng } from './rng';
 import { beginner, counterRate, sensible, wins } from './sim';
 
@@ -11,7 +12,7 @@ const FIRST_SEED = 101;
 
 /** The sensible player (red) against `level` over MATCHES matches: results and how the computer used the leg block. */
 function play(level: Level) {
-  const s = { wins: 0, red: 0, blue: 0, rounds: 0, attacksSeen: 0, legs: 0, anticipated: 0, stops: 0, anticipatedStops: 0, fastKicks: 0, fastScores: 0 };
+  const s = { wins: 0, red: 0, blue: 0, rounds: 0, attacksSeen: 0, legs: 0, anticipated: 0, stops: 0, anticipatedStops: 0, fastKicks: 0, fastScores: 0, byMove: {} as Partial<Record<MoveId, number>> };
   for (let seed = FIRST_SEED; seed < FIRST_SEED + MATCHES; seed++) {
     const m = newMatch();
     const ai = new ComputerOpponent('blue', level, makeRng(seed));
@@ -38,6 +39,7 @@ function play(level: Level) {
           if (legAnticipated) s.anticipatedStops++;
         }
         if (e.type === 'score' && e.side === 'blue' && fast) s.fastScores++;
+        if (e.type === 'score' && e.side === 'blue') s.byMove[blue.move!] = (s.byMove[blue.move!] ?? 0) + e.points;
       }
     }
     if (m.winner === 'red') s.wins++;
@@ -63,6 +65,7 @@ describe.runIf(process.env.REPORT === '1')('balance report', () => {
         `  computer leg blocks: ${s.legs} (${(100 * s.legs / s.attacksSeen).toFixed(1)} per 100 attacks it saw; ${s.anticipated} anticipated)`,
         `  leg blocks that stopped an attack (earned a counter): ${s.stops} (${pct(s.stops, s.legs)} of leg blocks; ${s.anticipatedStops} by anticipated ones)`,
         `  fast counter kicks thrown: ${s.fastKicks}; scored: ${s.fastScores} (${pct(s.fastScores, s.stops)} of earned counters)`,
+        `  computer's points by move: ${(Object.keys(MOVES) as MoveId[]).map((id) => `${id} ${s.byMove[id] ?? 0}`).join(', ')}`,
       );
     }
     lines.push(`counter check: arm block counter lands ${counterRate('arm').toFixed(2)}, leg block counter ${counterRate('leg').toFixed(2)}`);
