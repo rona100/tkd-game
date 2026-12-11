@@ -1,4 +1,6 @@
 import type { PoseName } from '../art/poses';
+import type { DummyMode } from '../logic/practice';
+import type { BlockId, MoveId } from '../logic/types';
 
 export const HOWTO_CONTROLS: { keys: string; move: string; pose: PoseName | null }[] = [
   { keys: '← →', move: 'Step', pose: 'step' },
@@ -24,3 +26,18 @@ export const HOWTO_TIPS = [
   'The leg block stops body attacks, not head kicks. Stop one, and your next kick comes out faster.',
   'The axe kick comes down over the arm block. The side kick reaches farthest; the front kick is fastest.',
 ];
+
+/** Names shown on the practice screen as each move or block starts: the same words as How to play. */
+export const MOVE_NAMES: Record<MoveId, string> = {
+  punch: 'Punch',
+  body: 'Body kick',
+  head: 'Head kick',
+  push: 'Push kick',
+  front: 'Front kick',
+  sideKick: 'Side kick',
+  axe: 'Axe kick',
+};
+
+export const BLOCK_NAMES: Record<BlockId, string> = { arm: 'Arm block', leg: 'Leg block' };
+
+export const DUMMY_LABELS: Record<DummyMode, string> = { standing: 'standing', arm: 'arm block', knee: 'knee up' };
