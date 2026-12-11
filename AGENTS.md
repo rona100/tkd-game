@@ -126,7 +126,7 @@ As of 2026-12-11:
   - **Front kick:** a reach long enough to counter after a knee block (150) let walk-in ↑+X mashing beat Easy and Medium.
   - **Axe kick:** a computer guard plus a faster axe kick never gave the axe kick a target, because the computer fights about 180 apart and steps back from every axe kick it sees.
   - The knee never stops the axe kick (the user: not realistic).
-  - All moves against old moves only (computer against computer): the all-moves side wins on Easy, is even on Medium, and loses badly on Hard. The new kicks are a risk-and-reward choice, not raw power.
+  - All moves against old moves only (computer against computer, a one-off measurement whose code was not kept): the all-moves side wins on Easy, is even on Medium, and loses badly on Hard. The new kicks are a risk-and-reward choice, not raw power.
   - A computer that walks in behind a raised guard would be its own design, perhaps with stage 4's footwork.
 - **Medium level (2026-12-08, the user asked for "a bit easier"):** Medium reacts in 16 steps; the rest is unchanged. The sensible player should win most but not all (the test wants 30–38 of 40). Easier versions where the beginner wins a few made Medium about as easy as Easy and added Easy's mashing gaps, so they were not used.
 
