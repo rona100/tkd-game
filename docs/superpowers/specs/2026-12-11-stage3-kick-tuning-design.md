@@ -7,11 +7,11 @@ Changes the numbers of the three stage 3 kicks and adds one habit to the compute
 
 The user asked whether the stage 3 kicks (front, side, axe) are worth using against the computer or a real opponent. A measurement (2026-12-11, simulated players over 40 matches per level) said no:
 
-- Used as the only kick, each one loses to the old body kick at every level above Easy. The axe kick lands 10% of the time on Medium.
+- Used as the only kick, each one loses to the old body kick at every level above Easy. The axe kick lands about 10% of the time on Medium (9% in the balance report).
 - Used in its own situation, none helps either:
   - **Front kick as the counter after a knee block:** almost never thrown. After the knee stops a kick the fighters are a little apart, and the front kick (reach 125) no longer reaches; the body kick (150) does.
   - **Side kick to punish from far:** lands 78% on Easy, but 39% on Medium and 26% on Hard (Hard wins drop from 11 to 5 of 40). Its 0.33 s wind-up gives the computer time to recover or step away.
-  - **Axe kick against a held arm block:** never thrown. The computer raises its arm block only while the player is attacking, so the player is never free to throw the axe kick at it.
+  - **Axe kick against a held arm block:** almost never thrown (about 0.0 a match). The computer raises its arm block only while the player is attacking, so the player is never free to throw the axe kick at it.
 
 The goal: each new kick gets a situation where a player would choose it over the old kicks, against the computer now and against real players later.
 
@@ -124,9 +124,9 @@ What remains of this design: the faster axe kick and the computer holding its gu
 - Higher chances (up to 0.02 / 0.04 / 0.06) made it 0.03–0.06 a match on Medium and Hard, and it never landed. A guarding Medium or Hard computer sees the axe kick (in 16 or 12 steps) and steps back before a 22–24 step wind-up lands. Meanwhile the sensible player's wins against Hard fell from 11 to 6 of 40.
 - A throwaway test where a guarding computer stays behind its arms half the time made the axe kick land, but it was still thrown only about 0.03 times a match.
 
-The cause: this computer fights from about 180 apart (one Medium match: median gap 182), just outside most kicks, where only the side kick reaches. It is almost never within the axe kick's reach (152) with its arms up.
+The cause: this computer fights from about 180 apart (one Medium match: median gap 182), just outside most kicks, where only the side kick reaches. It is almost never close enough for the axe kick, which lands only up to 152 apart (its `reach` is 130; 152 is the farthest gap between the fighters at which it lands), with its arms up.
 
-**All moves against the old moves only.** Two copies of the computer, one allowed all seven moves and one only the punch, body, head and push kicks, at the same level, 200 matches each with sides swapped:
+**All moves against the old moves only** (a one-off measurement; its code was not kept). Two copies of the computer, one allowed all seven moves and one only the punch, body, head and push kicks, at the same level, 200 matches each with sides swapped:
 
 | Level | Wins: all moves | Wins: old only | Points per match (all / old) |
 |---|---|---|---|

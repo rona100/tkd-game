@@ -76,6 +76,7 @@ As of 2026-12-11:
 - Medium is a bit easier (PR #9, addendum to the easier-Easy design): it reacts in 16 steps (was 14). The sensible player wins 35 of 40 against it (was 24); the beginner still wins none.
 - Block feedback and pause on focus loss (PR #11, design `2026-12-10-block-feedback-and-focus-pause-design.md`): when a block stops an attack, a grey spark shows and BLOCK rises above the blocker; FAST KICK! shows above them while the fast kick is ready (steady, then blinking in its last 0.25 s). Leaving the window or tab during a fight opens the pause menu. Browser checks: `scripts/checks/block-feedback.mjs`, `scripts/checks/focus-pause.mjs`. The user found the leg block OK (2026-12-10).
 - Stage 3 (front, side and axe kicks) is merged to `main` (PR #12, design `2026-12-10-stage3-side-view-kicks-design.md`). ↑+X front kick (fastest kick), ↑+V side kick (longest reach, pushes hard), ↑+C axe kick (head, gets past the arm block). Balance after tuning (`REPORT=1`): sensible player wins 40/40 against Easy, 36/40 against Medium, 11/40 against Hard; the beginner wins 8/40 against Easy; counter check 0.85 (leg) against 0.65 (arm). The side kick is 55–75% of the computer's points (accepted by the user for now, 2026-12-11; see Decisions). Browser checks: `scripts/checks/new-kicks.mjs`, `scripts/checks/howto-kicks.mjs`.
+- Stage 3 kick tuning merged to `main` (PR #14): measured, no kick changes (see Decisions); the kick measurement is part of the balance report.
 - Practice screen merged to `main` (PR #13) (design `2026-12-11-practice-screen-design.md`): Title → Practice, a still training dummy (D: standing → arm block → knee up), each move's name shown as it starts, "+N" and BLOCK as in a fight, Esc and leaving the window pause it. Browser check: `scripts/checks/practice.mjs`.
 - All 221 tests pass (plus the report, which runs only with `REPORT=1`); `npm run build` works.
 - Balance numbers: `REPORT=1 npx vitest run src/logic/report.test.ts`. They include the beginner's wins against each level, and the kick measurement: each kick as the only kick (`oneKick`) and each new kick in its own situation (`situational`, `kickStats` in `sim.ts`).
@@ -125,7 +126,7 @@ As of 2026-12-11:
   - **Front kick:** a reach long enough to counter after a knee block (150) let walk-in ↑+X mashing beat Easy and Medium.
   - **Axe kick:** a computer guard plus a faster axe kick never gave the axe kick a target, because the computer fights about 180 apart and steps back from every axe kick it sees.
   - The knee never stops the axe kick (the user: not realistic).
-  - All moves against old moves only (computer against computer): the all-moves side wins on Easy, is even on Medium, and loses badly on Hard. The new kicks are a risk-and-reward choice, not raw power.
+  - All moves against old moves only (computer against computer, a one-off measurement whose code was not kept): the all-moves side wins on Easy, is even on Medium, and loses badly on Hard. The new kicks are a risk-and-reward choice, not raw power.
   - A computer that walks in behind a raised guard would be its own design, perhaps with stage 4's footwork.
 - **Medium level (2026-12-08, the user asked for "a bit easier"):** Medium reacts in 16 steps; the rest is unchanged. The sensible player should win most but not all (the test wants 30–38 of 40). Easier versions where the beginner wins a few made Medium about as easy as Easy and added Easy's mashing gaps, so they were not used.
 
@@ -171,8 +172,5 @@ As of 2026-12-11:
 
 ## Next step
 
-1. **Stage 3 kick tuning: done on the branch `stage3-kick-tuning` (not pushed); only the measurement ships.**
-   - Design `docs/superpowers/specs/2026-12-11-stage3-kick-tuning-design.md`; its addenda record what was measured and why each change was dropped.
-   - Next: open a small pull request for the branch (ask first). It holds the kick measurement (`sim.ts`, report) and the notes.
-2. **The user plays stage 3** (Easy and Medium) and gives feedback: do the three kicks feel different and useful, and do the poses read as the kicks? Ask in particular about the side kick, which is most of the computer's points. (The practice screen helps with this.) The user asked on 2026-12-11 whether the new kicks are worth using: they score the same points as the old ones; the front kick is only 0.03 s faster than the body kick, the side kick's reach is its real value, and the axe kick is situational.
-3. Then the stage 4 design: turning kicks.
+1. **The user plays stage 3** (Easy and Medium) and gives feedback: do the three kicks feel different and useful, and do the poses read as the kicks? Ask in particular about the side kick, which is most of the computer's points. (The practice screen helps with this.) The user asked on 2026-12-11 whether the new kicks are worth using: they score the same points as the old ones; the front kick is only 0.03 s faster than the body kick, the side kick's reach is its real value, and the axe kick is situational.
+2. Then the stage 4 design: turning kicks.
