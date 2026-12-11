@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { GAME_H, GAME_W, HIP_Y, WORLD_SCALE } from '../logic/constants';
 import type { MatchEvent, MatchState } from '../logic/match';
-import type { Side } from '../logic/types';
+import type { FighterState, Side } from '../logic/types';
 import { BLOCK_TEXT, FAST_KICK_TEXT, KEY_HINT_TEXT, bannerFor, fastKickVisible, formatClock } from './hud';
 import { BLUE, INK_HEX, RED, TEXT_BASE, color, text } from './style';
 
@@ -41,10 +41,7 @@ export class Hud {
       fontStyle: 'bold', color: INK_HEX, stroke: '#ffffff', strokeThickness: 10,
     });
 
-    const barH = 8 + 22 * KEY_HINT_TEXT.split('\n').length;
-    const bar = scene.add.rectangle(0, 0, GAME_W, barH, 0x1d2430, 0.85).setOrigin(0, 0);
-    const hint = scene.add.text(GAME_W / 2, barH / 2, KEY_HINT_TEXT, { ...TEXT_BASE, fontSize: '18px', color: '#ffffff', align: 'center', lineSpacing: 2 }).setOrigin(0.5);
-    this.hints = scene.add.container(0, GAME_H - barH, [bar, hint]);
+    this.hints = keyHintBar(scene);
 
     const fastKick = () => text(scene, 0, 0, FAST_KICK_TEXT, 30, {
       fontStyle: 'bold', color: '#ffd23f', stroke: INK_HEX, strokeThickness: 6,
@@ -79,21 +76,41 @@ export class Hud {
 
   /** "+N" in the scorer's color above the scorer's head; rises and fades. */
   popup(e: Extract<MatchEvent, { type: 'score' }>): void {
-    this.rise(e.side, this.m ? this.m[e.side].x : e.x, HIP_Y - 150, `+${e.points}`, 48);
+    if (this.m) scorePopup(this.scene, this.m, e);
   }
 
   /** BLOCK in the blocker's color, above their head and above where FAST KICK! shows; rises and fades. */
   blockPopup(side: Side): void {
-    if (this.m) this.rise(side, this.m[side].x, HIP_Y - 172, BLOCK_TEXT, 40);
+    if (this.m) blockPopup(this.scene, this.m, side);
   }
+}
 
-  /** Text in the side's color at world x and height y; rises 40 px and fades over 0.8 s. */
-  private rise(side: Side, worldX: number, worldY: number, label: string, size: number): void {
-    const x = worldX * WORLD_SCALE;
-    const y = worldY * WORLD_SCALE;
-    const t = text(this.scene, x, y, label, size, {
-      fontStyle: 'bold', color: sideColor(side), stroke: INK_HEX, strokeThickness: 6,
-    });
-    this.scene.tweens.add({ targets: t, y: y - 40, alpha: 0, duration: 800, ease: 'Quad.easeOut', onComplete: () => t.destroy() });
-  }
+/** Height of the key-hint bar along the bottom of the screen. */
+export const KEY_HINT_BAR_H = 8 + 22 * KEY_HINT_TEXT.split('\n').length;
+
+/** The key-hint bar along the bottom of the screen. */
+export function keyHintBar(scene: Phaser.Scene): Phaser.GameObjects.Container {
+  const bar = scene.add.rectangle(0, 0, GAME_W, KEY_HINT_BAR_H, 0x1d2430, 0.85).setOrigin(0, 0);
+  const hint = scene.add.text(GAME_W / 2, KEY_HINT_BAR_H / 2, KEY_HINT_TEXT, { ...TEXT_BASE, fontSize: '18px', color: '#ffffff', align: 'center', lineSpacing: 2 }).setOrigin(0.5);
+  return scene.add.container(0, GAME_H - KEY_HINT_BAR_H, [bar, hint]);
+}
+
+/** "+N" in the scorer's color above the scorer's head; rises and fades. */
+export function scorePopup(scene: Phaser.Scene, fighters: Record<Side, FighterState>, e: Extract<MatchEvent, { type: 'score' }>): void {
+  rise(scene, e.side, fighters[e.side].x, HIP_Y - 150, `+${e.points}`, 48);
+}
+
+/** BLOCK in the blocker's color, above their head and above where FAST KICK! shows; rises and fades. */
+export function blockPopup(scene: Phaser.Scene, fighters: Record<Side, FighterState>, side: Side): void {
+  rise(scene, side, fighters[side].x, HIP_Y - 172, BLOCK_TEXT, 40);
+}
+
+/** Text in the side's color at world x and height y; rises 40 px and fades over 0.8 s. */
+function rise(scene: Phaser.Scene, side: Side, worldX: number, worldY: number, label: string, size: number): void {
+  const x = worldX * WORLD_SCALE;
+  const y = worldY * WORLD_SCALE;
+  const t = text(scene, x, y, label, size, {
+    fontStyle: 'bold', color: sideColor(side), stroke: INK_HEX, strokeThickness: 6,
+  });
+  scene.tweens.add({ targets: t, y: y - 40, alpha: 0, duration: 800, ease: 'Quad.easeOut', onComplete: () => t.destroy() });
 }
