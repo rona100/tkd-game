@@ -30,6 +30,8 @@ export interface MoveDef {
   knockback: number;
   blockKnockback: number;
   hitstun: number;
+  /** Blocks this move gets past even when they cover its target (the axe kick comes down over the arm block). */
+  getsPast: BlockId[];
 }
 
 export interface BlockDef {
