@@ -22,10 +22,10 @@ export const POSES: Record<PoseName, Pose> = {
   step: { dx: 0, dy: -2, t: 8, h: -8, fT: 15, fS: -4, fF: -3, nT: -30, nS: 22, nF: 8, faU: -20, faF: -120, naU: -40, naF: -100 },
   hit: { dx: -10, dy: -2, t: -18, h: 12, fT: 32, fS: -12, fF: -4, nT: -12, nS: 12, nF: 2, faU: -5, faF: -105, naU: 0, naF: -85 },
   legBlock: { dx: 2, dy: -4, t: -4, h: -2, fT: 8, fS: 0, fF: -6, nT: -85, nS: 85, nF: 15, faU: -20, faF: -120, naU: -40, naF: -100 },
-  front: { dx: 8, dy: -2, t: -10, h: 8, fT: 8, fS: 0, fF: -8, nT: -80, nS: -5, nF: -30, faU: 10, faF: -125, naU: 25, naF: -85 },
+  front: { dx: 8, dy: -2, t: -12, h: 10, fT: 8, fS: 0, fF: -8, nT: -98, nS: -4, nF: -35, faU: 10, faF: -125, naU: 25, naF: -85 },
   sideKick: { dx: 4, dy: -2, t: -30, h: 25, fT: 12, fS: 0, fF: -8, nT: -95, nS: 0, nF: -60, faU: 25, faF: -120, naU: 60, naF: -50 },
-  axeRaise: { dx: 4, dy: -6, t: -22, h: 18, fT: 10, fS: 0, fF: -8, nT: -165, nS: 0, nF: 10, faU: 20, faF: -130, naU: 45, naF: -60 },
-  axe: { dx: 8, dy: -4, t: -15, h: 12, fT: 10, fS: 0, fF: -8, nT: -125, nS: 5, nF: 30, faU: 15, faF: -130, naU: 35, naF: -70 },
+  axeRaise: { dx: 2, dy: -6, t: -24, h: 18, fT: 10, fS: 0, fF: -8, nT: -172, nS: 0, nF: 10, faU: 20, faF: -130, naU: 45, naF: -60 },
+  axe: { dx: 8, dy: -4, t: -14, h: 12, fT: 10, fS: 0, fF: -8, nT: -140, nS: 45, nF: 35, faU: 15, faF: -130, naU: 35, naF: -70 },
   chamber: { dx: 6, dy: -2, t: -8, h: 8, fT: 6, fS: 0, fF: -6, nT: -75, nS: 110, nF: 90, faU: 10, faF: -125, naU: 20, naF: -90 },
 };
 
