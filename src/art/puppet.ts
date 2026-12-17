@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import type { Side } from '../logic/types';
 import { PART_BOXES, TEX_SCALE, shapeOf, type PartKey } from './parts';
 import type { Pose } from './poses';
+import { RIG } from './rig';
 
 type Joint = 'fT' | 'fS' | 'fF' | 'nT' | 'nS' | 'nF' | 't' | 'h' | 'faU' | 'faF' | 'naU' | 'naF';
 
@@ -19,20 +20,20 @@ export class Puppet {
     // Same nesting and draw order as fighter() in the mockup's parts.js.
     const leg = (side: 'f' | 'n', cloth: 'far' | 'near') => {
       const thigh = this.joint(`${side}T` as Joint, 0, 0, `thigh-${cloth}`);
-      const shin = this.joint(`${side}S` as Joint, 0, 58, `shin-${cloth}`);
-      const foot = this.joint(`${side}F` as Joint, 0, 57, `foot-${cloth}`);
+      const shin = this.joint(`${side}S` as Joint, 0, RIG.thigh, `shin-${cloth}`);
+      const foot = this.joint(`${side}F` as Joint, 0, RIG.shin, `foot-${cloth}`);
       shin.add(foot);
       thigh.add(shin);
       return thigh;
     };
     const arm = (side: 'fa' | 'na', cloth: 'far' | 'near') => {
-      const upper = this.joint(`${side}U` as Joint, 2, -66, `upper-${cloth}`);
-      upper.add(this.joint(`${side}F` as Joint, 0, 40, `fore-${cloth}-${team}`));
+      const upper = this.joint(`${side}U` as Joint, RIG.shoulder.x, RIG.shoulder.y, `upper-${cloth}`);
+      upper.add(this.joint(`${side}F` as Joint, 0, RIG.upperArm, `fore-${cloth}-${team}`));
       return upper;
     };
     const torso = this.joint('t', 0, 0, `torso-${team}`);
     torso.addAt(arm('fa', 'far'), 0); // far arm behind the torso
-    torso.add(this.joint('h', 2, -100, `head-${team}`));
+    torso.add(this.joint('h', RIG.head.x, RIG.head.y, `head-${team}`));
     torso.add(arm('na', 'near'));
     this.root.add([leg('f', 'far'), leg('n', 'near'), torso]);
   }
@@ -49,7 +50,7 @@ export class Puppet {
   }
 
   setPose(p: Pose, x: number, hipY: number, facing: 1 | -1): void {
-    this.root.setPosition(x + p.dx * facing, hipY + p.dy).setScale(facing, 1);
+    this.root.setPosition(x + p.dx * facing, hipY + p.dy).setScale(facing * RIG.scale, RIG.scale);
     this.shadow.setPosition(x - 4 * facing, hipY + 116);
     for (const k of Object.keys(this.j) as Joint[]) this.j[k].setAngle(p[k]);
   }
