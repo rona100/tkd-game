@@ -4,7 +4,7 @@ import type { MoveId } from '../logic/types';
 import { HURT_BOXES } from '../logic/hits';
 import { SHAPES, pathBounds } from './parts';
 import { MOVE_POSES, POSES, type Pose, type PoseName } from './poses';
-import { footPoints, headToHip, lowestFootY, strikeGap, torsoToHip, type Rig, type Vec } from './rig';
+import { RIG, footPoints, headToHip, lowestFootY, strikeGap, torsoToHip, type Rig, type Vec } from './rig';
 
 /** Today's skeleton, frozen: the art before the new fighter look. */
 const TODAY_RIG: Rig = {
@@ -92,6 +92,15 @@ describe('the new figure', () => {
     expect(Math.abs(lowestFootY(POSES.guard) - BASELINE.ground)).toBeLessThanOrEqual(2);
   });
 
+  it('measures the sole the foot is drawn with', () => {
+    const foot = pathBounds(SHAPES.foot.o);
+    expect(RIG.sole.y, 'the sole is the bottom of the drawn foot').toBe(foot.y1);
+    expect(RIG.sole.heel).toBeGreaterThanOrEqual(foot.x0);
+    expect(RIG.sole.heel).toBeLessThanOrEqual(foot.x0 + 3);
+    expect(RIG.sole.toe).toBeLessThanOrEqual(foot.x1);
+    expect(RIG.sole.toe).toBeGreaterThanOrEqual(foot.x1 - 3);
+  });
+
   it('wears the trunk protector inside the body hit area', () => {
     for (const v of corners(SHAPES.hogu.o)) expectInside(torsoToHip(POSES.guard, v), HURT_BOXES.body, 3);
   });
@@ -107,9 +116,10 @@ describe('the new figure in every pose', () => {
     expect(gap, `gap ${gap.toFixed(1)}`).toBeLessThanOrEqual(BASELINE.gap[id] + 0.5);
   });
 
+  // Each pose against its own old foot height, so a foot can't move above or below the mat
+  // unnoticed (the new figure is within 0.4 of the old one in every pose).
   it.each(Object.keys(POSES) as PoseName[])('%s keeps its feet where the old figure had them', (name) => {
-    const off = Math.abs(lowestFootY(POSES[name]) - BASELINE.ground);
-    const allowed = Math.max(3, Math.abs(BASELINE.lowest[name] - BASELINE.ground) + 0.5);
-    expect(off, `lowest foot ${lowestFootY(POSES[name]).toFixed(1)}`).toBeLessThanOrEqual(allowed);
+    const low = lowestFootY(POSES[name]);
+    expect(Math.abs(low - BASELINE.lowest[name]), `lowest foot ${low.toFixed(1)}`).toBeLessThanOrEqual(1);
   });
 });
