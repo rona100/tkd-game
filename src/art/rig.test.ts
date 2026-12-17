@@ -3,7 +3,7 @@ import { MOVES } from '../logic/moves';
 import type { MoveId } from '../logic/types';
 import { HURT_BOXES } from '../logic/hits';
 import { SHAPES, pathBounds } from './parts';
-import { POSES, type Pose, type PoseName } from './poses';
+import { MOVE_POSES, POSES, type Pose, type PoseName } from './poses';
 import { footPoints, headToHip, lowestFootY, strikeGap, torsoToHip, type Rig, type Vec } from './rig';
 
 /** Today's skeleton, frozen: the art before the new fighter look. */
@@ -98,5 +98,18 @@ describe('the new figure', () => {
 
   it('wears the head guard inside the head hit area', () => {
     for (const v of corners(SHAPES.guard.o)) expectInside(headToHip(POSES.guard, v), HURT_BOXES.head, 3);
+  });
+});
+
+describe('the new figure in every pose', () => {
+  it.each(KICKS)('%s ends at least as close to its strike point as the old figure did', (id) => {
+    const gap = strikeGap(POSES[MOVE_POSES[id].strike], MOVES[id]);
+    expect(gap, `gap ${gap.toFixed(1)}`).toBeLessThanOrEqual(BASELINE.gap[id] + 0.5);
+  });
+
+  it.each(Object.keys(POSES) as PoseName[])('%s keeps its feet where the old figure had them', (name) => {
+    const off = Math.abs(lowestFootY(POSES[name]) - BASELINE.ground);
+    const allowed = Math.max(3, Math.abs(BASELINE.lowest[name] - BASELINE.ground) + 0.5);
+    expect(off, `lowest foot ${lowestFootY(POSES[name]).toFixed(1)}`).toBeLessThanOrEqual(allowed);
   });
 });
