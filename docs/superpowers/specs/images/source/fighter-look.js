@@ -145,7 +145,7 @@ const RIGS = {
 const POSES = {
   guard: { dx: 0, t: 5, h: -5, fT: 25, fS: -10, fF: -3, nT: -20, nS: 18, nF: 2, faU: -20, faF: -120, naU: -40, naF: -100 },
   body: { dx: -20, t: -25, h: 20, fT: 8, fS: 0, fF: -8, nT: -100, nS: -5, nF: 90, faU: 15, faF: -130, naU: 55, naF: -60 },
-  back: { dx: -30, t: 45, h: -40, hx: -14, hy: -116, fT: -12, fS: 14, fF: -2, nT: 90, nS: -4, nF: -10, faU: -35, faF: -125, naU: -10, naF: -120, back: true },
+  back: { dx: -30, t: 45, h: -40, hx: -14, hy: -110, fT: -12, fS: 14, fF: -2, nT: 90, nS: -4, nF: -10, faU: -35, faF: -125, naU: -10, naF: -120, back: true },
 };
 const BGS = {
   light: { wall: '#eef1f6', spot: 'none', floor: '#3b82d0', line: '#ffd43b', sh: 0.3, motion: INK },
