@@ -1,4 +1,4 @@
-// Visual check of the fighter look: every move at its strike, the hard-bent wind-up poses, both
+// Visual check of the fighter look: the title screen, every move at its strike, the hard-bent wind-up poses, both
 // blocks, a step and the hit pose, plus the blue (mirrored) fighter hit and blocking.
 // node scripts/check.mjs "http://localhost:5173/?ai=off" scripts/checks/fighter-look.mjs .playwright-mcp/look
 // Add DPR=2 CHECK_TIMEOUT=200000 in front to check sharpness at a device pixel ratio of 2 (it runs slower).
@@ -44,6 +44,8 @@ const throwMove = async (page, key, up, frameAt) => {
 
 export default async (page, shot) => {
   await page.waitForTimeout(1200);
+  await shot('title'); // both fighters on the title screen
+  console.log('PASS: title');
   await page.keyboard.press('Enter'); // Start
   await page.waitForFunction(() => window.__tkd?.match.phase === 'fight', null, { timeout: 8000 });
   await page.waitForTimeout(600);
