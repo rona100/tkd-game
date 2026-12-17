@@ -1,72 +1,119 @@
-// Body parts in the comic-ink style, ported from the approved mockup
-// (docs/superpowers/specs/images/source/parts.js). Each part has its joint at
-// (0,0) with the limb pointing down +y. Colors and paths are kept exactly.
+// Body parts in the "clean ink, realistic" style (style A), ported from the approved sample
+// (docs/superpowers/specs/images/source/fighter-look.js: shapes R, BASE_TONES, LOOKS.a).
+// Each part has its joint at (0,0) with the limb pointing down +y. Every path uses absolute
+// M, L, C and Z only, so its bounds can be measured (pathBounds).
+// One change from the sample: the protector ends 1 higher (y -5, as the old one did), so it stays
+// inside the body hit area.
 import { WORLD_SCALE } from '../logic/constants';
 import type { Side } from '../logic/types';
 import { RENDER_SCALE } from '../ui/renderScale';
 
 export const INK = '#151515';
-const W = 2.4;
-const SKIN = '#f2c7a2';
-const SKIN_S = '#d9a47c';
-interface Tone { b: string; s: string }
-const CLOTH: Record<'near' | 'far', Tone> = { near: { b: '#ffffff', s: '#d0d8e3' }, far: { b: '#e6eaf0', s: '#bcc6d3' } };
-export const TEAM: Record<Side, Tone> = { red: { b: '#e8322f', s: '#b01d1d' }, blue: { b: '#2f62d9', s: '#1c3d9a' } };
+/** Lighting "clean ink": outline width, fold width, light-edge opacity. */
+const OUTLINE = 2.2;
+const FOLD = 1.2;
+const LIGHT = 0.85;
 
-const part = (outline: string, fill: string, extras: string) =>
-  `<path d="${outline}" fill="${fill}"/>${extras}<path d="${outline}" fill="none" stroke="${INK}" stroke-width="${W}" stroke-linejoin="round"/>`;
-const fold = (d: string, w = 1.3) => `<path d="${d}" fill="none" stroke="${INK}" stroke-width="${w}" stroke-linecap="round"/>`;
+/** Base, shade and light-edge colors of one material. */
+interface Tone { b: string; s: string; h: string }
+const TONES = {
+  cloth: { b: '#fbfcfe', s: '#cfd6e0', h: '#ffffff' },
+  clothF: { b: '#e4e8ee', s: '#b8c2cf', h: '#f3f5f8' },
+  skin: { b: '#f0c3a0', s: '#d29c78', h: '#ffe2cc' },
+  foot: { b: '#3a3f48', s: '#22262c', h: '#6b737f' },
+  footF: { b: '#2b2f36', s: '#1a1d22', h: '#555c66' },
+  belt: { b: '#181818', s: '#0b0b0b', h: '#4a4a4a' },
+} satisfies Record<string, Tone>;
+/** Team colors stay today's (the scoreboard uses them too); the light edges come from the sample. */
+export const TEAM: Record<Side, Tone> = {
+  red: { b: '#e8322f', s: '#b01d1d', h: '#ff7a6b' },
+  blue: { b: '#2f62d9', s: '#1c3d9a', h: '#79a0ff' },
+};
 
-const thigh = (c: Tone) => part(
-  'M-15,0 A15,15 0 0 1 15,0 C16,20 14,40 12,58 A12,12 0 0 1 -12,58 C-14,40 -17,20 -15,0 Z', c.b,
-  `<path d="M-15,0 C-17,20 -14,40 -12,58 L-4,60 C-7,40 -8,20 -6,2 Z" fill="${c.s}"/>` +
-  fold('M3,12 C7,20 8,28 5,36') + fold('M-1,40 C2,46 3,51 1,56', 1.1));
-const shin = (c: Tone) => part(
-  'M-12,0 A12,12 0 0 1 12,0 C13,20 14,38 17,55 L-17,55 C-14,38 -13,20 -12,0 Z', c.b,
-  `<path d="M-12,0 C-13,20 -14,38 -17,55 L-7,55 C-7,38 -6,20 -4,2 Z" fill="${c.s}"/>` +
-  fold('M4,10 C8,20 9,30 6,40') + fold('M-1,30 C1,38 2,46 0,52', 1.1));
-const foot = (far: boolean) => part(
-  'M-9,-7 C-2,-10 9,-8 15,-5 C21,-3 28,-2 31,1 C33,4 31,8 27,8 L-7,8 C-12,8 -13,2 -12,-1 C-11,-4 -10,-6 -9,-7 Z',
-  far ? '#2b2f36' : '#3a3f48',
-  `<path d="M22,-2.6 C27,-2 30,-1 31,1 C33,4 31,8 27,8 L22,8 Z" fill="${far ? SKIN_S : SKIN}"/>` +
-  `<path d="M4,-8 L6,8" stroke="#8a929c" stroke-width="2"/>`);
-const upper = (c: Tone) => part(
-  'M-11,0 A11,11 0 0 1 11,0 C12,15 12,30 11,40 A11,11 0 0 1 -11,40 C-12,30 -12,15 -11,0 Z', c.b,
-  `<path d="M-11,0 C-12,15 -12,30 -11,40 L-4,42 C-5,30 -5,15 -3,2 Z" fill="${c.s}"/>` + fold('M3,10 C5,18 5,26 3,32'));
-const fore = (c: Tone, team: Side, far: boolean) =>
-  `<rect x="-5" y="28" width="10" height="8" fill="${far ? SKIN_S : SKIN}" stroke="${INK}" stroke-width="1.5"/>` +
-  part('M-10,0 A10,10 0 0 1 10,0 C10,12 11,22 13,30 L-13,30 C-11,22 -10,12 -10,0 Z', c.b,
-    `<path d="M-10,0 C-10,12 -11,22 -13,30 L-5,30 C-5,22 -4,12 -3,2 Z" fill="${c.s}"/>` + fold('M2,8 C4,14 4,20 3,25', 1.1)) +
-  `<g transform="translate(0,42)">` +
-    part('M-9,-6 C-9,-9 -6,-10 0,-10 C6,-10 9,-9 9,-5 L9,6 C9,10 6,11 0,11 C-6,11 -9,10 -9,6 Z', far ? TEAM[team].s : TEAM[team].b,
-      `<path d="M-9,-5 L9,-5" stroke="#fff" stroke-width="2.2"/>` + fold('M-6,1 L7,1 M-6,5 L7,5', 1.1)) +
-  `</g>`;
+/** A circle as four cubic curves (absolute commands only). */
+export function circlePath(cx: number, cy: number, r: number): string {
+  const k = 0.5523 * r;
+  const n = (v: number) => +v.toFixed(3);
+  return `M${n(cx + r)},${n(cy)} ` +
+    `C${n(cx + r)},${n(cy + k)} ${n(cx + k)},${n(cy + r)} ${n(cx)},${n(cy + r)} ` +
+    `C${n(cx - k)},${n(cy + r)} ${n(cx - r)},${n(cy + k)} ${n(cx - r)},${n(cy)} ` +
+    `C${n(cx - r)},${n(cy - k)} ${n(cx - k)},${n(cy - r)} ${n(cx)},${n(cy - r)} ` +
+    `C${n(cx + k)},${n(cy - r)} ${n(cx + r)},${n(cy - k)} ${n(cx + r)},${n(cy)} Z`;
+}
+
+/** Min and max over every coordinate pair of a path (control points included, so the bounds are safe). */
+export function pathBounds(d: string): { x0: number; y0: number; x1: number; y1: number } {
+  const nums = (d.match(/-?\d*\.?\d+/g) ?? []).map(Number);
+  const b = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
+  for (let i = 0; i + 1 < nums.length; i += 2) {
+    b.x0 = Math.min(b.x0, nums[i]); b.x1 = Math.max(b.x1, nums[i]);
+    b.y0 = Math.min(b.y0, nums[i + 1]); b.y1 = Math.max(b.y1, nums[i + 1]);
+  }
+  return b;
+}
+
+/** A shaded shape: outline, shade side, light edge, cloth folds. */
+export interface Shape { o: string; s?: string; h?: string; l?: string }
+
+/** The sample's front-view shapes (R in the reference). */
+export const SHAPES = {
+  thigh: { o: 'M-17,0 C-17,-10 17,-10 17,0 C18,22 15,46 12,68 C12,76 -12,76 -12,68 C-15,46 -19,22 -17,0 Z', s: 'M-17,0 C-19,22 -15,46 -12,68 C-10,72 -7,73 -5,73 C-8,50 -9,24 -7,2 Z', h: 'M17,2 C18,22 15,46 12,66 L9,66 C12,46 14,22 13,4 Z', l: 'M4,14 C8,24 8,34 5,42 M-2,48 C1,54 2,60 0,66' },
+  shin: { o: 'M-12,0 C-12,-8 12,-8 12,0 C13,22 13,44 15,62 L-15,62 C-13,44 -13,22 -12,0 Z', s: 'M-12,0 C-13,22 -13,44 -15,62 L-7,62 C-6,44 -6,22 -5,2 Z', h: 'M12,4 C13,24 13,44 14,60 L11,60 C10,44 10,24 9,6 Z', l: 'M3,12 C6,20 6,30 4,38' },
+  foot: { o: 'M-10,-6 C-4,-10 8,-9 16,-6 C24,-4 32,-3 35,1 C37,5 34,9 29,9 L-8,9 C-13,9 -14,2 -13,-1 C-12,-4 -11,-5 -10,-6 Z', s: 'M-13,3 L35,3 C36,6 33,9 29,9 L-8,9 C-12,9 -13,6 -13,3 Z', h: 'M-8,-6 C0,-9 10,-8 16,-5 L15,-3 C8,-6 0,-7 -8,-4 Z', l: 'M4,-8 L6,2' },
+  upper: { o: 'M-11,0 C-11,-9 11,-9 11,0 C12,14 12,30 10,42 C10,49 -10,49 -10,42 C-12,30 -12,14 -11,0 Z', s: 'M-11,0 C-12,14 -12,30 -10,42 C-9,46 -6,47 -4,47 C-5,30 -5,14 -3,2 Z', h: 'M11,4 C12,16 12,30 10,40 L8,40 C9,30 9,16 8,6 Z', l: 'M3,12 C5,20 5,28 3,34' },
+  sleeve: { o: 'M-9,0 C-9,-8 9,-8 9,0 C10,12 11,22 12,30 L-12,30 C-11,22 -10,12 -9,0 Z', s: 'M-9,0 C-10,12 -11,22 -12,30 L-5,30 C-5,22 -4,12 -3,2 Z', h: 'M9,3 C10,13 10,22 11,28 L8,28 C8,22 7,13 7,5 Z', l: 'M2,8 C4,14 4,20 3,25' },
+  wrist: { o: 'M-5,28 L5,28 L5,35 L-5,35 Z' },
+  glove: { o: 'M-9,36 C-9,33 -6,32 0,32 C6,32 9,33 9,37 L9,48 C9,52 6,53 0,53 C-6,53 -9,52 -9,48 Z', s: 'M-9,37 L-9,48 C-9,52 -6,53 0,53 L-2,53 C-4,49 -4,40 -3,32 C-7,32 -9,34 -9,37 Z', h: 'M9,39 L9,47 C9,50 8,51 6,52 L6,39 Z', l: 'M-6,44 L7,44 M-6,48 L7,48' },
+  neck: { o: 'M-6,-100 L7,-100 L8,-78 L-6,-78 Z', s: 'M-6,-100 L-1,-100 L-1,-78 L-6,-78 Z' },
+  dobok: { o: 'M-19,8 L21,8 C22,-10 23,-30 24,-46 C25,-66 15,-80 8,-84 L-12,-84 C-24,-78 -26,-62 -25,-46 C-24,-26 -21,-8 -19,8 Z', s: 'M-25,-46 C-26,-62 -24,-78 -12,-84 L-8,-82 C-16,-70 -17,-50 -15,-26 L-13,8 L-19,8 C-21,-8 -24,-26 -25,-46 Z', h: 'M22,-48 C23,-62 15,-76 8,-82 C17,-78 25,-66 24,-46 L23,-20 L21,-20 Z' },
+  hogu: { o: 'M-21,-5 L23,-5 C24,-16 24,-30 24,-44 C24,-60 15,-70 10,-72 L-12,-72 C-22,-66 -23,-56 -23,-44 C-23,-30 -22,-16 -21,-5 Z', s: 'M-23,-44 C-23,-56 -22,-66 -12,-72 L-6,-71 C-13,-60 -14,-44 -13,-28 L-11,-5 L-21,-5 C-22,-16 -23,-30 -23,-44 Z', h: 'M24,-44 C24,-30 24,-16 23,-6 L20,-6 C21,-16 21,-30 21,-44 C21,-56 16,-64 11,-68 C16,-66 24,-58 24,-44 Z' },
+  belt: { o: 'M-21,-3 L24,-3 L24,6 L-21,6 Z', h: 'M-19,-2 L23,-2 L23,0 L-19,0 Z' },
+  knot: { o: 'M15,-5 L25,-5 L25,7 L15,7 Z' },
+  tail1: { o: 'M18,7 C19,14 20,20 22,27 L27,26 C26,19 24,13 23,7 Z' },
+  tail2: { o: 'M21,7 C24,13 27,17 31,22 L35,20 C32,15 28,11 25,6 Z' },
+  guard: { o: 'M-16,6 C-18,-6 -14,-21 0,-23 C9,-24 16,-20 17,-12 L16,-9 C11,-11 7,-10 5,-6 C3.5,-2 4.5,4 6.5,10 C6.5,13.5 4.5,15.5 1,16.5 C-6,17.5 -13,14 -16,6 Z', s: 'M-6,-22 C-15,-18 -18,-6 -16,4 C-14,11 -9,15.5 -3,17 C-11,10 -12,-8 -6,-22 Z', h: 'M-6,-21 C2,-24 11,-22 15,-15 L13,-13.5 C9,-19 1,-21 -5,-19 Z', l: 'M-10,-14 C-4,-19 4,-20 10,-17' },
+  skull: { o: 'M-14,8 C-16,-4 -12,-17 0,-19 C9,-20 15,-15 16,-8 C17,-5 17,-3 17,-2 C18,0 20,2 21,4 C21.5,5 20.5,5.8 19,6 C19,7.5 19.5,8.5 18.5,9.5 C19,10.5 18.5,11.5 17.5,12 C17.5,14 16,16.5 12,17 C8,17.5 4,16 2,14 C-2,15 -8,14 -14,8 Z', s: 'M2,14 C4,16 8,17.5 12,17 C10,15 7,13 6,10 Z', h: 'M16.5,-7 C17,-4 17,-2.5 17.5,-1.5 L16.5,-1.2 C16,-3 15.8,-5 15.5,-7 Z' },
+} satisfies Record<string, Shape>;
+
+const path = (d: string, attrs: string) => `<path d="${d}" ${attrs}/>`;
+/** A plain stroke (straps, collar, face lines), optionally filled. */
+const line = (d: string, stroke: string, width: number, fill = 'none') =>
+  path(d, `fill="${fill}" stroke="${stroke}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round"`);
+const dot = (d: string, fill: string) => path(d, `fill="${fill}"`);
+
+/** A shape lit the "clean ink" way: base, shade side, light edge, folds, then the ink outline. */
+const shaded = (sh: Shape, tone: Tone) =>
+  dot(sh.o, tone.b) +
+  (sh.s ? dot(sh.s, tone.s) : '') +
+  (sh.h ? path(sh.h, `fill="${tone.h}" fill-opacity="${LIGHT}"`) : '') +
+  (sh.l ? line(sh.l, INK, FOLD) : '') +
+  line(sh.o, INK, OUTLINE);
+
+const fore = (cloth: Tone, team: Side) =>
+  shaded(SHAPES.wrist, TONES.skin) + shaded(SHAPES.sleeve, cloth) + shaded(SHAPES.glove, TEAM[team]) +
+  line('M-9,38 L9,38', '#ffffff', 2.2);
+
 const torso = (team: Side) => {
   const t = TEAM[team];
-  return `<rect x="-6" y="-89" width="14" height="21" rx="4" fill="${SKIN}" stroke="${INK}" stroke-width="1.8"/>` +
-    part('M-20,9 L22,9 C23,-10 24,-30 24,-40 C25,-63 11,-73 10,-74 L-12,-74 C-26,-67 -25,-50 -24,-38 C-23,-20 -21,-5 -20,9 Z', '#ffffff',
-      `<path d="M-24,-38 C-25,-50 -26,-67 -12,-74 L-8,-72 C-16,-60 -16,-40 -14,-20 L-12,9 L-20,9 C-21,-5 -23,-20 -24,-38 Z" fill="${CLOTH.near.s}"/>`) +
-    `<path d="M10,-74 L1,-56 L-7,-74" fill="none" stroke="${INK}" stroke-width="4.5" stroke-linejoin="round"/>` +
-    part('M-18,-5 L22,-5 C23,-15 23,-28 23,-38 C23,-57 12,-64 9,-65 L-11,-65 C-21,-59 -22,-50 -22,-38 C-22,-26 -20,-14 -18,-5 Z', t.b,
-      `<path d="M-22,-38 C-22,-50 -21,-59 -11,-65 L-6,-64 C-13,-55 -13,-38 -12,-24 L-10,-5 L-18,-5 C-20,-14 -22,-26 -22,-38 Z" fill="${t.s}"/>` +
-      `<path d="M-17,-22 C0,-20 10,-20 22,-22" fill="none" stroke="${t.s}" stroke-width="2"/>` +
-      `<circle cx="8" cy="-40" r="7" fill="none" stroke="${t.s}" stroke-width="2"/>`) +
-    `<path d="M-8,-65 C-7,-69 -5,-72 -3,-75" fill="none" stroke="${INK}" stroke-width="3.5" stroke-linecap="round"/>` +
-    part('M-21,-3 L23,-3 L23,5 L-21,5 Z', '#161616', '') +
-    part('M15,-5 L25,-5 L25,6 L15,6 Z', '#161616', '') +
-    part('M18,6 C19,13 20,19 22,25 L27,24 C26,18 24,12 23,6 Z', '#161616', '') +
-    part('M21,6 C24,12 27,16 31,21 L35,19 C32,14 28,10 25,5 Z', '#161616', '');
+  return shaded(SHAPES.neck, TONES.skin) +
+    shaded(SHAPES.dobok, TONES.cloth) + line('M8,-84 L0,-66 L-8,-84', INK, 4.5) +
+    shaded(SHAPES.hogu, t) + line('M-21,-26 C0,-24 12,-24 24,-26', t.s, 2) + line(circlePath(8, -46, 8), t.s, 2) +
+    line('M-7,-71 C-6,-76 -4,-80 -2,-84', INK, 3.5) +
+    shaded(SHAPES.belt, TONES.belt) + shaded(SHAPES.knot, TONES.belt) +
+    shaded(SHAPES.tail1, TONES.belt) + shaded(SHAPES.tail2, TONES.belt);
 };
+
 const head = (team: Side) => {
   const t = TEAM[team];
-  return part('M18,0 A18,18 0 1 1 -18,0 A18,18 0 1 1 18,0 Z', t.b,
-      `<path d="M-4,-17.5 C-14,-14 -18,-4 -16,6 C-14,12 -9,16 -4,17.5 C-12,10 -13,-8 -4,-17.5 Z" fill="${t.s}"/>` +
-      fold('M-14,-9 C-6,-17 4,-19 11,-15', 1.5)) +
-    `<circle cx="-3" cy="2" r="5.5" fill="${t.s}" stroke="${INK}" stroke-width="1.6"/><circle cx="-3" cy="2" r="2.2" fill="${INK}"/>` +
-    part('M1,-12 C8,-14 14,-12 16,-6 C17,-3 17,-1 20,2 C21,3 20,4 18,4.5 C18,6 18,7 17,8 C17,10 16,12 14,14 C10,17 5,17 2,15 C-1,8 -1,-4 1,-12 Z', SKIN,
-      `<path d="M1,-12 C-1,-4 -1,8 2,15 C4,8 4,-4 5,-12 Z" fill="${SKIN_S}"/>`) +
-    fold('M8,-7.5 L14.5,-7', 2.2) + fold('M10,-3.2 L14,-3', 1.8) + fold('M12,9.5 L16,9', 1.3) +
-    fold('M2,14 C6,18 10,19 13,17', 2.6);
+  return shaded(SHAPES.skull, TONES.skin) +
+    dot('M5,-6 C3.5,-2 4.5,4 6.5,10 L8.5,9.5 C7,4 6.5,-2 7.5,-6.5 Z', TONES.skin.s) + // cheek shade
+    shaded(SHAPES.guard, t) +
+    line(circlePath(-3, 2, 4.5), INK, 1.4, t.s) + dot(circlePath(-3, 2, 1.8), INK) + // ear vent
+    line('M10.5,-2.5 C12,-3.8 14,-3.8 15.2,-2.6 C14,-1.6 12,-1.5 10.5,-2.5 Z', INK, 1, '#ffffff') + dot(circlePath(13.8, -2.7, 1.1), INK) + // eye
+    line('M10,-6.2 C12,-7.2 14.5,-7.2 16.3,-6.2', INK, 1.8) + // brow
+    line('M18,4.6 C18.6,5.2 19.2,5.3 19.6,5', INK, 1) + // nostril
+    line('M17,9.6 L18.7,9.4', INK, 1.2) + // mouth
+    line('M4,14.5 C8,18.5 12,19 15.5,17', '#222222', 2.5); // chin strap
 };
 
 export type PartKey =
@@ -74,17 +121,17 @@ export type PartKey =
   | 'fore-near-red' | 'fore-far-red' | 'fore-near-blue' | 'fore-far-blue'
   | 'torso-red' | 'torso-blue' | 'head-red' | 'head-blue';
 
-type Shape = 'thigh' | 'shin' | 'foot' | 'upper' | 'fore' | 'torso' | 'head';
+type PartShape = 'thigh' | 'shin' | 'foot' | 'upper' | 'fore' | 'torso' | 'head';
 
 /** [x, y, w, h] around each joint at (0,0), stroke padding included. */
-export const PART_BOXES: Record<Shape, [number, number, number, number]> = {
-  thigh: [-20, -18, 40, 92],
-  shin: [-20, -15, 40, 73],
-  foot: [-16, -13, 52, 24],
-  upper: [-15, -14, 30, 68],
-  fore: [-16, -13, 32, 70],
-  torso: [-29, -92, 68, 120],
-  head: [-21, -21, 44, 44],
+export const PART_BOXES: Record<PartShape, [number, number, number, number]> = {
+  thigh: [-21, -12, 42, 90],
+  shin: [-17, -10, 34, 74],
+  foot: [-16, -12, 55, 23],
+  upper: [-14, -11, 28, 62],
+  fore: [-14, -10, 28, 65],
+  torso: [-28, -102, 65, 131],
+  head: [-20, -26, 45, 47],
 };
 
 /**
@@ -94,18 +141,18 @@ export const PART_BOXES: Record<Shape, [number, number, number, number]> = {
 export const TEX_SCALE = Math.max(3, Math.ceil(WORLD_SCALE * RENDER_SCALE));
 
 const FRAGMENTS: Record<PartKey, () => string> = {
-  'thigh-near': () => thigh(CLOTH.near),
-  'thigh-far': () => thigh(CLOTH.far),
-  'shin-near': () => shin(CLOTH.near),
-  'shin-far': () => shin(CLOTH.far),
-  'foot-near': () => foot(false),
-  'foot-far': () => foot(true),
-  'upper-near': () => upper(CLOTH.near),
-  'upper-far': () => upper(CLOTH.far),
-  'fore-near-red': () => fore(CLOTH.near, 'red', false),
-  'fore-far-red': () => fore(CLOTH.far, 'red', true),
-  'fore-near-blue': () => fore(CLOTH.near, 'blue', false),
-  'fore-far-blue': () => fore(CLOTH.far, 'blue', true),
+  'thigh-near': () => shaded(SHAPES.thigh, TONES.cloth),
+  'thigh-far': () => shaded(SHAPES.thigh, TONES.clothF),
+  'shin-near': () => shaded(SHAPES.shin, TONES.cloth),
+  'shin-far': () => shaded(SHAPES.shin, TONES.clothF),
+  'foot-near': () => shaded(SHAPES.foot, TONES.foot),
+  'foot-far': () => shaded(SHAPES.foot, TONES.footF),
+  'upper-near': () => shaded(SHAPES.upper, TONES.cloth),
+  'upper-far': () => shaded(SHAPES.upper, TONES.clothF),
+  'fore-near-red': () => fore(TONES.cloth, 'red'),
+  'fore-far-red': () => fore(TONES.clothF, 'red'),
+  'fore-near-blue': () => fore(TONES.cloth, 'blue'),
+  'fore-far-blue': () => fore(TONES.clothF, 'blue'),
   'torso-red': () => torso('red'),
   'torso-blue': () => torso('blue'),
   'head-red': () => head('red'),
@@ -114,7 +161,7 @@ const FRAGMENTS: Record<PartKey, () => string> = {
 
 export const ALL_PART_KEYS = Object.keys(FRAGMENTS) as PartKey[];
 
-export const shapeOf = (key: PartKey): Shape => key.split('-')[0] as Shape;
+export const shapeOf = (key: PartKey): PartShape => key.split('-')[0] as PartShape;
 
 export function partSvg(key: PartKey): string {
   const [x, y, w, h] = PART_BOXES[shapeOf(key)];

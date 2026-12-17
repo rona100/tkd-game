@@ -20,9 +20,15 @@ export interface Rig {
   scale: number;
 }
 
+/**
+ * The style A figure (the sample's RIGS.real). Its legs are longer than the old figure's (68 + 64
+ * against 58 + 57), so it is drawn at 0.875: the guard pose then stands at the old hip height and
+ * the kicks end where the rules place them. The head sits 1 farther back than in the sample (x 2),
+ * so the head guard stays inside the head hit area.
+ */
 export const RIG: Rig = {
-  thigh: 58, shin: 57, shoulder: { x: 2, y: -66 }, head: { x: 2, y: -100 }, upperArm: 40,
-  sole: { heel: -12, toe: 31, y: 8 }, scale: 1,
+  thigh: 68, shin: 64, shoulder: { x: 2, y: -80 }, head: { x: 2, y: -108 }, upperArm: 42,
+  sole: { heel: -13, toe: 35, y: 9 }, scale: 0.875,
 };
 
 const DEG = Math.PI / 180;
