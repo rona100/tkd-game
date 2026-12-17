@@ -4,7 +4,7 @@ Instructions and project handoff for any AI coding tool working in this reposito
 
 ## Project
 
-A taekwondo (TKD) sparring game in the browser: 2D, Phaser 4 + TypeScript + Vite, with code-drawn comic-ink "puppet" fighters. You play red against a computer opponent in blue, scored on points over rounds. Planned stages:
+A taekwondo (TKD) sparring game in the browser: 2D, Phaser 4 + TypeScript + Vite, with code-drawn "puppet" fighters in a clean ink, realistic style. You play red against a computer opponent in blue, scored on points over rounds. Planned stages:
 
 1. Runs locally; the player fights a computer opponent.
 2. Published on a free web hosting provider, adding online player vs player between connected users.
@@ -12,7 +12,7 @@ A taekwondo (TKD) sparring game in the browser: 2D, Phaser 4 + TypeScript + Vite
 
 Choose hosting and networking so the later stages stay possible: a build that free static hosting can serve, a client that can be wrapped for mobile, and room for a realtime multiplayer server.
 
-The game grows in stages, each with its own short design in `docs/superpowers/specs/`. Stage 1 (first playable) is `2026-12-07-tkd-first-playable-design.md`. The spacing and scoring rules that followed are `2026-12-07-spacing-and-round-cap-design.md` (its addendum adds rule B). Stage 2 (leg block) is `2026-12-08-leg-block-design.md` (its addendum adds the computer's anticipation). The Easy level was made easier in `2026-12-08-easier-easy-design.md` (its addendum makes Medium a bit easier). Block feedback and pausing on focus loss are in `2026-12-10-block-feedback-and-focus-pause-design.md`. Stage 3 (front, side and axe kicks) is `2026-12-10-stage3-side-view-kicks-design.md`. The practice screen is `2026-12-11-practice-screen-design.md`. The stage 3 kick tuning is `2026-12-11-stage3-kick-tuning-design.md`. Their plans are in `docs/superpowers/plans/`.
+The game grows in stages, each with its own short design in `docs/superpowers/specs/`. Stage 1 (first playable) is `2026-12-07-tkd-first-playable-design.md`. The spacing and scoring rules that followed are `2026-12-07-spacing-and-round-cap-design.md` (its addendum adds rule B). Stage 2 (leg block) is `2026-12-08-leg-block-design.md` (its addendum adds the computer's anticipation). The Easy level was made easier in `2026-12-08-easier-easy-design.md` (its addendum makes Medium a bit easier). Block feedback and pausing on focus loss are in `2026-12-10-block-feedback-and-focus-pause-design.md`. Stage 3 (front, side and axe kicks) is `2026-12-10-stage3-side-view-kicks-design.md`. The practice screen is `2026-12-11-practice-screen-design.md`. The stage 3 kick tuning is `2026-12-11-stage3-kick-tuning-design.md`. The new fighter look is `2026-12-17-fighter-look-design.md`. Their plans are in `docs/superpowers/plans/`.
 
 ## Commands
 
@@ -39,7 +39,9 @@ In dev, `window.__game` (the Phaser game) and `window.__tkd.match` (live match s
 - **Adding a move:** add one row to `MOVES` (`logic/moves.ts`: timings, reach, target, points, and `getsPast`: the blocks it gets past even when they cover its target) and one entry to `MOVE_POSES` (`art/poses.ts`), plus its poses in `POSES`. A move with its own key also needs a key in `input/keyboard.ts` and `FightScene`; a ↑ + key move is one entry in `UP_KICKS` (`input/keyboard.ts`). Whether a block stops a move is always `stops(block, move)` (`logic/blocks.ts`). Add it to How to play (`ui/copy.ts`) and the key hints (`ui/hud.ts`). Rules code must not branch on a specific `MoveId`; tests enforce that every move has poses.
 - **Adding a block:** one row in `BLOCKS` (`logic/blocks.ts`: areas covered, held or tapped, length, earns a counter) and one entry in `BLOCK_POSES` (`art/poses.ts`). The computer (`logic/ai.ts`) and the keys (`input/keyboard.ts`, `FightScene`) need code too. Rules code must not branch on a specific `BlockId`.
 - **`src/art/`: drawing.**
-  - `parts.ts` holds the SVG body parts, which become textures in `BootScene`.
+  - `parts.ts` holds the SVG body parts, which become textures in `BootScene`. Each part is drawn from the shapes in `SHAPES` (outline, shade side, light edge, folds), using absolute `M`/`L`/`C`/`Z` path commands only, so `pathBounds` can measure them. The drawing reference is `docs/superpowers/specs/images/source/fighter-look.js`.
+  - `rig.ts` holds the skeleton's sizes (`RIG`: where each part attaches, and the figure's scale, 0.875) and the joint sums (`footPoints`, `lowestFootY`, `strikeGap`, `torsoToHip`, `headToHip`). `Puppet` takes its joint offsets from `RIG`. `rig.test.ts` holds each pose's feet and each kick's strike gap to the old figure's numbers (`BASELINE`), and the protector and head guard to the hit areas.
+  - Browser check of every pose: `scripts/checks/fighter-look.mjs` (add `DPR=2 CHECK_TIMEOUT=200000` for sharpness at 2×).
   - `Puppet` nests one Phaser Container per joint.
   - `poseFor(fighterState, time)` is the only bridge from the rules to the art. Replacing the art later only changes `src/art/`.
 - **`src/scenes/`:** the scene flow is Boot → Title ⇄ HowTo → Fight (+ Pause overlay, which can open HowTo) → Result, and Title → Practice (+ the same Pause overlay). The registry holds `level` and `keyHints` (on by default; the pause menu switches it).
@@ -67,7 +69,7 @@ In dev, `window.__game` (the Phaser game) and `window.__tkd.match` (live match s
 
 ## Current state (update at the end of every piece of work)
 
-As of 2026-12-11:
+As of 2026-12-17:
 - Stage 1 is merged to `main`, and so are the spacing and scoring rules (PR #1).
 - Stage 2 (leg block) is merged to `main` (PR #3).
 - TypeScript code intelligence in Claude Code comes from the project plugin (PR #4, see Tooling).
@@ -78,7 +80,8 @@ As of 2026-12-11:
 - Stage 3 (front, side and axe kicks) is merged to `main` (PR #12, design `2026-12-10-stage3-side-view-kicks-design.md`). ↑+X front kick (fastest kick), ↑+V side kick (longest reach, pushes hard), ↑+C axe kick (head, gets past the arm block). Balance after tuning (`REPORT=1`): sensible player wins 40/40 against Easy, 36/40 against Medium, 11/40 against Hard; the beginner wins 8/40 against Easy; counter check 0.85 (leg) against 0.65 (arm). The side kick is 55–75% of the computer's points (accepted by the user for now, 2026-12-11; see Decisions). Browser checks: `scripts/checks/new-kicks.mjs`, `scripts/checks/howto-kicks.mjs`.
 - Stage 3 kick tuning merged to `main` (PR #14): measured, no kick changes (see Decisions); the kick measurement is part of the balance report.
 - Practice screen merged to `main` (PR #13) (design `2026-12-11-practice-screen-design.md`): Title → Practice, a still training dummy (D: standing → arm block → knee up), each move's name shown as it starts, "+N" and BLOCK as in a fight, Esc and leaving the window pause it. Browser check: `scripts/checks/practice.mjs`.
-- All 221 tests pass (plus the report, which runs only with `REPORT=1`); `npm run build` works.
+- The new fighter look (design `2026-12-17-fighter-look-design.md`, plan `2026-12-17-fighter-look.md`) is built on the branch `fighter-look`: style A body parts, the figure at 0.875 so its legs match the old ones, `src/art/rig.ts`. No pose angles changed: every kick ends within 0.8 of where it did and every pose's feet within 0.4. Two small changes from the sample keep the drawing inside the hit areas: the protector ends at y −5 (sample −4) and the head joint is at x 2 (sample 3). The far glove uses the full team color, as in the sample. Browser check: `scripts/checks/fighter-look.mjs`.
+- All 254 tests pass (plus the report, which runs only with `REPORT=1`); `npm run build` works.
 - Balance numbers: `REPORT=1 npx vitest run src/logic/report.test.ts`. They include the beginner's wins against each level, and the kick measurement: each kick as the only kick (`oneKick`) and each new kick in its own situation (`situational`, `kickStats` in `sim.ts`).
 - Public repo: https://github.com/rona100/tkd-game (remote `origin`).
 
@@ -88,7 +91,8 @@ As of 2026-12-11:
   - Web tech only (Godot and Unity were rejected as too complex).
   - 2D, not 3D.
   - Phaser + TypeScript.
-  - Code-drawn comic-ink "puppet" fighters: thick black outlines, flat colors with one shadow tone, white dobok, red/blue gloves, head guards and foot protectors, speed lines on kicks.
+  - Code-drawn "puppet" fighters in style A, "clean ink, realistic", chosen by the user on 2026-12-17 (`2026-12-17-fighter-look-design.md`): real body proportions, an open-face head guard with an ear vent, a trunk protector over the white dobok, red/blue gloves and foot protectors; bold ink outlines with one shade tone, a light edge and cloth folds; speed lines on kicks. It replaces the stage 1 comic-ink look. Styles B (soft shaded) and C (arena lights) were not chosen.
+  - The back view (back of the dobok and protector, head looking to the side, hands in the guard in front) is drawn in the reference (`images/source/fighter-look.js`, `POSES.back`) and is built with stage 4, together with the kick that uses it.
   - No filmed or traced real people.
   - The user's reference pictures were stock art: style only, never used in the game.
 - **Roadmap:** local play against the computer, then free web hosting and online player vs player, then maybe a mobile app. Choices must keep the later steps possible.
@@ -173,4 +177,5 @@ As of 2026-12-11:
 ## Next step
 
 1. **The user plays stage 3** (Easy and Medium) and gives feedback: do the three kicks feel different and useful, and do the poses read as the kicks? Ask in particular about the side kick, which is most of the computer's points. (The practice screen helps with this.) The user asked on 2026-12-11 whether the new kicks are worth using: they score the same points as the old ones; the front kick is only 0.03 s faster than the body kick, the side kick's reach is its real value, and the axe kick is situational.
-2. Then the stage 4 design: turning kicks.
+2. The user looks at the new fighter look (screenshots from `scripts/checks/fighter-look.mjs`), then the `fighter-look` branch gets its pull request.
+3. Then the stage 4 design: turning kicks. It uses the back view drawn in the fighter-look reference.
