@@ -12,7 +12,7 @@ The user pictured fighters that look more real than today's comic figures, which
 The user compared three new styles on a sample page (2026-12-17) and chose **A, "clean ink, realistic"**. Along the way they asked for:
 - the head as first redrawn: an open-face head guard with a round ear vent, the face in profile, a chin strap;
 - the trunk protector to show from behind too (two panels with straps across the spine), not a plain back;
-- in the back kick, the head on top of the shoulders looking back, not pushed out in front of the body; then higher and toward the opponent, on a visible neck.
+- in the back kick, the head on top of the shoulders looking back, not pushed out in front of the body; then higher and toward the opponent, on a visible neck; finally looking to the side, the way the body leans, with the hands in the guard in front.
 
 ## Goals
 
@@ -70,7 +70,7 @@ The title screen and How to play draw the same `Puppet`, so they change with it.
 
 ## Left for stage 4
 
-The sample's back kick shows the back view: the back of the dobok, the trunk protector's two back panels with straps across the spine and shoulder straps, and the head turned to look back over the shoulder, drawn in front of the near arm. At the user's request (2026-12-17) the head sits higher and toward the opponent than in the front view, on a visible neck about as long as in the other poses (`hx`, `hy` and `neckBack` in the reference). The arms are toward the opponent with the elbows high and the gloves low (the user's correction, 2026-12-17). Its pose is in the reference (`POSES.back`). Stage 4 adds it together with the kick that uses it, so it can be tested and played. This changes what was said on 2026-12-17 ("built now"): building it with no move to show it would leave it untested.
+The sample's back kick shows the back view: the back of the dobok, the trunk protector's two back panels with straps across the spine and shoulder straps, and the head drawn in front of the near arm. At the user's request (2026-12-17) the head sits higher and toward the opponent than in the front view, on a visible neck about as long as in the other poses (`hx`, `hy` and `neckBack` in the reference). The user compared three head directions and chose the head looking to the side, the way the body leans, tipped a little forward with it (`h: -20`, and `hm: false` so the head is not mirrored). The hands stay in the guard in front of the chest; arms raised toward the opponent looked unnatural. Its pose is in the reference (`POSES.back`). Stage 4 adds it together with the kick that uses it, so it can be tested and played. This changes what was said on 2026-12-17 ("built now"): building it with no move to show it would leave it untested.
 
 ## Checks
 
