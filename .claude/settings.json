@@ -5,5 +5,19 @@
   },
   "env": {
     "PLAYWRIGHT_MCP_BROWSER": "chromium"
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|mcp__.*__create_pull_request",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/require-handoff.mjs\"",
+            "timeout": 15
+          }
+        ]
+      }
+    ]
   }
 }

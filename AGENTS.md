@@ -60,6 +60,7 @@ In dev, `window.__game` (the Phaser game) and `window.__tkd.match` (live match s
 ## Tooling
 
 - Any tool: `scripts/check.mjs` (see Commands) drives a real browser for visual checks.
+- Claude Code only: a `PreToolUse` hook in `.claude/settings.json` runs `.claude/hooks/require-handoff.mjs` before `gh pr create` (and the GitHub tool that creates pull requests). It blocks the pull request when the branch doesn't change `AGENTS.md`, and says why. `[skip-handoff]` in the title lets a pull request through without it. Tests: `src/handoffHook.test.ts`. Other tools only have the rule in "How to work here".
 - Claude Code only: `.claude/settings.json` enables the Playwright plugin (browser, keyboard input, screenshots, console). When its tools aren't loaded in a session, use `scripts/check.mjs`. It uses the `playwright-core` devDependency, pinned to the version whose `browsers.json` matches the installed Chromium.
 - Google Chrome is not installed on this machine. The setting `PLAYWRIGHT_MCP_BROWSER=chromium` in `.claude/settings.json` makes the plugin use Playwright's own Chromium; keep it. If the plugin reports a missing browser after an update, run `npx @playwright/mcp@latest install-browser chrome-for-testing`.
 - Screenshots go to `.playwright-mcp/`, which is gitignored.
@@ -81,7 +82,8 @@ As of 2026-12-17:
 - Stage 3 kick tuning merged to `main` (PR #14): measured, no kick changes (see Decisions); the kick measurement is part of the balance report.
 - Practice screen merged to `main` (PR #13) (design `2026-12-11-practice-screen-design.md`): Title → Practice, a still training dummy (D: standing → arm block → knee up), each move's name shown as it starts, "+N" and BLOCK as in a fight, Esc and leaving the window pause it. Browser check: `scripts/checks/practice.mjs`.
 - The new fighter look (design `2026-12-17-fighter-look-design.md`, plan `2026-12-17-fighter-look.md`) is merged to `main` (PR #16): style A body parts, the figure at 0.875 so its legs match the old ones, `src/art/rig.ts`. No pose angles changed: every kick ends within 0.7 of where it did and every pose's feet within 0.4 (`rig.test.ts` holds each pose's feet within 1 of its old height). Two small changes from the sample keep the drawing inside the hit areas: the protector ends at y −5 (sample −4) and the head joint is at x 2 (sample 3). The far glove uses the full team color, as in the sample. Browser check: `scripts/checks/fighter-look.mjs`.
-- All 255 tests pass (plus the report, which runs only with `REPORT=1`); `npm run build` works.
+- The handoff rule is merged to `main` (PR #18): step 6 of "How to work here", checked for Claude Code by the `require-handoff` hook (see Tooling).
+- All 262 tests pass (plus the report, which runs only with `REPORT=1`); `npm run build` works.
 - Balance numbers: `REPORT=1 npx vitest run src/logic/report.test.ts`. They include the beginner's wins against each level, and the kick measurement: each kick as the only kick (`oneKick`) and each new kick in its own situation (`situational`, `kickStats` in `sim.ts`).
 - Public repo: https://github.com/rona100/tkd-game (remote `origin`).
 
@@ -142,7 +144,8 @@ As of 2026-12-17:
   3. Write a plan in `docs/superpowers/plans/`.
   4. Build it test-first.
   5. Review the whole branch.
-  6. Open a pull request.
+  6. Update the docs and the handoff in the same branch: the design's addenda, and in this file Current state, Decisions, Known small issues and Next step. Write them as things will stand once the pull request is merged ("merged to `main` (PR #N)"), so no follow-up docs pull request is needed.
+  7. Open a pull request.
 - **Ask first:** ask before merging, pushing, or anything public.
   - Explain in plain words.
   - When there's a choice, give your recommendation.
