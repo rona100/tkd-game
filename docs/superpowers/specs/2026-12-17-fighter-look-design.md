@@ -70,7 +70,7 @@ The title screen and How to play draw the same `Puppet`, so they change with it.
 
 ## Left for stage 4
 
-The sample's back kick shows the back view: the back of the dobok, the trunk protector's two back panels with straps across the spine and shoulder straps, and the head turned to look back over the shoulder, drawn in front of the near arm. At the user's request (2026-12-17) the head sits higher and toward the opponent than in the front view, on a visible neck about as long as in the other poses (`hx`, `hy` and `neckBack` in the reference). The hands guard toward the opponent: the near arm bent with its glove toward them at chest height, the other arm tucked in front of the chest, out of sight. Its pose is in the reference (`POSES.back`). Stage 4 adds it together with the kick that uses it, so it can be tested and played. This changes what was said on 2026-12-17 ("built now"): building it with no move to show it would leave it untested.
+The sample's back kick shows the back view: the back of the dobok, the trunk protector's two back panels with straps across the spine and shoulder straps, and the head turned to look back over the shoulder, drawn in front of the near arm. At the user's request (2026-12-17) the head sits higher and toward the opponent than in the front view, on a visible neck about as long as in the other poses (`hx`, `hy` and `neckBack` in the reference). The arms are toward the opponent with the elbows high and the gloves low (the user's correction, 2026-12-17). Its pose is in the reference (`POSES.back`). Stage 4 adds it together with the kick that uses it, so it can be tested and played. This changes what was said on 2026-12-17 ("built now"): building it with no move to show it would leave it untested.
 
 ## Checks
 
