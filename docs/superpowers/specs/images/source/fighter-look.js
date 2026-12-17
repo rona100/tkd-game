@@ -97,7 +97,7 @@ const LOOKS = {
   c: { ow: 1.6, oc: INK, lw: 1.1, line: 'ink', shO: 1, hiO: 1, rim: '#fff1cc' },
 };
 
-function realParts(look, team) {
+function realParts(look, team, hb) {
   const L = LOOKS[look];
   const T = {};
   Object.keys(BASE_TONES).forEach((k) => {
@@ -119,8 +119,10 @@ function realParts(look, team) {
     .concat(shp(R.dobok, T.cloth), [raw('M8,-84 L0,-66 L-8,-84', INK, 4.5)])
     .concat(shp(R.hogu, tm), [raw('M-21,-26 C0,-24 12,-24 24,-26', tm.s, 2), raw(circle(8, -46, 8), tm.s, 2), raw('M-7,-71 C-6,-76 -4,-80 -2,-84', softInk, 3.5)])
     .concat(shp(R.belt, T.belt), shp(R.knot, T.belt), shp(R.tail1, T.belt), shp(R.tail2, T.belt));
-  const torsoBack = shp(R.neck, T.skin)
-    .concat(shp(R.dobokBack, T.cloth), [raw('M-9,-85 C-3,-88 5,-88 9,-85', INK, 4.5)])
+  const hx = hb[0], hy = hb[1];
+  const neckBack = { o: `M-9,-80 C-9,-88 ${hx - 8},${hy + 18} ${hx - 8},${hy + 8} L${hx + 7},${hy + 8} C${hx + 7},${hy + 18} 9,-88 9,-80 Z`, s: `M-9,-80 C-9,-88 ${hx - 8},${hy + 18} ${hx - 8},${hy + 8} L${hx - 2},${hy + 8} C${hx - 2},${hy + 18} -3,-88 -3,-80 Z` };
+  const torsoBack = shp(R.dobokBack, T.cloth)
+    .concat(shp(neckBack, T.skin), [raw('M-9,-85 C-3,-88 5,-88 9,-85', INK, 4.5)])
     .concat(shp(R.hoguBackL, tm), shp(R.hoguBackR, tm), [raw('M-7,-61 L7,-61 L7,-56 L-7,-56 Z', softInk, 1.2, tm.s), raw('M-7,-33 L7,-33 L7,-28 L-7,-28 Z', softInk, 1.2, tm.s), raw('M-10,-72 C-8,-78 -6,-82 -4,-85 M10,-72 C8,-78 6,-82 4,-85', softInk, 3.5)])
     .concat(shp(R.beltBack, T.belt));
 
@@ -143,7 +145,7 @@ const RIGS = {
 const POSES = {
   guard: { dx: 0, t: 5, h: -5, fT: 25, fS: -10, fF: -3, nT: -20, nS: 18, nF: 2, faU: -20, faF: -120, naU: -40, naF: -100 },
   body: { dx: -20, t: -25, h: 20, fT: 8, fS: 0, fF: -8, nT: -100, nS: -5, nF: 90, faU: 15, faF: -130, naU: 55, naF: -60 },
-  back: { dx: -30, t: 45, h: -40, fT: -12, fS: 14, fF: -2, nT: 90, nS: -4, nF: -10, faU: -35, faF: -125, naU: -10, naF: -120, back: true },
+  back: { dx: -30, t: 45, h: -40, hx: -14, hy: -116, fT: -12, fS: 14, fF: -2, nT: 90, nS: -4, nF: -10, faU: -35, faF: -125, naU: -10, naF: -120, back: true },
 };
 const BGS = {
   light: { wall: '#eef1f6', spot: 'none', floor: '#3b82d0', line: '#ffd43b', sh: 0.3, motion: INK },
@@ -176,7 +178,8 @@ class Component extends DCLogic {
     const poseId = POSES[this.props.pose] ? this.props.pose : 'guard';
     const p = POSES[poseId];
     const rig = look === 'today' ? RIGS.today : RIGS.real;
-    const parts = look === 'today' ? todayParts(team) : realParts(look, team);
+    const hb = p.back && look !== 'today' && p.hx != null ? [p.hx, p.hy] : rig.hd;
+    const parts = look === 'today' ? todayParts(team) : realParts(look, team, hb);
     const facing = team === 'red' ? 1 : -1;
     const sx = p.back ? -facing : facing;
 
@@ -190,7 +193,7 @@ class Component extends DCLogic {
       const fx = hipX + sx * near.ankle[0], fy = hipY + near.ankle[1];
       motion = `M${hipX + sx * 20},${hipY + 115} Q${hipX + sx * 70},${hipY + 70} ${fx - sx * 6},${fy + 22} M${hipX + sx * 2},${hipY + 100} Q${hipX + sx * 50},${hipY + 50} ${fx - sx * 22},${fy + 30}`;
     } else if (poseId === 'back') {
-      motion = `M${hipX + 75 * facing},${hipY - 62} A100,22 0 1 ${facing > 0 ? 0 : 1} ${hipX - 70 * facing},${hipY - 44}`;
+      motion = `M${hipX + 75 * facing},${hipY - 50} A100,22 0 1 ${facing > 0 ? 0 : 1} ${hipX - 70 * facing},${hipY - 32}`;
     }
 
     const P = {};
@@ -207,7 +210,7 @@ class Component extends DCLogic {
       t: r(p.t),
       faU: `translate(${rig.sh[0]},${rig.sh[1]}) ${r(p.faU)}`, faF: `translate(0,${rig.UA}) ${r(p.faF)}`,
       naU: `translate(${rig.sh[0]},${rig.sh[1]}) ${r(p.naU)}`, naF: `translate(0,${rig.UA}) ${r(p.naF)}`,
-      h: `translate(${rig.hd[0]},${rig.hd[1]}) ${r(p.h)}${p.back ? ' scale(-1,1)' : ''}`,
+      h: `translate(${hb[0]},${hb[1]}) ${r(p.h)}${p.back ? ' scale(-1,1)' : ''}`,
     };
     const bg = BGS[look === 'b' ? 'soft' : look === 'c' ? 'arena' : 'light'];
     return {
