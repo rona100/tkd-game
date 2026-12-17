@@ -80,8 +80,8 @@ As of 2026-12-17:
 - Stage 3 (front, side and axe kicks) is merged to `main` (PR #12, design `2026-12-10-stage3-side-view-kicks-design.md`). ↑+X front kick (fastest kick), ↑+V side kick (longest reach, pushes hard), ↑+C axe kick (head, gets past the arm block). Balance after tuning (`REPORT=1`): sensible player wins 40/40 against Easy, 36/40 against Medium, 11/40 against Hard; the beginner wins 8/40 against Easy; counter check 0.85 (leg) against 0.65 (arm). The side kick is 55–75% of the computer's points (accepted by the user for now, 2026-12-11; see Decisions). Browser checks: `scripts/checks/new-kicks.mjs`, `scripts/checks/howto-kicks.mjs`.
 - Stage 3 kick tuning merged to `main` (PR #14): measured, no kick changes (see Decisions); the kick measurement is part of the balance report.
 - Practice screen merged to `main` (PR #13) (design `2026-12-11-practice-screen-design.md`): Title → Practice, a still training dummy (D: standing → arm block → knee up), each move's name shown as it starts, "+N" and BLOCK as in a fight, Esc and leaving the window pause it. Browser check: `scripts/checks/practice.mjs`.
-- The new fighter look (design `2026-12-17-fighter-look-design.md`, plan `2026-12-17-fighter-look.md`) is built on the branch `fighter-look`: style A body parts, the figure at 0.875 so its legs match the old ones, `src/art/rig.ts`. No pose angles changed: every kick ends within 0.8 of where it did and every pose's feet within 0.4. Two small changes from the sample keep the drawing inside the hit areas: the protector ends at y −5 (sample −4) and the head joint is at x 2 (sample 3). The far glove uses the full team color, as in the sample. Browser check: `scripts/checks/fighter-look.mjs`.
-- All 254 tests pass (plus the report, which runs only with `REPORT=1`); `npm run build` works.
+- The new fighter look (design `2026-12-17-fighter-look-design.md`, plan `2026-12-17-fighter-look.md`) is merged to `main` (PR #16): style A body parts, the figure at 0.875 so its legs match the old ones, `src/art/rig.ts`. No pose angles changed: every kick ends within 0.7 of where it did and every pose's feet within 0.4 (`rig.test.ts` holds each pose's feet within 1 of its old height). Two small changes from the sample keep the drawing inside the hit areas: the protector ends at y −5 (sample −4) and the head joint is at x 2 (sample 3). The far glove uses the full team color, as in the sample. Browser check: `scripts/checks/fighter-look.mjs`.
+- All 255 tests pass (plus the report, which runs only with `REPORT=1`); `npm run build` works.
 - Balance numbers: `REPORT=1 npx vitest run src/logic/report.test.ts`. They include the beginner's wins against each level, and the kick measurement: each kick as the only kick (`oneKick`) and each new kick in its own situation (`situational`, `kickStats` in `sim.ts`).
 - Public repo: https://github.com/rona100/tkd-game (remote `origin`).
 
@@ -167,6 +167,10 @@ As of 2026-12-17:
   - A network peer must send `block: 'leg'` as a single tap. A held `'leg'` input re-triggers every 24 steps.
   - The punch-then-kick counter case and the fast-kick miss timing are only tested indirectly.
   - The computer anticipates before it punishes (the order in `ai.ts`).
+- **From the fighter look (PR #16 review):**
+  - `src/art/parts.test.ts`: the texture-box test widens each path by 1.5, enough for outlines up to 3 wide; the collar (4.5) and protector strap (3.5) are wider. Nothing is clipped today.
+  - `scripts/checks/fighter-look.mjs`: the blue hit shot is taken without pausing the scene; at `DPR=2` it could catch a blended pose.
+  - `src/art/puppet.ts`: the comment on the nesting still names the old mockup's `parts.js`; the reference is now `fighter-look.js`.
 - **From stage 1:**
   - The RESUME listener is never removed.
   - Held-key latches are not reset when `FightScene` is created.
@@ -177,5 +181,5 @@ As of 2026-12-17:
 ## Next step
 
 1. **The user plays stage 3** (Easy and Medium) and gives feedback: do the three kicks feel different and useful, and do the poses read as the kicks? Ask in particular about the side kick, which is most of the computer's points. (The practice screen helps with this.) The user asked on 2026-12-11 whether the new kicks are worth using: they score the same points as the old ones; the front kick is only 0.03 s faster than the body kick, the side kick's reach is its real value, and the axe kick is situational.
-2. The user looks at the new fighter look (screenshots from `scripts/checks/fighter-look.mjs`), then the `fighter-look` branch gets its pull request.
-3. Then the stage 4 design: turning kicks. It uses the back view drawn in the fighter-look reference.
+   While playing, ask how the new fighter look reads, in particular the red gloves against the red protector (the far glove is no longer a darker shade).
+2. Then the stage 4 design: turning kicks. It uses the back view drawn in the fighter-look reference (`POSES.back`). New poses need their own checks in `rig.test.ts` (foot height, strike gap) and shots in `scripts/checks/fighter-look.mjs`.
