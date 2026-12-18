@@ -1,4 +1,4 @@
-// Visual check: each ↑ kick (↑+X back, ↑+C axe) at its strike, against a still opponent.
+// Visual check: each ↑ kick (↑+X back, ↑+C axe) at its strike, against a still opponent, and a round ending mid-turn.
 // node scripts/check.mjs "http://localhost:5173/?ai=off" scripts/checks/new-kicks.mjs
 const KICKS = [['KeyX', 'backKick'], ['KeyC', 'axe']];
 export default async (page, shot) => {
@@ -24,4 +24,23 @@ export default async (page, shot) => {
     await page.waitForFunction(() => window.__tkd.match.red.action !== 'attack', null, { timeout: 4000 });
     await page.waitForTimeout(600);
   }
+
+  // The clock runs out in the middle of the back kick's turn: the frozen fighter is drawn at full width.
+  await page.keyboard.down('ArrowUp');
+  await page.keyboard.press('KeyX');
+  await page.waitForFunction(() => {
+    const m = window.__tkd.match;
+    if (m.phase === 'fight' && m.red.move === 'backKick' && m.red.frame >= 2) m.clock = 1;
+    return m.phase === 'roundEnd';
+  }, null, { timeout: 3000, polling: 'raf' });
+  await page.keyboard.up('ArrowUp');
+  await page.waitForTimeout(200);
+  const { frame, width } = await page.evaluate(() => ({
+    frame: window.__tkd.match.red.frame,
+    width: Math.abs(window.__game.scene.getScene('Fight').stage.puppets.red.root.scaleX),
+  }));
+  await shot('kick-backKick-round-end');
+  if (frame < 1 || frame > 8) throw new Error(`the round ended at step ${frame}, not in the turn`);
+  if (Math.abs(width - 0.875) > 0.001) throw new Error(`the frozen fighter is ${width} wide, not 0.875`);
+  console.log(`PASS: a round ending at step ${frame} of the turn leaves a full-width fighter`);
 };

@@ -48,6 +48,8 @@ type Keys = [number, PoseName][];
 
 export interface MovePoses {
   windup: Keys;
+  /** The fast counter kick's wind-up, when it isn't just `windup` from the chamber on (fromChamber). */
+  fastWindup?: Keys;
   strike: PoseName;
   recovery: Keys;
   /** Speed lines for the striking foot: sweeping up to it, straight along the leg, or none (hand strikes). */
@@ -66,6 +68,7 @@ export const MOVE_POSES: Record<MoveId, MovePoses> = {
   backKick: {
     speedLines: 'straight',
     windup: [[0, 'guard'], [0.35, 'backTurn'], [0.65, 'backTuck'], [1, 'backKick']],
+    fastWindup: [[0, 'legBlock'], [0.35, 'backTurn'], [0.65, 'backTuck'], [1, 'backKick']],
     strike: 'backKick',
     recovery: [[0, 'backKick'], [0.4, 'backTurn'], [1, 'guard']],
   },
@@ -134,13 +137,21 @@ function keyed(keys: Keys, u: number): Pose {
 
 const BOUNCE_PERIOD = 0.9;
 
-/** The only bridge from game state to the art: which pose to draw for a fighter. */
-export function poseFor(f: FighterState, timeSec: number): Pose {
+/**
+ * The only bridge from game state to the art: which pose to draw for a fighter. `frozen`: the fight has
+ * stopped (a round's end), so a fighter caught turning stands at full width instead of staying a sliver.
+ */
+export function poseFor(f: FighterState, timeSec: number, frozen = false): Pose {
+  const p = livePose(f, timeSec);
+  return frozen && p.sq !== undefined ? { ...p, sq: 1 } : p;
+}
+
+function livePose(f: FighterState, timeSec: number): Pose {
   switch (f.action) {
     case 'attack': {
       const m = MOVES[f.move!];
       const mp = MOVE_POSES[f.move!];
-      if (f.frame < f.windup) return keyed(f.windup < m.windup ? fromChamber(mp.windup) : mp.windup, f.frame / f.windup);
+      if (f.frame < f.windup) return keyed(f.windup < m.windup ? (mp.fastWindup ?? fromChamber(mp.windup)) : mp.windup, f.frame / f.windup);
       if (f.frame < f.windup + m.active) return POSES[mp.strike];
       return keyed(mp.recovery, (f.frame - f.windup - m.active) / f.recovery);
     }

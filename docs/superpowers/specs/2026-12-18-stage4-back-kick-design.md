@@ -85,3 +85,4 @@ A test makes sure hitting back works at least 1.3 times as often after a knee bl
 - One neck drawing serves all three back poses, because the head covers its top. The protector ends 1 higher than in the reference, as the front one does.
 - The scoring line in How to play adds "back kick 4".
 - The final report gives the numbers measured for this design: 13, 40, 36 and 6 wins of 40, and 0.84 against 0.65 for hitting back. As the fast kick after a knee block it lands 80-86% of the time.
+- After the branch review: the fast kick's wind-up starts from the raised knee instead of dropping to guard first, and when a round ends in the middle of the turn the frozen fighter is drawn at full width (fighters don't move between rounds, so a thin figure stayed on screen for 2.5 s).

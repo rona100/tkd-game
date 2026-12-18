@@ -114,6 +114,23 @@ describe('the back kick', () => {
     expectPose(poses[windup], POSES.backKick);
   });
 
+  it('a round that ends in the middle of the turn leaves a full-width fighter, not a sliver', () => {
+    for (let frame = 0; frame < 68; frame++) {
+      const f = attacking('backKick', frame);
+      const still = poseFor(f, 0, true);
+      expect(still.sq ?? 1, `step ${frame}`).toBe(1);
+      expect(still.back, `step ${frame}`).toEqual(poseFor(f, 0).back);
+      expect(still.nT, `step ${frame}`).toBe(poseFor(f, 0).nT);
+    }
+  });
+
+  it('the fast back kick starts from the raised knee; a normal one starts from guard', () => {
+    const f = attacking('backKick', 0);
+    expectPose(poseFor(f, 0), POSES.guard);
+    f.windup = 12;
+    expectPose(poseFor(f, 0), POSES.legBlock);
+  });
+
   it('a fighter hit in the middle of the turn faces front at full width', () => {
     const turning = attacking('backKick', 5);
     expect(poseFor(turning, 0).sq).toBeLessThan(1);

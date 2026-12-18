@@ -44,7 +44,7 @@ export class FightScene extends Phaser.Scene {
 
   update(time: number, delta: number) {
     this.fixed.advance(delta, () => this.step());
-    this.stage.draw(this.match, time);
+    this.stage.draw(this.match, time, this.match.phase !== 'fight');
     this.hud.update(this.match, this.registry.get('keyHints') as boolean);
   }
 
