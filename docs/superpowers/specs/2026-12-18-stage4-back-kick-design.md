@@ -119,4 +119,4 @@ Status: approved by the user on 2026-12-18, after choosing it from a moving samp
 - Browser: shots of the turning steps for red and blue, at normal and double sharpness.
 - The user plays it.
 
-**As built (2026-12-18).** A pose carries only how far round the body is; the drawings, offsets and draw order follow from that (`src/art/view.ts`), and the path through the turn is in `src/art/turn.ts`. The farthest any foot or hand moves in one step is 32 units in the normal kick and 60 in the fast one (the body kick's foot: 47). The front foot slides at most 1.7 units in a step, as the fighter leans into the strike. The shoe is drawn over the trouser leg from behind too, as everywhere else in the game.
+**As built (2026-12-18).** A pose carries only how far round the body is; the drawings, offsets and draw order follow from that (`src/art/view.ts`), and the path through the turn is in `src/art/turn.ts`. The farthest any foot or hand moves in one step is 32 units in the normal kick and 60 in the fast one (the body kick's foot: 47). The front foot moves at most 1.7 units in a step. The shoe is drawn over the trouser leg from behind too, as everywhere else in the game.
