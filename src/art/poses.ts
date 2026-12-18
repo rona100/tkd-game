@@ -50,23 +50,30 @@ export interface MovePoses {
   windup: Keys;
   strike: PoseName;
   recovery: Keys;
-  /** Draw speed lines behind the striking foot (kicks). */
-  speedLines: boolean;
+  /** Speed lines for the striking foot: sweeping up to it, straight along the leg, or none (hand strikes). */
+  speedLines: 'sweep' | 'straight' | null;
 }
 
 /** Every move in MOVES has an entry: windup keys, the held strike pose, recovery keys (fractions 0–1 of each phase). */
 export const MOVE_POSES: Record<MoveId, MovePoses> = {
-  punch: { windup: [[0, 'guard'], [1, 'punch']], strike: 'punch', recovery: [[0, 'punch'], [1, 'guard']], speedLines: false },
+  punch: { windup: [[0, 'guard'], [1, 'punch']], strike: 'punch', recovery: [[0, 'punch'], [1, 'guard']], speedLines: null },
   body: kick('body'),
   head: kick('head'),
   push: kick('push'),
   // The leg swings up straight, then comes down on the head: no chamber.
-  axe: { speedLines: true, windup: [[0, 'guard'], [0.7, 'axeRaise'], [1, 'axe']], strike: 'axe', recovery: [[0, 'axe'], [1, 'guard']] },
+  axe: { speedLines: 'sweep', windup: [[0, 'guard'], [0.7, 'axeRaise'], [1, 'axe']], strike: 'axe', recovery: [[0, 'axe'], [1, 'guard']] },
+  // The fighter turns away, lifts the knee and drives the heel straight back, then turns to face front again.
+  backKick: {
+    speedLines: 'straight',
+    windup: [[0, 'guard'], [0.35, 'backTurn'], [0.65, 'backTuck'], [1, 'backKick']],
+    strike: 'backKick',
+    recovery: [[0, 'backKick'], [0.4, 'backTurn'], [1, 'guard']],
+  },
 };
 
 function kick(strike: PoseName): MovePoses {
   return {
-    speedLines: true,
+    speedLines: 'sweep',
     windup: [[0, 'guard'], [0.6, 'chamber'], [1, strike]] as Keys,
     strike,
     recovery: [[0, strike], [0.4, 'chamber'], [1, 'guard']] as Keys,

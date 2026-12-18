@@ -104,6 +104,25 @@ describe('turning', () => {
   });
 });
 
+describe('the back kick', () => {
+  it.each([[24, 38], [12, 38], [24, 58], [12, 58]])('only swaps its view while thin (wind-up %i, recovery %i)', (windup, recovery) => {
+    const f = { ...attacking('backKick', 0), windup, recovery };
+    const poses = Array.from({ length: windup + MOVES.backKick.active + recovery }, (_, frame) => poseFor({ ...f, frame }, 0));
+    const swaps = poses.map((_, i) => i).filter((i) => i > 0 && !poses[i].back !== !poses[i - 1].back);
+    expect(swaps).toHaveLength(2); // turning there, and turning back
+    for (const i of swaps) for (const p of [poses[i - 1], poses[i]]) expect(p.sq, `step ${i}`).toBeLessThanOrEqual(0.6);
+    expectPose(poses[windup], POSES.backKick);
+  });
+
+  it('a fighter hit in the middle of the turn faces front at full width', () => {
+    const turning = attacking('backKick', 5);
+    expect(poseFor(turning, 0).sq).toBeLessThan(1);
+    const p = poseFor({ ...turning, action: 'hit', move: null, stun: 20, stunTotal: 20 }, 0);
+    expect(p.back).toBeUndefined();
+    expect(p.sq ?? 1).toBe(1);
+  });
+});
+
 describe('block poses', () => {
   const blocking = (block: BlockId, frame: number) => {
     const f = newFighter('red');

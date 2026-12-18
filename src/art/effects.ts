@@ -23,8 +23,8 @@ export function impactStar(scene: Phaser.Scene, parent: Phaser.GameObjects.Conta
 const FADE_FRAMES = 6;
 
 /**
- * Ink strokes sweeping up to the kicking foot, in the mockup's style. The curves are
- * the mockup's body-kick lines, with their ends moved to the move's strike point.
+ * Speed lines for the kicking foot. Sweeping: ink strokes up to the foot, the mockup's body-kick
+ * curves with their ends moved to the move's strike point. Straight: one line above and one below the leg.
  */
 export class SpeedLines {
   readonly gfx: Phaser.GameObjects.Graphics;
@@ -36,7 +36,8 @@ export class SpeedLines {
 
   update(f: FighterState): void {
     const phase = phaseOf(f);
-    if (!f.move || !MOVE_POSES[f.move].speedLines || phase === 'windup' || phase === null) {
+    const style = f.move && MOVE_POSES[f.move].speedLines;
+    if (!f.move || !style || phase === 'windup' || phase === null) {
       this.gfx.setAlpha(0);
       return;
     }
@@ -44,11 +45,20 @@ export class SpeedLines {
     const sinceActiveEnd = f.frame - (f.windup + m.active);
     this.gfx.setAlpha(phase === 'active' ? 1 : Math.max(0, 1 - sinceActiveEnd / FADE_FRAMES));
     this.gfx.setPosition(f.x, HIP_Y).setScale(f.facing, 1);
-    if (this.drawnFor !== f.move) this.draw(m.reach, m.strikeY);
+    if (this.drawnFor !== f.move) {
+      if (style === 'straight') this.drawStraight(m.reach, m.strikeY);
+      else this.drawSweep(m.reach, m.strikeY);
+    }
     this.drawnFor = f.move;
   }
 
-  private draw(reach: number, strikeY: number): void {
+  private drawStraight(reach: number, strikeY: number): void {
+    this.gfx.clear().lineStyle(3, hex('#8b95a3'))
+      .lineBetween(reach - 100, strikeY - 27, reach - 34, strikeY - 24)
+      .lineBetween(reach - 100, strikeY + 30, reach - 36, strikeY + 28);
+  }
+
+  private drawSweep(reach: number, strikeY: number): void {
     const v = (x: number, y: number) => new Phaser.Math.Vector2(x, y);
     const g = this.gfx.clear();
     const lines: [number, string, [number, number], [number, number], [number, number]][] = [

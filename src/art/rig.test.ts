@@ -143,5 +143,6 @@ describe('the new figure in every pose', () => {
     const { heel } = footPoints(POSES.backKick, 'near');
     expect(heel.x).toBeCloseTo(146.8, 0);
     expect(heel.y).toBeCloseTo(-16.1, 0);
+    expect(strikeGap(POSES.backKick, MOVES.backKick)).toBeLessThanOrEqual(7);
   });
 });

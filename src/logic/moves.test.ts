@@ -15,6 +15,10 @@ describe('moves table', () => {
     expect(ids.filter((id) => MOVES[id].getsPast.includes('arm'))).toEqual(['axe']);
   });
 
+  it('the back kick scores more than any other move', () => {
+    for (const id of ids) if (id !== 'backKick') expect(MOVES.backKick.points, id).toBeGreaterThan(MOVES[id].points);
+  });
+
   it('the punch is still the fastest move', () => {
     for (const id of ids) if (id !== 'punch') expect(MOVES.punch.windup, id).toBeLessThan(MOVES[id].windup);
   });

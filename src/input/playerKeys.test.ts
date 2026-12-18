@@ -31,6 +31,13 @@ describe('PlayerKeys', () => {
     expect(p.read(1).attack).toBe('axe');
   });
 
+  it('up with X throws the back kick', () => {
+    const { p, press, hold } = setup();
+    hold('ArrowUp');
+    press('KeyX');
+    expect(p.read(1).attack).toBe('backKick');
+  });
+
   it('a held arrow walks forward or back by facing', () => {
     const { p, hold } = setup();
     hold('ArrowRight');
