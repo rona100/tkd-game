@@ -30,7 +30,7 @@ The spinning hook kick, jumping kicks, new footwork. The turn built here can be 
 
 ## Approaches: how the turn is drawn
 
-- **Narrow the figure, then open it out from behind (chosen).** The fighter gets thin for a few steps, swaps to the back view at the thinnest point, and widens again. This is the usual way to turn a flat figure, and it needs only the back view already drawn.
+- **Narrow the figure, then open it out from behind (chosen first; replaced, see the turn addendum).** The fighter gets thin for a few steps, swaps to the back view at the thinnest point, and widens again. This is the usual way to turn a flat figure, and it needs only the back view already drawn.
 - Jump straight from front to back. Simplest, but it reads as a glitch, not a turn.
 - Draw extra in-between views. Smoothest, but a new set of body parts for something seen for 0.1 s.
 
@@ -86,3 +86,35 @@ A test makes sure hitting back works at least 1.3 times as often after a knee bl
 - The scoring line in How to play adds "back kick 4".
 - The final report gives the numbers measured for this design: 13, 40, 36 and 6 wins of 40, and 0.84 against 0.65 for hitting back. As the fast kick after a knee block it lands 80-86% of the time.
 - After the branch review: the fast kick's wind-up starts from the raised knee instead of dropping to guard first, and when a round ends in the middle of the turn the frozen fighter is drawn at full width (fighters don't move between rounds, so a thin figure stayed on screen for 2.5 s).
+
+## Addendum: a real turn (2026-12-18)
+
+Status: the user chose this way of turning from a moving sample. This text waits for the user's approval.
+
+![The new turn, step by step](images/back-kick-turn.png)
+
+**Why.** The user played the back kick: the turn looks like a flip of pictures (front, back, front), not like a person turning. The goal is a turn that looks smooth and natural, both ways.
+
+**Approaches**
+- **The whole body turns (chosen).** New drawings for the angles in between, and arms and legs that move a little at every step. The smoothest, and later turning kicks can reuse it. The most work in `src/art/`.
+- Only add three or four fixed pictures between front and back. Less work, but still jumpy, most of all in the slower turn back.
+
+**What the player sees**
+- The front foot stays on the mat and the body turns on it. The back foot's heel lifts, its knee comes up, and that leg kicks. The arms swing round, and the head passes through the back of the head guard.
+- The turn back is the same turn in reverse, over more steps.
+- The strike itself is the approved drawing, unchanged.
+- The fast kick after a knee block: the raised foot comes down and becomes the foot the body turns on. It has 12 steps instead of 24, so it looks snappier.
+
+**New drawings**, for each team color: the trunk part-way round (two), the head from behind, and the head from behind with a sliver of cheek. Also the foot seen from the heel. The exact shapes, joint keys and draw order are in `images/source/back-kick-turn.ts`.
+
+**How it is built**
+- Only `src/art/` changes, plus the call that draws the fight. No rule, timing, reach, score or level setting changes, so the balance numbers stay as they are.
+- The turn has its own joint angles, as seen on the screen, so nothing jumps when the figure passes from the front view to the back view. A smooth curve runs through five keys: guard, half-way round, round with the heel lifting, knee up, strike.
+- The narrowing goes away, and with it the special case for a round that ends mid-turn: a fighter stopped there is now a whole figure.
+
+**Not in this change:** other kicks' movements, a turn in the other direction (through the front), the spinning hook kick.
+
+**Checks**
+- Tests: no joint jumps from one step to the next, in the normal, fast and missed kick; the front foot stays in place while the body turns; a foot is always on the mat; the kick starts at guard and passes through the approved strike; the figure is never squeezed thin.
+- Browser: shots of the turning steps for red and blue, at normal and double sharpness.
+- The user plays it.
