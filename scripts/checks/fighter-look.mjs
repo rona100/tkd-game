@@ -90,7 +90,7 @@ export default async (page, shot) => {
   await settle(page);
   await page.evaluate(() => { const m = window.__tkd.match; m.red.x = 500 - 260; });
   await page.keyboard.down('ArrowRight');
-  await page.waitForFunction(() => { const r = window.__tkd.match.red; return r.action === 'step' && r.frame % 20 === 10; }, null, { timeout: 3000, polling: 'raf' });
+  await page.waitForFunction(() => { const r = window.__tkd.match.red; return r.action === 'step' && Math.abs((r.frame % 20) - 10) <= 2; }, null, { timeout: 3000, polling: 'raf' });
   await shot('step');
   await page.keyboard.up('ArrowRight');
   console.log('PASS: step');

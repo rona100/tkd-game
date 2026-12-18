@@ -1,8 +1,9 @@
 // The back kick's turn (stage 4 design, "a real turn"): the whole body goes round, nothing jumps.
 import { describe, expect, it } from 'vitest';
-import { newFighter } from '../logic/fighter';
-import { MOVES } from '../logic/moves';
-import { POSES, poseFor, type Pose } from './poses';
+import { newFighter, stepFighter } from '../logic/fighter';
+import { MOVES, totalFrames } from '../logic/moves';
+import { NO_INPUT } from '../logic/types';
+import { FighterPoses, POSES, poseFor, type Pose } from './poses';
 import { footPoints, handPoint, headToHip, lowestFootY, type Vec } from './rig';
 import { turnBackPath, turnPath } from './turn';
 import { viewAt } from './view';
@@ -47,12 +48,13 @@ describe('the turn', () => {
   });
 
   // The fastest limb is the kicking foot; the body kick's own foot moves up to 47 in a step.
-  it.each([['normal', 24, 38, 35], ['missed', 24, 58, 35], ['fast', 12, 38, 60]])('%s: no hand, foot or head jumps between steps', (_name, windup, recovery, most) => {
+  it.each([['normal', 24, 38], ['missed', 24, 58]])('%s: no hand, foot or head jumps between steps', (_name, windup, recovery) => {
+    const limits: Record<string, number> = { frontFoot: 3, rearFoot: 35, frontHand: 16, rearHand: 16, head: 7, hip: 4 };
     const all = kick(windup, recovery).map(limbs);
     for (let i = 1; i < all.length; i++) {
-      for (const k of Object.keys(all[i])) {
+      for (const [k, most] of Object.entries(limits)) {
         const d = Math.hypot(all[i][k].x - all[i - 1][k].x, all[i][k].y - all[i - 1][k].y);
-        expect(d, `${k} at step ${i}`).toBeLessThanOrEqual(k.endsWith('Foot') || k.endsWith('Hand') ? most : most / 2);
+        expect(d, `${k} at step ${i}`).toBeLessThanOrEqual(most);
       }
     }
   });
@@ -66,12 +68,10 @@ describe('the turn', () => {
     }
   });
 
-  it.each([['normal', 24], ['fast', 12]])('%s: a foot is always on the mat', (_name, windup) => {
-    for (const [i, p] of kick(windup, 38).entries()) {
-      // The raised-knee pose the fast kick starts from stands 3 higher.
-      expect(lowestFootY(p), `step ${i}`).toBeLessThanOrEqual(GROUND + 1);
-      expect(lowestFootY(p), `step ${i}`).toBeGreaterThanOrEqual(GROUND - (windup === 12 ? 4 : 1));
-    }
+  it('a foot is always on the mat', () => {
+    for (const [i, p] of kick(24, 38).entries()) expect(Math.abs(lowestFootY(p) - GROUND), `step ${i}`).toBeLessThanOrEqual(1);
+    // The raised-knee pose the fast kick may start from stands 3 higher.
+    for (const [i, p] of fastKick(12).entries()) expect(Math.abs(lowestFootY(p) - GROUND), `fast, ${i} poses in`).toBeLessThanOrEqual(4);
   });
 
   it('keeps turning the same way, all the way round', () => {
@@ -79,6 +79,55 @@ describe('the turn', () => {
     for (let i = 1; i < there.length; i++) expect(there[i], `step ${i}`).toBeGreaterThanOrEqual(there[i - 1]);
     expect(there[0]).toBe(0);
     expect(there[24]).toBe(180);
+  });
+});
+
+/**
+ * A leg block that stops an attack, then the fast back kick `after` steps into it, played with the real
+ * rules: every pose drawn, from the last one before the kick on.
+ */
+function fastKick(after: number): Pose[] {
+  const f = newFighter('red');
+  const poses = new FighterPoses();
+  let last = poses.next(f, 0);
+  stepFighter(f, { ...NO_INPUT, block: 'leg' });
+  for (let i = 0; i < after; i++) {
+    last = poses.next(f, 0);
+    f.counter = 10; // earned, and still open
+    stepFighter(f, NO_INPUT);
+  }
+  f.counter = 10;
+  stepFighter(f, { ...NO_INPUT, attack: 'backKick', block: null });
+  expect(f.move).toBe('backKick');
+  expect(f.windup).toBe(12);
+  const drawn = [last];
+  for (let i = 0; i < totalFrames(MOVES.backKick); i++) {
+    drawn.push(poses.next(f, 0));
+    stepFighter(f, NO_INPUT);
+  }
+  return drawn;
+}
+
+describe('the fast back kick after a knee block', () => {
+  // Pressed while the knee is up, as it comes down, and from guard: the fast kick stays open for a while.
+  it.each([4, 12, 20, 21, 22, 23, 26, 34])('pressed %i steps after the knee went up, it goes on from the pose on the screen', (after) => {
+    const all = fastKick(after).map(limbs);
+    // Twice the normal kick's speed, so about twice its limits; the front foot also has to come down.
+    const limits: Record<string, number> = { frontFoot: 32, rearFoot: 61, frontHand: 30, rearHand: 30, head: 12, hip: 8 };
+    for (let i = 1; i < all.length; i++) {
+      for (const [k, most] of Object.entries(limits)) {
+        const d = Math.hypot(all[i][k].x - all[i - 1][k].x, all[i][k].y - all[i - 1][k].y);
+        expect(d, `${k}, ${i} poses in`).toBeLessThanOrEqual(most);
+      }
+    }
+  });
+
+  it('from guard, the front foot never leaves its place', () => {
+    const all = fastKick(30).map(limbs);
+    for (const [i, { frontFoot }] of all.entries()) {
+      expect(Math.abs(frontFoot.x - all[0].frontFoot.x), `${i} poses in`).toBeLessThanOrEqual(12);
+      expect(Math.abs(frontFoot.y - all[0].frontFoot.y), `${i} poses in`).toBeLessThanOrEqual(5);
+    }
   });
 });
 

@@ -50,8 +50,11 @@ type Path = Keys | ((u: number) => Pose);
 
 export interface MovePoses {
   windup: Path;
-  /** The fast counter kick's wind-up, when it isn't just `windup` from the chamber on (fromChamber). */
-  fastWindup?: Path;
+  /**
+   * The fast counter kick's wind-up, when it isn't just `windup` from the chamber on (fromChamber). It
+   * goes on from the pose `before` the kick: the knee may still be up, or already back down.
+   */
+  fastWindup?: (before: Pose) => Path;
   strike: PoseName;
   recovery: Path;
   /** Speed lines for the striking foot: sweeping up to it, straight along the leg, or none (hand strikes). */
@@ -70,7 +73,7 @@ export const MOVE_POSES: Record<MoveId, MovePoses> = {
   backKick: {
     speedLines: 'straight',
     windup: turnPath(POSES.guard, POSES.backKick),
-    fastWindup: turnPath(POSES.legBlock, POSES.backKick),
+    fastWindup: (before) => turnPath(before, POSES.backKick),
     strike: 'backKick',
     recovery: turnBackPath(POSES.guard, POSES.backKick),
   },
@@ -117,13 +120,16 @@ function keyed(keys: Path, u: number): Pose {
 
 const BOUNCE_PERIOD = 0.9;
 
-/** The only bridge from game state to the art: which pose to draw for a fighter. */
-export function poseFor(f: FighterState, timeSec: number): Pose {
+/**
+ * The only bridge from game state to the art: which pose to draw for a fighter. `before` is the pose an
+ * attack started from (see FighterPoses).
+ */
+export function poseFor(f: FighterState, timeSec: number, before: Pose = POSES.guard): Pose {
   switch (f.action) {
     case 'attack': {
       const m = MOVES[f.move!];
       const mp = MOVE_POSES[f.move!];
-      if (f.frame < f.windup) return keyed(f.windup < m.windup ? (mp.fastWindup ?? fromChamber(mp.windup)) : mp.windup, f.frame / f.windup);
+      if (f.frame < f.windup) return keyed(f.windup < m.windup ? (mp.fastWindup?.(before) ?? fromChamber(mp.windup)) : mp.windup, f.frame / f.windup);
       if (f.frame < f.windup + m.active) return POSES[mp.strike];
       return keyed(mp.recovery, (f.frame - f.windup - m.active) / f.recovery);
     }
@@ -146,5 +152,16 @@ export function poseFor(f: FighterState, timeSec: number): Pose {
       const u = (1 - Math.cos((2 * Math.PI * (timeSec + phase)) / BOUNCE_PERIOD)) / 2;
       return lerpPose(POSES.guard, POSES.guardB, u);
     }
+  }
+}
+
+/** One fighter's poses as they are drawn. Remembers the last one before an attack, where a fast kick goes on from. */
+export class FighterPoses {
+  private before: Pose = POSES.guard;
+
+  next(f: FighterState, timeSec: number): Pose {
+    const pose = poseFor(f, timeSec, this.before);
+    if (f.action !== 'attack') this.before = pose;
+    return pose;
   }
 }

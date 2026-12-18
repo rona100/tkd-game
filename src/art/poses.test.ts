@@ -84,11 +84,11 @@ describe('poseFor', () => {
 });
 
 describe('the back kick', () => {
-  it('the fast back kick starts from the raised knee; a normal one starts from guard', () => {
+  it('a fast back kick starts from the pose before it: guard, or the raised knee', () => {
     const f = attacking('backKick', 0);
-    expectPose(poseFor(f, 0), POSES.guard);
     f.windup = 12;
-    expectPose(poseFor(f, 0), POSES.legBlock);
+    expectPose(poseFor(f, 0), POSES.guard);
+    expectPose(poseFor(f, 0, POSES.legBlock), POSES.legBlock);
   });
 
   it('a fighter hit in the middle of the turn faces front at once', () => {
