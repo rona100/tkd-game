@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { ComputerOpponent } from './ai';
 import { fightStep, newMatch, stepMatch } from './match';
 import { makeRng } from './rng';
-import { kickStats, oneKick, sensible, situational, type Player } from './sim';
+import { oneKick, sensible, situational, type Player } from './sim';
 import { NO_INPUT, type Input } from './types';
 
 describe('sensible player', () => {
@@ -49,12 +49,28 @@ describe('kick measurement players', () => {
   });
 
   it('a one-kick player attacks only with its kick', () => {
-    const [a] = shadow(oneKick('front')(7), () => NO_INPUT, 7);
+    const [a] = shadow(oneKick('axe')(7), () => NO_INPUT, 7);
     const attacks = new Set(a.map((i) => i.attack).filter((x) => x !== null));
-    expect([...attacks]).toEqual(['front']);
+    expect([...attacks]).toEqual(['axe']);
   });
 
-  it('a knee-counter player gets body attacks stopped by its knee', () => {
-    expect(kickStats(situational({ legCounter: 'body' }), 'medium', 'body', 2).kneeStops).toBeGreaterThan(0);
+  // Checked on its inputs: every body attack now lands before this player's 0.2 s reaction, so in
+  // real matches its knee stops almost nothing.
+  it('a knee-counter player answers a body attack with the knee, never the arm', () => {
+    let knees = 0;
+    for (let seed = 1; seed <= 50; seed++) {
+      const m = newMatch();
+      m.phase = 'fight';
+      m.red.x = 300; // out of reach, so the kick doesn't stun red
+      m.blue.x = 500;
+      const p = situational({ legCounter: 'body' })(seed);
+      for (let i = 0; i < 40; i++) {
+        const red = p(m, i);
+        expect(red.block, `seed ${seed}`).not.toBe('arm');
+        if (red.block === 'leg') knees++;
+        fightStep(m, { red: NO_INPUT, blue: i === 0 ? { ...NO_INPUT, attack: 'body' } : NO_INPUT });
+      }
+    }
+    expect(knees).toBeGreaterThan(0);
   });
 });

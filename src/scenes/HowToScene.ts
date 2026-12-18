@@ -8,10 +8,10 @@ import { HOWTO_CONTROLS, HOWTO_SCORING, HOWTO_TIPS } from '../ui/copy';
 import { INK_HEX, color, text, fitView } from '../ui/style';
 
 /** Two rows of PER_ROW cards. */
-const PER_ROW = 6;
+const PER_ROW = 5;
 const CELL_W = 196;
 const CELL_H = 192;
-/** Left edge of the tips, near the move cards' left edge: the longest tip (about 910 px) must end before the Back button (x ≈ 1030). */
+/** Left edge of the tips, left of the move cards: the longest tip (about 910 px) must end before the Back button (x ≈ 1030). */
 const TIPS_X = 60;
 const PUPPET_SCALE = 0.5;
 

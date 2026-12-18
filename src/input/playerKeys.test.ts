@@ -24,11 +24,11 @@ describe('PlayerKeys', () => {
     expect(p.read(1).attack).toBeNull();
   });
 
-  it('up with a kick key throws its stage 3 kick', () => {
+  it('up with C throws the axe kick', () => {
     const { p, press, hold } = setup();
     hold('ArrowUp');
-    press('KeyX');
-    expect(p.read(1).attack).toBe('front');
+    press('KeyC');
+    expect(p.read(1).attack).toBe('axe');
   });
 
   it('a held arrow walks forward or back by facing', () => {

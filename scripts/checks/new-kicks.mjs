@@ -1,11 +1,11 @@
-// Visual check: each stage 3 kick (↑+X front, ↑+C axe, ↑+V side) at its strike, against a still opponent.
+// Visual check: each ↑ kick (↑+C axe) at its strike, against a still opponent.
 // node scripts/check.mjs "http://localhost:5173/?ai=off" scripts/checks/new-kicks.mjs
-const KICKS = [['KeyX', 'front'], ['KeyC', 'axe'], ['KeyV', 'sideKick']];
+const KICKS = [['KeyC', 'axe']];
 export default async (page, shot) => {
   await page.waitForTimeout(1200);
   await page.keyboard.press('Enter'); // Start
   await page.waitForFunction(() => window.__tkd?.match.phase === 'fight', null, { timeout: 8000 });
-  // Walk in to a gap where all three reach.
+  // Walk in to a gap where it reaches.
   await page.keyboard.down('ArrowRight');
   await page.waitForFunction(() => window.__tkd.match.blue.x - window.__tkd.match.red.x <= 140, null, { timeout: 5000 });
   await page.keyboard.up('ArrowRight');
