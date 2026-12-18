@@ -4,7 +4,7 @@ import type { MoveId } from '../logic/types';
 import { HURT_BOXES } from '../logic/hits';
 import { SHAPES, pathBounds } from './parts';
 import { MOVE_POSES, POSES, type Pose, type PoseName } from './poses';
-import { RIG, footPoints, headToHip, lowestFootY, strikeGap, torsoToHip, type Rig, type Vec } from './rig';
+import { RIG, footPoints, handPoint, headToHip, lowestFootY, strikeGap, torsoToHip, type Rig, type Vec } from './rig';
 
 /** Today's skeleton, frozen: the art before the new fighter look. */
 const TODAY_RIG: Rig = {
@@ -16,7 +16,7 @@ const KICKS = ['body', 'head', 'push', 'axe'] as const satisfies readonly MoveId
 type Kick = (typeof KICKS)[number];
 
 /** Drawn after the old figure was replaced, so there are no old numbers for them. */
-const BACK_POSES = ['backTurn', 'backTuck', 'backKick'] as const satisfies readonly PoseName[];
+const BACK_POSES = ['backKick'] as const satisfies readonly PoseName[];
 type OldPose = Exclude<PoseName, (typeof BACK_POSES)[number]>;
 
 /**
@@ -72,11 +72,16 @@ describe('rig joint sums', () => {
     expect(turned.y).toBeCloseTo(-100, 6);
   });
 
-  it('a pose seen from behind is mirrored and narrowed, but dx still moves it forward', () => {
-    const p: Pose = { ...ZERO, dx: 5, back: { hx: -9, hy: -110 }, sq: 0.5 };
-    expect(footPoints(p, 'near', TODAY_RIG).toe.x).toBeCloseTo(5 - 31 * 0.5, 6);
-    expect(headToHip(p, { x: 0, y: 0 }, TODAY_RIG).x).toBeCloseTo(5 + 9 * 0.5, 6);
+  it('a pose seen from behind is mirrored, but dx still moves it forward', () => {
+    const p: Pose = { ...ZERO, dx: 5, yaw: 180, head: { x: -9, y: -110 } };
+    expect(footPoints(p, 'near', TODAY_RIG).toe.x).toBeCloseTo(5 - 31, 6);
+    expect(headToHip(p, { x: 0, y: 0 }, TODAY_RIG).x).toBeCloseTo(5 + 9, 6);
     expect(headToHip(p, { x: 0, y: 0 }, TODAY_RIG).y).toBeCloseTo(-110, 6);
+  });
+
+  it('the ankle is above the sole, and the hand at the end of the arm', () => {
+    expect(footPoints(ZERO, 'near', TODAY_RIG).ankle).toEqual({ x: 0, y: 115 });
+    expect(handPoint(ZERO, 'near', TODAY_RIG)).toEqual({ x: 2, y: -66 + 40 + 43 });
   });
 
   it('strikeGap is the nearest of heel, toe and instep to the strike point', () => {

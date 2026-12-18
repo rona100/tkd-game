@@ -2,7 +2,8 @@ import Phaser from 'phaser';
 import type { Side } from '../logic/types';
 import { PART_BOXES, TEX_SCALE, shapeOf, type PartKey } from './parts';
 import type { Pose } from './poses';
-import { RIG, figureWidth, headJoint } from './rig';
+import { RIG, mirror } from './rig';
+import { viewAt } from './view';
 
 type Joint = 'fT' | 'fS' | 'fF' | 'nT' | 'nS' | 'nF' | 't' | 'h' | 'faU' | 'faF' | 'naU' | 'naF';
 
@@ -12,8 +13,8 @@ export class Puppet {
   /** Ground shadow; add it to a layer under both fighters. */
   readonly shadow: Phaser.GameObjects.Ellipse;
   private readonly j = {} as Record<Joint, Phaser.GameObjects.Container>;
-  private readonly torsoImage: Phaser.GameObjects.Image;
-  private seenFromBehind = false;
+  /** Each joint's own drawing. */
+  private readonly images = {} as Record<Joint, Phaser.GameObjects.Image>;
 
   constructor(private readonly scene: Phaser.Scene, private readonly team: Side) {
     this.root = new Phaser.GameObjects.Container(scene);
@@ -34,7 +35,6 @@ export class Puppet {
       return upper;
     };
     const torso = this.joint('t', 0, 0, `torso-${team}`);
-    this.torsoImage = torso.getAt<Phaser.GameObjects.Image>(0);
     torso.addAt(arm('fa', 'far'), 0); // far arm behind the torso
     torso.add(this.joint('h', RIG.head.x, RIG.head.y, `head-${team}`));
     torso.add(arm('na', 'near'));
@@ -49,23 +49,42 @@ export class Puppet {
       .setScale(1 / TEX_SCALE);
     const c = new Phaser.GameObjects.Container(this.scene, x, y, [img]);
     this.j[name] = c;
+    this.images[name] = img;
     return c;
   }
 
-  /** The back view swaps the torso's drawing and puts the head in front of the near arm. */
-  private setView(fromBehind: boolean): void {
-    if (fromBehind === this.seenFromBehind) return;
-    this.seenFromBehind = fromBehind;
-    const key: PartKey = fromBehind ? `torso-back-${this.team}` : `torso-${this.team}`;
-    this.torsoImage.setTexture(key);
-    this.j.t.bringToTop(fromBehind ? this.j.h : this.j.naU);
+  /** Shows a drawing at a joint, at a fraction of its size across or along the limb. */
+  private show(joint: Joint, key: PartKey, width = 1, length = 1): void {
+    const img = this.images[joint];
+    if (img.texture.key !== key) img.setTexture(key);
+    img.setScale(width / TEX_SCALE, length / TEX_SCALE);
+  }
+
+  /** Everything that depends on how far round the body is. Set on every call, so nothing carries over from the last pose. */
+  private setView(p: Pose): void {
+    const v = viewAt(p.yaw ?? 0);
+    const team = this.team;
+    this.show('t', v.torso === 'front' ? `torso-${team}` : `torso-${v.torso}-${team}`, v.torsoWidth);
+    this.show('h', v.head === 'side' ? `head-${team}` : `head-${v.head}-${team}`, v.headWidth);
+    for (const [side, cloth, sign] of [['f', 'far', -1], ['n', 'near', 1]] as const) {
+      this.show(`${side}F`, v.foot === 'heel' ? `foot-heel-${cloth}` : `foot-${cloth}`, v.footWidth);
+      this.j[`${side}T`].x = sign * v.hip;
+      this.j[`${side}aU`].x = v.shoulder[cloth];
+      this.show(`${side}aU`, `upper-${cloth}`, 1, v.upper);
+      this.j[`${side}aF`].y = RIG.upperArm * v.upper;
+      this.show(`${side}aF`, `fore-${cloth}-${team}`, 1, v.fore);
+    }
+    const head = p.head ?? RIG.head;
+    this.j.h.setPosition(head.x, head.y);
+    const { faU, naU, h } = this.j;
+    const torso = this.images.t;
+    const order = { around: [faU, torso, h, naU], behind: [faU, naU, torso, h], back: [faU, torso, naU, h] }[v.arms];
+    for (const part of order) this.j.t.bringToTop(part);
   }
 
   setPose(p: Pose, x: number, hipY: number, facing: 1 | -1): void {
-    this.setView(p.back !== undefined);
-    const head = headJoint(p);
-    this.j.h.setPosition(head.x, head.y);
-    this.root.setPosition(x + p.dx * facing, hipY + p.dy).setScale(facing * RIG.scale * figureWidth(p), RIG.scale);
+    this.setView(p);
+    this.root.setPosition(x + p.dx * facing, hipY + p.dy).setScale(facing * mirror(p) * RIG.scale, RIG.scale);
     this.shadow.setPosition(x - 4 * facing, hipY + 116);
     for (const k of Object.keys(this.j) as Joint[]) this.j[k].setAngle(p[k]);
   }

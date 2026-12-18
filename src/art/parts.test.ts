@@ -19,8 +19,8 @@ describe('partSvg', () => {
     expect(partSvg('fore-near-red')).toContain('#e8322f');
   });
 
-  it('builds all 18 parts', () => {
-    expect(ALL_PART_KEYS).toHaveLength(18);
+  it('builds all 28 parts', () => {
+    expect(ALL_PART_KEYS).toHaveLength(28);
     for (const k of ALL_PART_KEYS) expect(partSvg(k)).toMatch(/^<svg[\s\S]*<\/svg>$/);
   });
 });

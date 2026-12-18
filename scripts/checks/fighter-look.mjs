@@ -61,11 +61,10 @@ export default async (page, shot) => {
     console.log(`PASS: strike-${id}`);
   }
 
-  // Wind-ups: the chamber (0.6 of a kick's wind-up), the axe kick's raised leg (0.7), and the back
-  // kick's narrowing front view (0.1), turned back (0.35) and raised knee (0.65).
+  // Wind-ups: the chamber (0.6 of a kick's wind-up) and the axe kick's raised leg (0.7). The back
+  // kick's turn has its own check: back-kick-turn.mjs.
   const WINDUPS = [
     ['windup-body-chamber', 'KeyX', false, 0.6], ['windup-axe-raise', 'KeyC', true, 0.7],
-    ['windup-back-narrow', 'KeyX', true, 0.1], ['windup-back-turn', 'KeyX', true, 0.35], ['windup-back-tuck', 'KeyX', true, 0.65],
   ];
   for (const [name, key, up, at] of WINDUPS) {
     await settle(page);

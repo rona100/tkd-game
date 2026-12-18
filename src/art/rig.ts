@@ -1,5 +1,6 @@
 import type { MoveDef } from '../logic/types';
 import type { Pose } from './poses';
+import { SHOULDER_X, viewAt } from './view';
 
 /** A point in the figure's space: forward is +x, down is +y. */
 export interface Vec { x: number; y: number }
@@ -27,7 +28,7 @@ export interface Rig {
  * so the head guard stays inside the head hit area.
  */
 export const RIG: Rig = {
-  thigh: 68, shin: 64, shoulder: { x: 2, y: -80 }, head: { x: 2, y: -108 }, upperArm: 42,
+  thigh: 68, shin: 64, shoulder: { x: SHOULDER_X, y: -80 }, head: { x: 2, y: -108 }, upperArm: 42,
   sole: { heel: -13, toe: 35, y: 9 }, scale: 0.875,
 };
 
@@ -40,22 +41,36 @@ const rot = (v: Vec, deg: number): Vec => {
 };
 const add = (a: Vec, b: Vec): Vec => ({ x: a.x + b.x, y: a.y + b.y });
 
-/** The figure's drawn width, negative when seen from behind (the back view is mirrored). */
-export const figureWidth = (p: Pose): number => (p.back ? -1 : 1) * (p.sq ?? 1);
-
-/** The head joint in torso space: the back view sets its own for each pose. */
-export const headJoint = (p: Pose, rig: Rig = RIG): Vec => (p.back ? { x: p.back.hx, y: p.back.hy } : rig.head);
+/** -1 for a figure seen from behind (it is drawn mirrored), otherwise 1. */
+export const mirror = (p: Pose): 1 | -1 => (viewAt(p.yaw ?? 0).mirrored ? -1 : 1);
 
 /** A point in the figure's (unscaled) space, placed in hip space: scaled, then moved by the pose's offset. */
-const toHip = (p: Pose, v: Vec, rig: Rig): Vec => ({ x: p.dx + rig.scale * figureWidth(p) * v.x, y: p.dy + rig.scale * v.y });
+const toHip = (p: Pose, v: Vec, rig: Rig): Vec => ({ x: p.dx + rig.scale * mirror(p) * v.x, y: p.dy + rig.scale * v.y });
 
-/** One leg's heel, toe and instep, hip-relative. */
-export function footPoints(p: Pose, leg: 'far' | 'near', rig: Rig = RIG): { heel: Vec; toe: Vec; instep: Vec } {
+/** The heel view's sole, in foot space. */
+const HEEL_HALF = 9;
+
+/** One leg's ankle, heel, toe and instep, hip-relative. */
+export function footPoints(p: Pose, leg: 'far' | 'near', rig: Rig = RIG): { ankle: Vec; heel: Vec; toe: Vec; instep: Vec } {
+  const view = viewAt(p.yaw ?? 0);
   const [T, S, F] = leg === 'near' ? [p.nT, p.nS, p.nF] : [p.fT, p.fS, p.fF];
-  const ankle = add(rot({ x: 0, y: rig.thigh }, T), rot({ x: 0, y: rig.shin }, T + S));
+  const hip = { x: leg === 'near' ? view.hip : -view.hip, y: 0 };
+  const ankle = add(hip, add(rot({ x: 0, y: rig.thigh }, T), rot({ x: 0, y: rig.shin }, T + S)));
   const at = (v: Vec) => toHip(p, add(ankle, rot(v, T + S + F)), rig);
-  const { heel, toe, y } = rig.sole;
-  return { heel: at({ x: heel, y }), toe: at({ x: toe, y }), instep: at({ x: (heel + toe) / 2, y: -8 }) };
+  const { y } = rig.sole;
+  const [heel, toe] = view.foot === 'heel' ? [-HEEL_HALF, HEEL_HALF] : [rig.sole.heel * view.footWidth, rig.sole.toe * view.footWidth];
+  return { ankle: at({ x: 0, y: 0 }), heel: at({ x: heel, y }), toe: at({ x: toe, y }), instep: at({ x: (heel + toe) / 2, y: -8 }) };
+}
+
+/** Elbow to the middle of the glove. */
+const FOREARM = 43;
+
+/** One hand, hip-relative. */
+export function handPoint(p: Pose, arm: 'far' | 'near', rig: Rig = RIG): Vec {
+  const view = viewAt(p.yaw ?? 0);
+  const [U, F] = arm === 'near' ? [p.naU, p.naF] : [p.faU, p.faF];
+  const elbow = add({ x: view.shoulder[arm], y: rig.shoulder.y }, rot({ x: 0, y: rig.upperArm * view.upper }, U));
+  return torsoToHip(p, add(elbow, rot({ x: 0, y: FOREARM * view.fore }, U + F)), rig);
 }
 
 /** The lowest point (largest y) of both feet's heel and toe. */
@@ -80,5 +95,5 @@ export function torsoToHip(p: Pose, v: Vec, rig: Rig = RIG): Vec {
 
 /** A point in head space, in hip space. */
 export function headToHip(p: Pose, v: Vec, rig: Rig = RIG): Vec {
-  return toHip(p, rot(add(headJoint(p, rig), rot(v, p.h)), p.t), rig);
+  return toHip(p, rot(add(p.head ?? rig.head, rot(v, p.h)), p.t), rig);
 }

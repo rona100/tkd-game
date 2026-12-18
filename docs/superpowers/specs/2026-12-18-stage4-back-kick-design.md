@@ -85,7 +85,7 @@ A test makes sure hitting back works at least 1.3 times as often after a knee bl
 - One neck drawing serves all three back poses, because the head covers its top. The protector ends 1 higher than in the reference, as the front one does.
 - The scoring line in How to play adds "back kick 4".
 - The final report gives the numbers measured for this design: 13, 40, 36 and 6 wins of 40, and 0.84 against 0.65 for hitting back. As the fast kick after a knee block it lands 80-86% of the time.
-- After the branch review: the fast kick's wind-up starts from the raised knee instead of dropping to guard first, and when a round ends in the middle of the turn the frozen fighter is drawn at full width (fighters don't move between rounds, so a thin figure stayed on screen for 2.5 s).
+- After the branch review: the fast kick's wind-up starts from the raised knee instead of dropping to guard first, and when a round ends in the middle of the turn the frozen fighter is drawn at full width (fighters don't move between rounds, so a thin figure stayed on screen for 2.5 s). The real turn below replaced both: nothing is drawn thin any more, and the raised foot comes down to turn on.
 
 ## Addendum: a real turn (2026-12-18)
 
@@ -118,3 +118,5 @@ Status: approved by the user on 2026-12-18, after choosing it from a moving samp
 - Tests: no joint jumps from one step to the next, in the normal, fast and missed kick; the front foot stays in place while the body turns; a foot is always on the mat; the kick starts at guard and passes through the approved strike; the figure is never squeezed thin.
 - Browser: shots of the turning steps for red and blue, at normal and double sharpness.
 - The user plays it.
+
+**As built (2026-12-18).** A pose carries only how far round the body is; the drawings, offsets and draw order follow from that (`src/art/view.ts`), and the path through the turn is in `src/art/turn.ts`. The farthest any foot or hand moves in one step is 32 units in the normal kick and 60 in the fast one (the body kick's foot: 47). The front foot slides at most 1.7 units in a step, as the fighter leans into the strike. The shoe is drawn over the trouser leg from behind too, as everywhere else in the game.

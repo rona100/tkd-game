@@ -1,6 +1,8 @@
 import { MOVES } from '../logic/moves';
 import { BLOCKS } from '../logic/blocks';
 import type { BlockId, FighterState, MoveId } from '../logic/types';
+import type { Vec } from './rig';
+import { turnBackPath, turnPath } from './turn';
 
 /** Joint angles in degrees, plus a small body offset (dx forward, dy down). */
 export interface Angles {
@@ -11,15 +13,15 @@ export interface Angles {
 
 export interface Pose extends Angles {
   /**
-   * Seen from behind: the figure is drawn mirrored, with the back of the dobok and protector, so its
-   * angles are mirrored too (dx is still forward). (hx, hy) is the head joint in torso space.
+   * How far the body has turned: 0 (when absent) faces the opponent, 180 faces away. From 90 on, the
+   * figure is drawn mirrored, so its angles are mirrored too (dx is still forward). See viewAt.
    */
-  back?: { hx: number; hy: number };
-  /** The figure's drawn width; 1 when absent. A turning fighter is narrower. */
-  sq?: number;
+  yaw?: number;
+  /** The head joint in torso space, when it isn't the rig's. */
+  head?: Vec;
 }
 
-export type PoseName = 'guard' | 'guardB' | 'block' | 'punch' | 'body' | 'head' | 'push' | 'step' | 'hit' | 'chamber' | 'legBlock' | 'axe' | 'axeRaise' | 'backTurn' | 'backTuck' | 'backKick';
+export type PoseName = 'guard' | 'guardB' | 'block' | 'punch' | 'body' | 'head' | 'push' | 'step' | 'hit' | 'chamber' | 'legBlock' | 'axe' | 'axeRaise' | 'backKick';
 
 export const POSES: Record<PoseName, Pose> = {
   guard: { dx: 0, dy: 0, t: 5, h: -5, fT: 25, fS: -10, fF: -3, nT: -20, nS: 18, nF: 2, faU: -20, faF: -120, naU: -40, naF: -100 },
@@ -35,23 +37,23 @@ export const POSES: Record<PoseName, Pose> = {
   axeRaise: { dx: 2, dy: -6, t: -24, h: 18, fT: 10, fS: 0, fF: -8, nT: -172, nS: 0, nF: 10, faU: 20, faF: -130, naU: 45, naF: -60 },
   axe: { dx: 8, dy: -4, t: -14, h: 12, fT: 10, fS: 0, fF: -8, nT: -140, nS: 45, nF: 35, faU: 15, faF: -130, naU: 35, naF: -70 },
   chamber: { dx: 6, dy: -2, t: -8, h: 8, fT: 6, fS: 0, fF: -6, nT: -75, nS: 110, nF: 90, faU: 10, faF: -125, naU: 20, naF: -90 },
-  // The back kick, seen from behind: turning, knee up, and the heel straight back into the protector.
-  backTurn: { dx: 4, dy: 3.1, t: 8, h: -8, fT: -22, fS: 20, fF: 2, nT: 18, nS: 6, nF: -24, faU: -30, faF: -125, naU: -25, naF: -120, back: { hx: -4, hy: -110 }, sq: 0.8 },
-  backTuck: { dx: 2, dy: -0.7, t: 24, h: -14, fT: -8, fS: 10, fF: -2, nT: -38, nS: 118, nF: -8, faU: -32, faF: -125, naU: -15, naF: -120, back: { hx: -9, hy: -110 } },
-  backKick: { dx: 22, dy: 0, t: 45, h: -20, fT: -12, fS: 14, fF: -2, nT: 95, nS: -4, nF: -10, faU: -35, faF: -125, naU: -10, naF: -120, back: { hx: -14, hy: -110 } },
+  // The back kick's strike, seen from behind: the heel straight back into the protector. turn.ts gets there.
+  backKick: { dx: 22, dy: 0, t: 45, h: -20, fT: -12, fS: 14, fF: -2, nT: 95, nS: -4, nF: -10, faU: -35, faF: -125, naU: -10, naF: -120, yaw: 180, head: { x: -14, y: -110 } },
 };
 
 /** The pose each block holds. */
 export const BLOCK_POSES: Record<BlockId, PoseName> = { arm: 'block', leg: 'legBlock' };
 
 type Keys = [number, PoseName][];
+/** The poses of one phase of a move: keys to ease between, or a path of its own (u from 0 to 1). */
+type Path = Keys | ((u: number) => Pose);
 
 export interface MovePoses {
-  windup: Keys;
+  windup: Path;
   /** The fast counter kick's wind-up, when it isn't just `windup` from the chamber on (fromChamber). */
-  fastWindup?: Keys;
+  fastWindup?: Path;
   strike: PoseName;
-  recovery: Keys;
+  recovery: Path;
   /** Speed lines for the striking foot: sweeping up to it, straight along the leg, or none (hand strikes). */
   speedLines: 'sweep' | 'straight' | null;
 }
@@ -64,13 +66,13 @@ export const MOVE_POSES: Record<MoveId, MovePoses> = {
   push: kick('push'),
   // The leg swings up straight, then comes down on the head: no chamber.
   axe: { speedLines: 'sweep', windup: [[0, 'guard'], [0.7, 'axeRaise'], [1, 'axe']], strike: 'axe', recovery: [[0, 'axe'], [1, 'guard']] },
-  // The fighter turns away, lifts the knee and drives the heel straight back, then turns to face front again.
+  // The whole body turns away on the front foot, the rear knee comes up and the heel drives straight back.
   backKick: {
     speedLines: 'straight',
-    windup: [[0, 'guard'], [0.35, 'backTurn'], [0.65, 'backTuck'], [1, 'backKick']],
-    fastWindup: [[0, 'legBlock'], [0.35, 'backTurn'], [0.65, 'backTuck'], [1, 'backKick']],
+    windup: turnPath(POSES.guard, POSES.backKick),
+    fastWindup: turnPath(POSES.legBlock, POSES.backKick),
     strike: 'backKick',
-    recovery: [[0, 'backKick'], [0.4, 'backTurn'], [1, 'guard']],
+    recovery: turnBackPath(POSES.guard, POSES.backKick),
   },
 };
 
@@ -87,7 +89,8 @@ function kick(strike: PoseName): MovePoses {
  * A fast counter kick starts from the raised knee, so it doesn't snap down to guard first.
  * Keys without a chamber pose are left as they are.
  */
-function fromChamber(keys: Keys): Keys {
+function fromChamber(keys: Path): Path {
+  if (typeof keys === 'function') return keys;
   const at = keys.findIndex(([, name]) => name === 'chamber');
   if (at < 0) return keys;
   const u0 = keys[at][0];
@@ -96,37 +99,14 @@ function fromChamber(keys: Keys): Keys {
 
 export const ease = (u: number): number => u * u * (3 - 2 * u);
 
-const mix = (a: number, b: number, u: number): number => a + (b - a) * u;
-
-/** How narrow the figure gets at the middle of a turn, where the view swaps. */
-const THINNEST = 0.12;
-
-/** The pose `u` of the way from `a` to `b`. Between a front and a back view, the figure turns. */
-export function lerpPose(a: Pose, b: Pose, u: number): Pose {
-  if (!a.back !== !b.back) return turnPose(a, b, u);
-  const { back: backA, sq: sqA, ...angles } = a;
-  const out: Pose = { ...angles };
-  for (const k of Object.keys(angles) as (keyof Angles)[]) out[k] = mix(a[k], b[k], u);
-  if (backA && b.back) out.back = { hx: mix(backA.hx, b.back.hx, u), hy: mix(backA.hy, b.back.hy, u) };
-  if (sqA !== undefined || b.sq !== undefined) out.sq = mix(sqA ?? 1, b.sq ?? 1, u);
+export function lerpPose(a: Angles, b: Angles, u: number): Pose {
+  const out = {} as Angles;
+  for (const k of Object.keys(a) as (keyof Angles)[]) out[k] = a[k] + (b[k] - a[k]) * u;
   return out;
 }
 
-/**
- * A flat figure's turn: `a` narrows, the view swaps at the thinnest point, and `b` widens. The two
- * views' angles are mirrored, so they are never mixed; only the body's offset moves evenly.
- */
-function turnPose(a: Pose, b: Pose, u: number): Pose {
-  const p = u < 0.5 ? a : b;
-  return {
-    ...p,
-    dx: mix(a.dx, b.dx, u),
-    dy: mix(a.dy, b.dy, u),
-    sq: (p.sq ?? 1) * Math.max(THINNEST, Math.abs(1 - 2 * u)),
-  };
-}
-
-function keyed(keys: Keys, u: number): Pose {
+function keyed(keys: Path, u: number): Pose {
+  if (typeof keys === 'function') return keys(u);
   for (let i = 0; i < keys.length - 1; i++) {
     const [u0, p0] = keys[i];
     const [u1, p1] = keys[i + 1];
@@ -137,16 +117,8 @@ function keyed(keys: Keys, u: number): Pose {
 
 const BOUNCE_PERIOD = 0.9;
 
-/**
- * The only bridge from game state to the art: which pose to draw for a fighter. `frozen`: the fight has
- * stopped (a round's end), so a fighter caught turning stands at full width instead of staying a sliver.
- */
-export function poseFor(f: FighterState, timeSec: number, frozen = false): Pose {
-  const p = livePose(f, timeSec);
-  return frozen && p.sq !== undefined ? { ...p, sq: 1 } : p;
-}
-
-function livePose(f: FighterState, timeSec: number): Pose {
+/** The only bridge from game state to the art: which pose to draw for a fighter. */
+export function poseFor(f: FighterState, timeSec: number): Pose {
   switch (f.action) {
     case 'attack': {
       const m = MOVES[f.move!];

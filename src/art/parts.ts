@@ -119,6 +119,57 @@ const torsoBack = (team: Side) => {
     shaded(SHAPES.beltBack, TONES.belt);
 };
 
+/** A path part-way between two with the same commands. */
+function between(a: string, b: string, u: number): string {
+  const to = (b.match(/-?\d*\.?\d+/g) ?? []).map(Number);
+  let i = 0;
+  return a.replace(/-?\d*\.?\d+/g, (n) => String(+(+n + (to[i++] - +n) * u).toFixed(2)));
+}
+
+/**
+ * The trunk part-way round, turned away to the right. `u`: how far its outline is from the front's to
+ * the back's; `gap`: the middle of the protector's back opening (0 is straight behind).
+ */
+const torsoTurning = (team: Side, u: number, gap: number, knot: boolean) => {
+  const t = TEAM[team];
+  const [l, r] = [gap - 4, gap + 4];
+  const dobok = { o: between(SHAPES.dobok.o, SHAPES.dobokBack.o, u), s: between(SHAPES.dobok.s, SHAPES.dobokBack.s, u) };
+  const strap = (y: number) => line(`M${l - 3},${y} L${r + 3},${y} L${r + 3},${y + 5} L${l - 3},${y + 5} Z`, INK, 1.2, t.s);
+  // The far half of the protector is only a sliver, and gone once the opening is at the edge.
+  const farHalf = `M-23.5,-45 C-24,-58 -20,-68 ${Math.min(-12, l - 1)},-72 L${l},-72 C${l - 1},-50 ${l - 1},-26 ${l},-5 L-21.5,-5 C-22.5,-18 -23.5,-32 -23.5,-45 Z`;
+  const nearHalf: Shape = {
+    o: `M24,-45 C24,-59 19,-69 12,-72 L${r},-72 C${r + 1},-50 ${r + 1},-26 ${r},-5 L22.5,-5 C23.5,-18 24,-32 24,-45 Z`,
+    s: `M${r},-72 L${r + 5},-72 C${r + 5},-50 ${r + 6},-26 ${r + 5},-5 L${r},-5 C${r + 1},-26 ${r + 1},-50 ${r},-72 Z`,
+  };
+  return shaded(dobok, TONES.cloth) +
+    shaded({ o: 'M-7,-80 L-6,-102 L8,-102 L8,-80 Z', s: 'M-7,-80 L-6,-102 L-1,-102 L-1,-80 Z' }, TONES.skin) +
+    line('M-9,-84 C-3,-87 5,-87 10,-84', INK, 4.5) +
+    (l > -20 ? dot(farHalf, t.s) + line(farHalf, INK, OUTLINE) : '') + shaded(nearHalf, t) + strap(-61) + strap(-33) +
+    line(`M${r + 6},-72 C${r + 4},-78 4,-82 3,-85`, INK, 3.5) +
+    shaded({ o: 'M-21,-3 L23,-3 L23,6 L-21,6 Z' }, TONES.belt) +
+    (knot ? dot('M20,-5 L27,-5 L27,7 L20,7 Z', TONES.belt.b) + dot('M22,7 L28,24 L32,22 L27,6 Z', TONES.belt.b) : '');
+};
+
+/** The head from straight behind: the guard's seam, straps and buckle, no face. */
+const headBack = (team: Side) => shaded({
+  o: 'M-16.5,3 C-18,-11 -12,-23 0,-23 C12,-23 18,-11 16.5,3 C15.5,12 9,17 0,17 C-9,17 -15.5,12 -16.5,3 Z',
+  s: 'M-16.5,3 C-18,-11 -12,-23 -3,-23 C-11,-14 -12,8 -5,16.5 C-11,15.5 -15.5,11 -16.5,3 Z',
+  h: 'M5,-21 C12,-19 15,-12 15.5,-5 L13.5,-4 C12.5,-11 10,-17 4,-19 Z',
+  l: 'M-15.5,0 C-7,4 7,4 15.5,0 M-14,8 C-6,12 6,12 14,8 M0,-22 L0,2',
+}, TEAM[team]) + line('M-4,3.5 L4,3.5 L4,10.5 L-4,10.5 Z', INK, 1.2, TEAM[team].s);
+
+/** The head from behind, turned a quarter: mostly guard, with a sliver of cheek and nose. */
+const headQuarter = (team: Side) =>
+  shaded({ o: 'M8,-11 C13,-12 16,-9 16.5,-4 C18,-1 19.5,1 18.5,3 C18.5,7 17.5,12 13,14.5 L6,14 Z' }, TONES.skin) +
+  shaded({
+    o: 'M-16.5,5 C-18,-9 -13,-22 0,-23 C10,-24 16.5,-19 16.5,-11 C13,-11 11.5,-8 12,-3 C12.5,3 12.5,9 10.5,14.5 C7,17 2,17.5 -2,17 C-9,16.5 -15.5,12 -16.5,5 Z',
+    s: 'M-16.5,5 C-18,-9 -13,-22 -4,-23 C-12,-14 -12,8 -5,16.5 C-11,15 -15.5,11 -16.5,5 Z',
+    l: 'M-12,-13 C-5,-18 4,-19 11,-16 M-15.5,0 C-11,3 -6,4 0,3',
+  }, TEAM[team]) +
+  line(circlePath(5.5, 2, 4), INK, 1.4, TEAM[team].s) + dot(circlePath(5.5, 2, 1.6), INK); // ear vent
+
+const HEEL: Shape = { o: 'M-8.5,-6 C-4,-9.5 4,-9.5 8.5,-6 C10.5,-1 11,5 9,9 L-9,9 C-11,5 -10.5,-1 -8.5,-6 Z', s: 'M-10,3 L10,3 C10.3,6 10,8 9,9 L-9,9 C-10,8 -10.3,6 -10,3 Z', l: 'M0,-8 L0,2' };
+
 const head = (team: Side) => {
   const t = TEAM[team];
   return shaded(SHAPES.skull, TONES.skin) +
@@ -133,9 +184,14 @@ const head = (team: Side) => {
 };
 
 export type PartKey =
+  | TurnKey
   | 'thigh-near' | 'thigh-far' | 'shin-near' | 'shin-far' | 'foot-near' | 'foot-far' | 'upper-near' | 'upper-far'
   | 'fore-near-red' | 'fore-far-red' | 'fore-near-blue' | 'fore-far-blue'
   | 'torso-red' | 'torso-blue' | 'torso-back-red' | 'torso-back-blue' | 'head-red' | 'head-blue';
+
+/** What shows as a fighter turns: see viewAt (view.ts). */
+type TurnKey =
+  | `torso-${'side' | 'quarter'}-${Side}` | `head-${'quarter' | 'back'}-${Side}` | 'foot-heel-near' | 'foot-heel-far';
 
 type PartShape = 'thigh' | 'shin' | 'foot' | 'upper' | 'fore' | 'torso' | 'head';
 
@@ -173,6 +229,16 @@ const FRAGMENTS: Record<PartKey, () => string> = {
   'torso-blue': () => torso('blue'),
   'torso-back-red': () => torsoBack('red'),
   'torso-back-blue': () => torsoBack('blue'),
+  'torso-side-red': () => torsoTurning('red', 0.35, -17, true),
+  'torso-side-blue': () => torsoTurning('blue', 0.35, -17, true),
+  'torso-quarter-red': () => torsoTurning('red', 0.7, -8, false),
+  'torso-quarter-blue': () => torsoTurning('blue', 0.7, -8, false),
+  'head-quarter-red': () => headQuarter('red'),
+  'head-quarter-blue': () => headQuarter('blue'),
+  'head-back-red': () => headBack('red'),
+  'head-back-blue': () => headBack('blue'),
+  'foot-heel-near': () => shaded(HEEL, TONES.foot),
+  'foot-heel-far': () => shaded(HEEL, TONES.footF),
   'head-red': () => head('red'),
   'head-blue': () => head('blue'),
 };

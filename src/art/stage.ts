@@ -25,11 +25,11 @@ export class Stage {
     this.arena.add([drawArena(scene), shadows, this.speed.red.gfx, this.speed.blue.gfx, this.puppets.red.root, this.puppets.blue.root]);
   }
 
-  /** Poses both puppets for the fighters' states. `frozen`: the fight has stopped, so no pose will finish its turn. */
-  draw(fighters: Record<Side, FighterState>, timeMs: number, frozen = false): void {
+  /** Poses both puppets for the fighters' states. */
+  draw(fighters: Record<Side, FighterState>, timeMs: number): void {
     for (const side of ['red', 'blue'] as const) {
       const f = fighters[side];
-      this.puppets[side].setPose(poseFor(f, timeMs / 1000, frozen), f.x, HIP_Y, f.facing);
+      this.puppets[side].setPose(poseFor(f, timeMs / 1000), f.x, HIP_Y, f.facing);
       this.speed[side].update(f);
     }
   }

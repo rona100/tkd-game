@@ -4,7 +4,7 @@ import { newFighter } from '../logic/fighter';
 import { MOVES } from '../logic/moves';
 import type { BlockId, MoveId } from '../logic/types';
 import { BLOCKS } from '../logic/blocks';
-import { BLOCK_POSES, MOVE_POSES, POSES, lerpPose, poseFor, type Pose } from './poses';
+import { BLOCK_POSES, MOVE_POSES, POSES, poseFor, type Pose } from './poses';
 
 const attacking = (move: MoveId, frame: number) => {
   const f = newFighter('red');
@@ -83,47 +83,7 @@ describe('poseFor', () => {
   });
 });
 
-describe('turning', () => {
-  it('between a front and a back pose, the view swaps halfway, at the thinnest point', () => {
-    const at = (u: number) => lerpPose(POSES.guard, POSES.backTurn, u);
-    expect(at(0.49).back).toBeUndefined();
-    expect(at(0.51).back).toEqual(POSES.backTurn.back);
-    expect(at(0.49).sq).toBeLessThanOrEqual(0.15);
-    expect(at(0.51).sq).toBeLessThanOrEqual(0.15);
-    // Each half keeps its own pose's angles: the two views' angles can't be mixed.
-    expect(at(0.49).nT).toBe(POSES.guard.nT);
-    expect(at(0.51).nT).toBe(POSES.backTurn.nT);
-    expectPose(at(0), POSES.guard);
-    expect(at(1)).toEqual(POSES.backTurn);
-  });
-
-  it('between two back poses, the head joint and the width move smoothly', () => {
-    const p = lerpPose(POSES.backTurn, POSES.backTuck, 0.5);
-    expect(p.back!.hx).toBeCloseTo(-6.5, 6);
-    expect(p.sq).toBeCloseTo(0.9, 6);
-  });
-});
-
 describe('the back kick', () => {
-  it.each([[24, 38], [12, 38], [24, 58], [12, 58]])('only swaps its view while thin (wind-up %i, recovery %i)', (windup, recovery) => {
-    const f = { ...attacking('backKick', 0), windup, recovery };
-    const poses = Array.from({ length: windup + MOVES.backKick.active + recovery }, (_, frame) => poseFor({ ...f, frame }, 0));
-    const swaps = poses.map((_, i) => i).filter((i) => i > 0 && !poses[i].back !== !poses[i - 1].back);
-    expect(swaps).toHaveLength(2); // turning there, and turning back
-    for (const i of swaps) for (const p of [poses[i - 1], poses[i]]) expect(p.sq, `step ${i}`).toBeLessThanOrEqual(0.6);
-    expectPose(poses[windup], POSES.backKick);
-  });
-
-  it('a round that ends in the middle of the turn leaves a full-width fighter, not a sliver', () => {
-    for (let frame = 0; frame < 68; frame++) {
-      const f = attacking('backKick', frame);
-      const still = poseFor(f, 0, true);
-      expect(still.sq ?? 1, `step ${frame}`).toBe(1);
-      expect(still.back, `step ${frame}`).toEqual(poseFor(f, 0).back);
-      expect(still.nT, `step ${frame}`).toBe(poseFor(f, 0).nT);
-    }
-  });
-
   it('the fast back kick starts from the raised knee; a normal one starts from guard', () => {
     const f = attacking('backKick', 0);
     expectPose(poseFor(f, 0), POSES.guard);
@@ -131,12 +91,12 @@ describe('the back kick', () => {
     expectPose(poseFor(f, 0), POSES.legBlock);
   });
 
-  it('a fighter hit in the middle of the turn faces front at full width', () => {
-    const turning = attacking('backKick', 5);
-    expect(poseFor(turning, 0).sq).toBeLessThan(1);
+  it('a fighter hit in the middle of the turn faces front at once', () => {
+    const turning = attacking('backKick', 6);
+    expect(poseFor(turning, 0).yaw).toBeGreaterThan(45);
     const p = poseFor({ ...turning, action: 'hit', move: null, stun: 20, stunTotal: 20 }, 0);
-    expect(p.back).toBeUndefined();
-    expect(p.sq ?? 1).toBe(1);
+    expect(p.yaw ?? 0).toBe(0);
+    expect(p.head).toBeUndefined();
   });
 });
 
