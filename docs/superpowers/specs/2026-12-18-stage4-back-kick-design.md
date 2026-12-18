@@ -78,3 +78,10 @@ A test makes sure hitting back works at least 1.3 times as often after a knee bl
 - New tests: the back kick's poses are seen from behind, and the swap happens only when the figure is thin.
 - Browser checks: every pose in `fighter-look.mjs`, the kick in `new-kicks.mjs`, How to play, the practice screen, sharp text.
 - The user plays it.
+
+## Addendum: as built (2026-12-18)
+
+- The kick's id is `backKick`, and it is the last row of `MOVES`. The computer picks moves by their place in the table: in any other place tried, the results differ (right after the push kick, the beginner wins only 8 of 40 against Easy).
+- One neck drawing serves all three back poses, because the head covers its top. The protector ends 1 higher than in the reference, as the front one does.
+- The scoring line in How to play adds "back kick 4".
+- The final report gives the numbers measured for this design: 13, 40, 36 and 6 wins of 40, and 0.84 against 0.65 for hitting back. As the fast kick after a knee block it lands 80-86% of the time.
