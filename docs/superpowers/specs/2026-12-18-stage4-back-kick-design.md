@@ -1,6 +1,6 @@
 # Stage 4, back kick: short design
 
-Status: the look was approved by the user on 2026-12-18 (picture below). The rest waits for the user's approval.
+Status: approved by the user on 2026-12-18, the look (picture below) and the rest, with the knee-block limit at 1.25. Plan: `docs/superpowers/plans/2026-12-18-stage4-back-kick.md`.
 
 ![Today's body kick (top) and the new back kick (bottom), step by step](images/back-kick.png)
 
@@ -68,9 +68,9 @@ No new mashing pattern wins on any level, with every kick, alone or with the kne
 - **The knee block gets a little more use:** a simulated player with 0.2 s reactions stops 0.7-0.9 attacks a match with it (0.1 today).
 - **The computer's points stay mostly body kicks:** 74% on Easy, about 90% on Medium and Hard. The back kick adds 3-9%.
 
-## For the user to decide: the knee-block check
+## Decided by the user: the knee-block check
 
-A test makes sure hitting back works at least 1.3 times as often after a knee block as after an arm block. With the back kick it is 1.29 (0.84 against 0.65; today 1.49). The knee block gets better too, but such a slow kick is easy to answer after any block. Proposal: lower the limit to 1.25. The test also has to lift the knee later against this kick, because a knee lifted at its very start comes down before the heel arrives.
+A test makes sure hitting back works at least 1.3 times as often after a knee block as after an arm block. With the back kick it is 1.29 (0.84 against 0.65; today 1.49). The knee block gets better too, but such a slow kick is easy to answer after any block. The user lowered the limit to 1.25 (2026-12-18). The test also has to lift the knee later against this kick, because a knee lifted at its very start comes down before the heel arrives.
 
 ## Checks
 
