@@ -27,7 +27,7 @@ async function thrown(page, key, up = false) {
 
 const MOVES = [
   ['KeyZ', false, 'Punch'], ['KeyX', false, 'Body kick'], ['KeyC', false, 'Head kick'], ['KeyV', false, 'Push kick'],
-  ['KeyC', true, 'Axe kick'],
+  ['KeyX', true, 'Back kick'], ['KeyC', true, 'Axe kick'],
 ];
 
 export default async (page, shot) => {

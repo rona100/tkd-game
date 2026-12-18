@@ -189,7 +189,8 @@ const REACTION = 13;
  * Leg block design, "Check", "How it is measured": red throws each move the leg block covers, at
  * every gap it reaches (from MIN_GAP, in steps of 2), then holds the arm block as soon as it can
  * (stepping back instead from a kick the arm block doesn't stop, once it has seen it for REACTION steps). Blue blocks it
- * with `block` (the arm held until the blocked event; the leg tapped on red's first step), then
+ * with `block` (the arm held until the blocked event; the leg tapped on red's first step, or
+ * later against a slow wind-up, so the knee is still up when the strike comes), then
  * throws each kick REACTION steps after the blocked event. A case lands if any of those kicks scores.
  * Returns lands / cases.
  */
@@ -209,12 +210,16 @@ export function counterRate(block: BlockId): number {
   return lands / cases;
 }
 
+/** The knee goes up this many steps before a slow move's strike (it stays up for 24). */
+const KNEE_LEAD = 12;
+
 /** One case of counterRate, with one counter kick. */
 function counterScores(block: BlockId, move: MoveId, gap: number, kick: MoveId): boolean {
   const m = newMatch();
   m.phase = 'fight';
   m.blue.x = 500;
   m.red.x = 500 - gap;
+  const kneeAt = Math.max(0, MOVES[move].windup - KNEE_LEAD);
   let blockedAt = -1;
   for (let i = 0; i < 200; i++) {
     // The attacker covers up with the arm block, but steps back from a kick it can see the arm
@@ -222,7 +227,7 @@ function counterScores(block: BlockId, move: MoveId, gap: number, kick: MoveId):
     const dodges = m.blue.action === 'attack' && m.blue.frame >= REACTION && !stops('arm', m.blue.move!);
     const red: Input = i === 0 ? { ...NO_INPUT, attack: move } : dodges ? { ...NO_INPUT, move: 'back' } : { ...NO_INPUT, block: 'arm' };
     let blue: Input = NO_INPUT;
-    if (blockedAt < 0) blue = block === 'arm' ? { ...NO_INPUT, block: 'arm' } : i === 0 ? { ...NO_INPUT, block: 'leg' } : NO_INPUT;
+    if (blockedAt < 0) blue = block === 'arm' ? { ...NO_INPUT, block: 'arm' } : i === kneeAt ? { ...NO_INPUT, block: 'leg' } : NO_INPUT;
     else if (i === blockedAt + REACTION) blue = { ...NO_INPUT, attack: kick };
     const events = fightStep(m, { red, blue });
     if (events.some((e) => e.type === 'score' && e.side === 'blue')) return true;

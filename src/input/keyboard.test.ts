@@ -37,8 +37,16 @@ describe('keysToInput', () => {
     expect(keysToInput(keys({ head: true }), 1).attack).toBe('head');
   });
 
-  it('up changes no other kick: X is still the body kick, V the push kick', () => {
-    expect(keysToInput(keys({ up: true, body: true }), 1).attack).toBe('body');
+  it('up + X is the back kick; X alone is still the body kick', () => {
+    expect(keysToInput(keys({ up: true, body: true }), 1).attack).toBe('backKick');
+    expect(keysToInput(keys({ body: true }), 1).attack).toBe('body');
+  });
+
+  it('up + X with down held still holds the arm block', () => {
+    expect(keysToInput(keys({ up: true, down: true, body: true }), 1).block).toBe('arm');
+  });
+
+  it('up changes no other kick: V is still the push kick', () => {
     expect(keysToInput(keys({ up: true, push: true }), 1).attack).toBe('push');
   });
 

@@ -10,12 +10,13 @@ export const HOWTO_CONTROLS: { keys: string; move: string; pose: PoseName | null
   { keys: 'X', move: 'Body kick', pose: 'body' },
   { keys: 'C', move: 'Head kick', pose: 'head' },
   { keys: 'V', move: 'Push kick', pose: 'push' },
+  { keys: '↑+X', move: 'Back kick', pose: 'backKick' },
   { keys: '↑+C', move: 'Axe kick', pose: 'axe' },
   { keys: 'Esc', move: 'Pause', pose: null },
 ];
 
 export const HOWTO_SCORING =
-  'Punch to the body 1, kick to the body 2, kick to the head 3. Three rounds of 60 seconds, first to win 2 rounds. A round also ends when a fighter reaches 60 points.';
+  'Punch to the body 1, kick to the body 2, kick to the head 3, back kick 4. Three rounds of 60 seconds, first to win 2 rounds. A round also ends when a fighter reaches 60 points.';
 
 export const HOWTO_TIPS = [
   'Kicks score more, but leave you open while you recover.',
@@ -32,6 +33,7 @@ export const MOVE_NAMES: Record<MoveId, string> = {
   head: 'Head kick',
   push: 'Push kick',
   axe: 'Axe kick',
+  backKick: 'Back kick',
 };
 
 export const BLOCK_NAMES: Record<BlockId, string> = { arm: 'Arm block', leg: 'Leg block' };

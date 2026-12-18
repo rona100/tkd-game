@@ -1,15 +1,27 @@
 import { MOVES } from '../logic/moves';
 import { BLOCKS } from '../logic/blocks';
 import type { BlockId, FighterState, MoveId } from '../logic/types';
+import type { Vec } from './rig';
+import { turnBackPath, turnPath } from './turn';
 
 /** Joint angles in degrees, plus a small body offset (dx forward, dy down). */
-export interface Pose {
+export interface Angles {
   dx: number; dy: number; t: number; h: number;
   fT: number; fS: number; fF: number; nT: number; nS: number; nF: number;
   faU: number; faF: number; naU: number; naF: number;
 }
 
-export type PoseName = 'guard' | 'guardB' | 'block' | 'punch' | 'body' | 'head' | 'push' | 'step' | 'hit' | 'chamber' | 'legBlock' | 'axe' | 'axeRaise';
+export interface Pose extends Angles {
+  /**
+   * How far the body has turned: 0 (when absent) faces the opponent, 180 faces away. From 90 on, the
+   * figure is drawn mirrored, so its angles are mirrored too (dx is still forward). See viewAt.
+   */
+  yaw?: number;
+  /** The head joint in torso space, when it isn't the rig's. */
+  head?: Vec;
+}
+
+export type PoseName = 'guard' | 'guardB' | 'block' | 'punch' | 'body' | 'head' | 'push' | 'step' | 'hit' | 'chamber' | 'legBlock' | 'axe' | 'axeRaise' | 'backKick';
 
 export const POSES: Record<PoseName, Pose> = {
   guard: { dx: 0, dy: 0, t: 5, h: -5, fT: 25, fS: -10, fF: -3, nT: -20, nS: 18, nF: 2, faU: -20, faF: -120, naU: -40, naF: -100 },
@@ -25,34 +37,51 @@ export const POSES: Record<PoseName, Pose> = {
   axeRaise: { dx: 2, dy: -6, t: -24, h: 18, fT: 10, fS: 0, fF: -8, nT: -172, nS: 0, nF: 10, faU: 20, faF: -130, naU: 45, naF: -60 },
   axe: { dx: 8, dy: -4, t: -14, h: 12, fT: 10, fS: 0, fF: -8, nT: -140, nS: 45, nF: 35, faU: 15, faF: -130, naU: 35, naF: -70 },
   chamber: { dx: 6, dy: -2, t: -8, h: 8, fT: 6, fS: 0, fF: -6, nT: -75, nS: 110, nF: 90, faU: 10, faF: -125, naU: 20, naF: -90 },
+  // The back kick's strike, seen from behind: the heel straight back into the protector. turn.ts gets there.
+  backKick: { dx: 22, dy: 0, t: 45, h: -20, fT: -12, fS: 14, fF: -2, nT: 95, nS: -4, nF: -10, faU: -35, faF: -125, naU: -10, naF: -120, yaw: 180, head: { x: -14, y: -110 } },
 };
 
 /** The pose each block holds. */
 export const BLOCK_POSES: Record<BlockId, PoseName> = { arm: 'block', leg: 'legBlock' };
 
 type Keys = [number, PoseName][];
+/** The poses of one phase of a move: keys to ease between, or a path of its own (u from 0 to 1). */
+type Path = Keys | ((u: number) => Pose);
 
 export interface MovePoses {
-  windup: Keys;
+  windup: Path;
+  /**
+   * The fast counter kick's wind-up, when it isn't just `windup` from the chamber on (fromChamber). It
+   * goes on from the pose `before` the kick: the knee may still be up, or already back down.
+   */
+  fastWindup?: (before: Pose) => Path;
   strike: PoseName;
-  recovery: Keys;
-  /** Draw speed lines behind the striking foot (kicks). */
-  speedLines: boolean;
+  recovery: Path;
+  /** Speed lines for the striking foot: sweeping up to it, straight along the leg, or none (hand strikes). */
+  speedLines: 'sweep' | 'straight' | null;
 }
 
 /** Every move in MOVES has an entry: windup keys, the held strike pose, recovery keys (fractions 0–1 of each phase). */
 export const MOVE_POSES: Record<MoveId, MovePoses> = {
-  punch: { windup: [[0, 'guard'], [1, 'punch']], strike: 'punch', recovery: [[0, 'punch'], [1, 'guard']], speedLines: false },
+  punch: { windup: [[0, 'guard'], [1, 'punch']], strike: 'punch', recovery: [[0, 'punch'], [1, 'guard']], speedLines: null },
   body: kick('body'),
   head: kick('head'),
   push: kick('push'),
   // The leg swings up straight, then comes down on the head: no chamber.
-  axe: { speedLines: true, windup: [[0, 'guard'], [0.7, 'axeRaise'], [1, 'axe']], strike: 'axe', recovery: [[0, 'axe'], [1, 'guard']] },
+  axe: { speedLines: 'sweep', windup: [[0, 'guard'], [0.7, 'axeRaise'], [1, 'axe']], strike: 'axe', recovery: [[0, 'axe'], [1, 'guard']] },
+  // The whole body turns away on the front foot, the rear knee comes up and the heel drives straight back.
+  backKick: {
+    speedLines: 'straight',
+    windup: turnPath(POSES.guard, POSES.backKick),
+    fastWindup: (before) => turnPath(before, POSES.backKick),
+    strike: 'backKick',
+    recovery: turnBackPath(POSES.guard, POSES.backKick),
+  },
 };
 
 function kick(strike: PoseName): MovePoses {
   return {
-    speedLines: true,
+    speedLines: 'sweep',
     windup: [[0, 'guard'], [0.6, 'chamber'], [1, strike]] as Keys,
     strike,
     recovery: [[0, strike], [0.4, 'chamber'], [1, 'guard']] as Keys,
@@ -63,7 +92,8 @@ function kick(strike: PoseName): MovePoses {
  * A fast counter kick starts from the raised knee, so it doesn't snap down to guard first.
  * Keys without a chamber pose are left as they are.
  */
-function fromChamber(keys: Keys): Keys {
+function fromChamber(keys: Path): Path {
+  if (typeof keys === 'function') return keys;
   const at = keys.findIndex(([, name]) => name === 'chamber');
   if (at < 0) return keys;
   const u0 = keys[at][0];
@@ -72,13 +102,14 @@ function fromChamber(keys: Keys): Keys {
 
 export const ease = (u: number): number => u * u * (3 - 2 * u);
 
-export function lerpPose(a: Pose, b: Pose, u: number): Pose {
-  const out = {} as Pose;
-  for (const k of Object.keys(a) as (keyof Pose)[]) out[k] = a[k] + (b[k] - a[k]) * u;
+export function lerpPose(a: Angles, b: Angles, u: number): Pose {
+  const out = {} as Angles;
+  for (const k of Object.keys(a) as (keyof Angles)[]) out[k] = a[k] + (b[k] - a[k]) * u;
   return out;
 }
 
-function keyed(keys: Keys, u: number): Pose {
+function keyed(keys: Path, u: number): Pose {
+  if (typeof keys === 'function') return keys(u);
   for (let i = 0; i < keys.length - 1; i++) {
     const [u0, p0] = keys[i];
     const [u1, p1] = keys[i + 1];
@@ -89,13 +120,16 @@ function keyed(keys: Keys, u: number): Pose {
 
 const BOUNCE_PERIOD = 0.9;
 
-/** The only bridge from game state to the art: which pose to draw for a fighter. */
-export function poseFor(f: FighterState, timeSec: number): Pose {
+/**
+ * The only bridge from game state to the art: which pose to draw for a fighter. `before` is the pose an
+ * attack started from (see FighterPoses).
+ */
+export function poseFor(f: FighterState, timeSec: number, before: Pose = POSES.guard): Pose {
   switch (f.action) {
     case 'attack': {
       const m = MOVES[f.move!];
       const mp = MOVE_POSES[f.move!];
-      if (f.frame < f.windup) return keyed(f.windup < m.windup ? fromChamber(mp.windup) : mp.windup, f.frame / f.windup);
+      if (f.frame < f.windup) return keyed(f.windup < m.windup ? (mp.fastWindup?.(before) ?? fromChamber(mp.windup)) : mp.windup, f.frame / f.windup);
       if (f.frame < f.windup + m.active) return POSES[mp.strike];
       return keyed(mp.recovery, (f.frame - f.windup - m.active) / f.recovery);
     }
@@ -118,5 +152,16 @@ export function poseFor(f: FighterState, timeSec: number): Pose {
       const u = (1 - Math.cos((2 * Math.PI * (timeSec + phase)) / BOUNCE_PERIOD)) / 2;
       return lerpPose(POSES.guard, POSES.guardB, u);
     }
+  }
+}
+
+/** One fighter's poses as they are drawn. Remembers the last one before an attack, where a fast kick goes on from. */
+export class FighterPoses {
+  private before: Pose = POSES.guard;
+
+  next(f: FighterState, timeSec: number): Pose {
+    const pose = poseFor(f, timeSec, this.before);
+    if (f.action !== 'attack') this.before = pose;
+    return pose;
   }
 }

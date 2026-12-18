@@ -4,7 +4,7 @@ import type { MatchEvent } from '../logic/match';
 import type { FighterState, Side } from '../logic/types';
 import { drawArena } from './arena';
 import { impactStar, SpeedLines } from './effects';
-import { poseFor } from './poses';
+import { FighterPoses } from './poses';
 import { Puppet } from './puppet';
 
 /** The grey spark where an attack meets a block (a score's star is yellow). */
@@ -14,6 +14,7 @@ const BLOCK_SPARK = '#c9ced6';
 export class Stage {
   readonly arena: Phaser.GameObjects.Container;
   private readonly puppets: Record<Side, Puppet>;
+  private readonly poses: Record<Side, FighterPoses> = { red: new FighterPoses(), blue: new FighterPoses() };
   private readonly speed: Record<Side, SpeedLines>;
 
   constructor(private readonly scene: Phaser.Scene) {
@@ -29,7 +30,7 @@ export class Stage {
   draw(fighters: Record<Side, FighterState>, timeMs: number): void {
     for (const side of ['red', 'blue'] as const) {
       const f = fighters[side];
-      this.puppets[side].setPose(poseFor(f, timeMs / 1000), f.x, HIP_Y, f.facing);
+      this.puppets[side].setPose(this.poses[side].next(f, timeMs / 1000), f.x, HIP_Y, f.facing);
       this.speed[side].update(f);
     }
   }

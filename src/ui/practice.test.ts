@@ -24,6 +24,12 @@ describe('startedName', () => {
     expect(startedName(f)).toBe('Axe kick');
   });
 
+  it('names the back kick', () => {
+    const f = newFighter('red');
+    stepFighter(f, input({ attack: 'backKick' }));
+    expect(startedName(f)).toBe('Back kick');
+  });
+
   it('names a held arm block once', () => {
     const f = newFighter('red');
     stepFighter(f, input({ block: 'arm' }));

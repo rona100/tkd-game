@@ -13,12 +13,14 @@ describe('partSvg', () => {
   it('uses the team colors', () => {
     expect(partSvg('torso-red')).toContain('#e8322f');
     expect(partSvg('torso-blue')).toContain('#2f62d9');
+    expect(partSvg('torso-back-red')).toContain('#e8322f');
+    expect(partSvg('torso-back-blue')).toContain('#2f62d9');
     expect(partSvg('head-blue')).toContain('#2f62d9');
     expect(partSvg('fore-near-red')).toContain('#e8322f');
   });
 
-  it('builds all 16 parts', () => {
-    expect(ALL_PART_KEYS).toHaveLength(16);
+  it('builds all 28 parts', () => {
+    expect(ALL_PART_KEYS).toHaveLength(28);
     for (const k of ALL_PART_KEYS) expect(partSvg(k)).toMatch(/^<svg[\s\S]*<\/svg>$/);
   });
 });

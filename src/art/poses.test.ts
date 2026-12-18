@@ -17,7 +17,11 @@ const attacking = (move: MoveId, frame: number) => {
 };
 
 const expectPose = (actual: Pose, expected: Pose) => {
-  for (const k of Object.keys(expected) as (keyof Pose)[]) expect(actual[k], k).toBeCloseTo(expected[k], 6);
+  for (const [k, v] of Object.entries(expected)) {
+    const got = actual[k as keyof Pose];
+    if (typeof v === 'number') expect(got, k).toBeCloseTo(v, 6);
+    else expect(got, k).toEqual(v);
+  }
 };
 
 describe('poseFor', () => {
@@ -76,6 +80,23 @@ describe('poseFor', () => {
       expect(MOVE_POSES[id], id).toBeDefined();
       expect(POSES[MOVE_POSES[id].strike]).toBeDefined();
     }
+  });
+});
+
+describe('the back kick', () => {
+  it('a fast back kick starts from the pose before it: guard, or the raised knee', () => {
+    const f = attacking('backKick', 0);
+    f.windup = 12;
+    expectPose(poseFor(f, 0), POSES.guard);
+    expectPose(poseFor(f, 0, POSES.legBlock), POSES.legBlock);
+  });
+
+  it('a fighter hit in the middle of the turn faces front at once', () => {
+    const turning = attacking('backKick', 6);
+    expect(poseFor(turning, 0).yaw).toBeGreaterThan(45);
+    const p = poseFor({ ...turning, action: 'hit', move: null, stun: 20, stunTotal: 20 }, 0);
+    expect(p.yaw ?? 0).toBe(0);
+    expect(p.head).toBeUndefined();
   });
 });
 

@@ -534,3 +534,34 @@ describe('the axe kick', () => {
     expect(m.blue.windup).toBe(Math.ceil(MOVES.axe.windup * COUNTER_WINDUP_SCALE));
   });
 });
+
+// Stage 4 design: the highest score in the game, but slow, and both blocks stop it.
+describe('the back kick', () => {
+  it('scores 4 to the body', () => {
+    const m = fightAt(360, 500);
+    const events = run(m, 60, (i) => ({ red: i === 0 ? atk('backKick') : NO_INPUT, blue: NO_INPUT }));
+    expect(events.filter((e) => e.type === 'score')).toEqual([expect.objectContaining({ side: 'red', points: 4, area: 'body' })]);
+  });
+
+  it('is stopped by the arm block', () => {
+    const m = fightAt(360, 500);
+    const events = run(m, 60, (i) => ({ red: i === 0 ? atk('backKick') : NO_INPUT, blue: block }));
+    expect(m.score.red).toBe(0);
+    expect(events.filter((e) => e.type === 'blocked')).toHaveLength(1);
+  });
+
+  it('is stopped by a knee lifted once the turn is seen', () => {
+    const m = fightAt(360, 500);
+    const events = run(m, 60, (i) => ({ red: i === 0 ? atk('backKick') : NO_INPUT, blue: i === 12 ? leg : NO_INPUT }));
+    expect(m.score.red).toBe(0);
+    expect(events.filter((e) => e.type === 'blocked')).toHaveLength(1);
+  });
+
+  it('comes out in 12 steps in the counter window', () => {
+    const m = fightAt(300, 500);
+    m.blue.counter = 10;
+    fightStep(m, { red: NO_INPUT, blue: atk('backKick') });
+    expect(m.blue.move).toBe('backKick');
+    expect(m.blue.windup).toBe(12);
+  });
+});
