@@ -89,7 +89,7 @@ A test makes sure hitting back works at least 1.3 times as often after a knee bl
 
 ## Addendum: a real turn (2026-12-18)
 
-Status: the user chose this way of turning from a moving sample. This text waits for the user's approval.
+Status: approved by the user on 2026-12-18, after choosing it from a moving sample. Plan: `docs/superpowers/plans/2026-12-18-back-kick-turn.md`.
 
 ![The new turn, step by step](images/back-kick-turn.png)
 
