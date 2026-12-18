@@ -3,7 +3,7 @@ import { GAME_H, GAME_W, HIP_Y, WORLD_SCALE } from '../logic/constants';
 import type { MatchEvent, MatchState } from '../logic/match';
 import type { FighterState, Side } from '../logic/types';
 import { BLOCK_TEXT, FAST_KICK_TEXT, KEY_HINT_TEXT, bannerFor, fastKickVisible, formatClock } from './hud';
-import { BLUE, INK_HEX, RED, TEXT_BASE, color, text } from './style';
+import { BLUE, INK_HEX, RED, color, text } from './style';
 
 const S = 2.4; // the mockup scoreboard is 140×34; drawn at this scale
 
@@ -91,8 +91,10 @@ const KEY_HINT_BAR_H = 8 + 22 * KEY_HINT_TEXT.split('\n').length;
 /** The key-hint bar along the bottom of the screen. */
 export function keyHintBar(scene: Phaser.Scene): Phaser.GameObjects.Container {
   const bar = scene.add.rectangle(0, 0, GAME_W, KEY_HINT_BAR_H, 0x1d2430, 0.85).setOrigin(0, 0);
-  const hint = scene.add.text(GAME_W / 2, KEY_HINT_BAR_H / 2, KEY_HINT_TEXT, { ...TEXT_BASE, fontSize: '18px', color: '#ffffff', align: 'center', lineSpacing: 2 }).setOrigin(0.5);
-  return scene.add.container(0, GAME_H - KEY_HINT_BAR_H, [bar, hint]);
+  const hint = text(scene, GAME_W / 2, KEY_HINT_BAR_H / 2, KEY_HINT_TEXT, 18, { color: '#ffffff', align: 'center', lineSpacing: 2 });
+  const container = scene.add.container(0, GAME_H - KEY_HINT_BAR_H, [bar, hint]);
+  hint.updateDisplayOrigin(); // line up with the screen's pixels again, now that it is in the container
+  return container;
 }
 
 /** "+N" in the scorer's color above the scorer's head; rises and fades. */

@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { keys } from '../input/keys';
-import { INK_HEX, TEXT_BASE, color } from './style';
+import { INK_HEX, color, text } from './style';
 
 export interface Button {
   container: Phaser.GameObjects.Container;
@@ -13,8 +13,9 @@ export interface Button {
 export function makeButton(scene: Phaser.Scene, x: number, y: number, label: string, onClick: () => void, width = 300): Button {
   const h = 56;
   const bg = scene.add.graphics();
-  const txt = scene.add.text(0, 0, label, { ...TEXT_BASE, fontSize: '26px', fontStyle: 'bold', color: INK_HEX }).setOrigin(0.5);
+  const txt = text(scene, 0, 0, label, 26, { fontStyle: 'bold' });
   const container = scene.add.container(x, y, [bg, txt]).setSize(width, h);
+  txt.updateDisplayOrigin(); // line up with the screen's pixels again, now that it is in the container
   const draw = (focused: boolean) => {
     bg.clear();
     bg.fillStyle(color(focused ? '#ffd23f' : '#ffffff')).fillRoundedRect(-width / 2, -h / 2, width, h, 10);
