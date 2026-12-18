@@ -32,14 +32,15 @@ describe('keysToInput', () => {
     expect(keysToInput(keys({ push: true, head: true }), 1).attack).toBe('head');
   });
 
-  it('up + X is the front kick; X alone is still the body kick', () => {
-    expect(keysToInput(keys({ up: true, body: true }), 1).attack).toBe('front');
-    expect(keysToInput(keys({ body: true }), 1).attack).toBe('body');
+  it('up + C is the axe kick; C alone is still the head kick', () => {
+    expect(keysToInput(keys({ up: true, head: true }), 1).attack).toBe('axe');
+    expect(keysToInput(keys({ head: true }), 1).attack).toBe('head');
   });
 
-  it('up + V is the side kick', () => expect(keysToInput(keys({ up: true, push: true }), 1).attack).toBe('sideKick'));
-
-  it('up + C is the axe kick', () => expect(keysToInput(keys({ up: true, head: true }), 1).attack).toBe('axe'));
+  it('up changes no other kick: X is still the body kick, V the push kick', () => {
+    expect(keysToInput(keys({ up: true, body: true }), 1).attack).toBe('body');
+    expect(keysToInput(keys({ up: true, push: true }), 1).attack).toBe('push');
+  });
 
   it('up + Z is still a punch, and up alone does nothing', () => {
     expect(keysToInput(keys({ up: true, punch: true }), 1).attack).toBe('punch');

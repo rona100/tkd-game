@@ -12,7 +12,7 @@ const TODAY_RIG: Rig = {
   sole: { heel: -12, toe: 31, y: 8 }, scale: 1,
 };
 
-const KICKS = ['body', 'head', 'push', 'front', 'sideKick', 'axe'] as const satisfies readonly MoveId[];
+const KICKS = ['body', 'head', 'push', 'axe'] as const satisfies readonly MoveId[];
 type Kick = (typeof KICKS)[number];
 
 /**
@@ -26,9 +26,9 @@ const BASELINE: { ground: number; lowest: Record<PoseName, number>; gap: Record<
   ground: 121.9,
   lowest: {
     guard: 121.9, guardB: 125.2, block: 126, punch: 120.7, body: 117.9, head: 115.3, push: 119.9, step: 122.2,
-    hit: 120.8, legBlock: 119, front: 119.9, sideKick: 120.6, axeRaise: 116.3, axe: 118.3, chamber: 120.4,
+    hit: 120.8, legBlock: 119, axeRaise: 116.3, axe: 118.3, chamber: 120.4,
   },
-  gap: { body: 7.2, head: 21.1, push: 6.7, front: 18.6, sideKick: 47, axe: 24.4 },
+  gap: { body: 7.2, head: 21.1, push: 6.7, axe: 24.4 },
 };
 
 const ZERO: Pose = { dx: 0, dy: 0, t: 0, h: 0, fT: 0, fS: 0, fF: 0, nT: 0, nS: 0, nF: 0, faU: 0, faF: 0, naU: 0, naF: 0 };

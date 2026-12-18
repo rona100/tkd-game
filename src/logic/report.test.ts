@@ -72,7 +72,7 @@ describe.runIf(process.env.REPORT === '1')('balance report', () => {
     console.log(lines.join('\n'));
   }, 300_000);
 
-  // Stage 3 kick tuning design: each new kick as the only kick, and in its own situation.
+  // Stage 3 kick tuning design: each kick as the only kick, and the axe kick and the knee counter in their own situations.
   it('prints the kick measurement', () => {
     const row = (name: string, k: KickStats, watch: MoveId | null) =>
       `  ${name.padEnd(26)} wins ${String(k.wins).padStart(2)}/${MATCHES}  points per match you ${k.you.toFixed(1)}, computer ${k.cpu.toFixed(1)}` +
@@ -81,14 +81,12 @@ describe.runIf(process.env.REPORT === '1')('balance report', () => {
       ['usual player', {}, null],
       ['+ axe vs held arm block', { axeAnswer: true }, 'axe'],
       ['+ knee, counter body', { legCounter: 'body' }, 'body'],
-      ['+ knee, counter front', { legCounter: 'front' }, 'front'],
-      ['+ side kick punish', { sidePunish: true }, 'sideKick'],
-      ['+ all three (front)', { axeAnswer: true, legCounter: 'front', sidePunish: true }, null],
+      ['+ both', { axeAnswer: true, legCounter: 'body' }, null],
     ];
     const lines: string[] = [];
     for (const level of ['easy', 'medium', 'hard'] as Level[]) {
       lines.push(`${level}, one kick only:`);
-      for (const kick of ['body', 'head', 'front', 'sideKick', 'axe'] as MoveId[]) lines.push(row(`only ${kick}`, kickStats(oneKick(kick), level, kick, MATCHES, FIRST_SEED), kick));
+      for (const kick of ['body', 'head', 'push', 'axe'] as MoveId[]) lines.push(row(`only ${kick}`, kickStats(oneKick(kick), level, kick, MATCHES, FIRST_SEED), kick));
       lines.push(`${level}, situations:`);
       for (const [name, h, watch] of habits) lines.push(row(name, kickStats(situational(h), level, watch, MATCHES, FIRST_SEED), watch));
     }

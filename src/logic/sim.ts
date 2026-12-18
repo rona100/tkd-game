@@ -38,8 +38,6 @@ export interface Habits {
   axeAnswer?: boolean;
   /** Meet a body attack with the knee instead of the arm, then counter with this kick. */
   legCounter?: MoveId;
-  /** Punish recovery with the side kick when only it reaches. */
-  sidePunish?: boolean;
 }
 
 /** The sensible player plus `h`. With no habits it plays exactly as `sensible` (same inputs, same rolls). */
@@ -59,7 +57,6 @@ export function situational(h: Habits): (seed: number) => Player {
       if (h.axeAnswer && seen.action === 'block' && seen.block === 'arm' && reachesAt('axe', dist)) return { ...NO_INPUT, attack: 'axe' };
       const punishable = seen.phase === 'recovery' || seen.action === 'hit';
       if (punishable && reachesAt('body', dist)) return { ...NO_INPUT, attack: 'body' };
-      if (h.sidePunish && punishable && reachesAt('sideKick', dist)) return { ...NO_INPUT, attack: 'sideKick' };
       if (reachesAt('body', dist) && rng() < 0.04) return { ...NO_INPUT, attack: rng() < 0.7 ? 'body' : 'head' };
       if (dist > 165) return { ...NO_INPUT, move: 'forward' };
       if (dist < 140) return { ...NO_INPUT, move: 'back' };

@@ -18,10 +18,10 @@ describe('startedName', () => {
     expect(startedName(f)).toBeNull();
   });
 
-  it('names a stage 3 kick', () => {
+  it('names the axe kick', () => {
     const f = newFighter('red');
-    stepFighter(f, input({ attack: 'sideKick' }));
-    expect(startedName(f)).toBe('Side kick');
+    stepFighter(f, input({ attack: 'axe' }));
+    expect(startedName(f)).toBe('Axe kick');
   });
 
   it('names a held arm block once', () => {

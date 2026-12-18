@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ARENA, COUNTER_WINDOW, INTRO_FRAMES, ROUND_END_FRAMES, ROUND_FRAMES } from './constants';
 import { ComputerOpponent, LEVELS, type Level } from './ai';
-import { BLOCKS } from './blocks';
+import { BLOCKS, stops } from './blocks';
 import { RANGE, reachesAt } from './hits';
 import { fightStep, newMatch, stepMatch, type MatchState } from './match';
 import { MOVES } from './moves';
@@ -165,10 +165,10 @@ describe('ComputerOpponent', () => {
   });
 
   it('throws its earned fast kick only with a kick that reaches', () => {
-    const gap = RANGE.body + 10; // only the side kick reaches
-    expect((Object.keys(MOVES) as MoveId[]).filter((id) => MOVES[id].kick && reachesAt(id, gap))).toEqual(['sideKick']);
+    const gap = RANGE.body; // only the body kick reaches
+    expect((Object.keys(MOVES) as MoveId[]).filter((id) => MOVES[id].kick && reachesAt(id, gap))).toEqual(['body']);
     for (const level of ['easy', 'hard'] as Level[]) {
-      for (let seed = 1; seed <= 100; seed++) expect(counterOutput(level, seed, 2, gap).attack).toBe('sideKick');
+      for (let seed = 1; seed <= 100; seed++) expect(counterOutput(level, seed, 2, gap).attack).toBe('body');
     }
   });
 
@@ -337,13 +337,16 @@ describe('ComputerOpponent', () => {
     }
   });
 
-  it('answers a seen knee with a head kick, more on hard than easy', () => {
-    const heads = (level: Level) => {
+  it('answers a seen knee with a kick that goes over it, more on hard than easy', () => {
+    const over = (level: Level) => {
       let n = 0;
-      for (let seed = 1; seed <= 200; seed++) if (firstAttackAtKnee(level, seed) === 'head') n++;
+      for (let seed = 1; seed <= 200; seed++) {
+        const attack = firstAttackAtKnee(level, seed);
+        if (attack && !stops('leg', attack)) n++;
+      }
       return n;
     };
-    expect(heads('hard')).toBeGreaterThan(heads('easy') + 20);
+    expect(over('hard')).toBeGreaterThan(over('easy') + 20);
   });
 
   it('does not react to a knee sooner than reactionFrames', () => {
@@ -372,9 +375,8 @@ describe('ComputerOpponent', () => {
     expect(scored).toBe(true);
   });
 
-  // Stage 3 design, "The computer": out at its hovering distance only the side kick reaches, so
-  // picking "a move that reaches from there" would make it a side-kick-only fighter.
-  it('stepping in on its own, it does not always pick the side kick', () => {
+  // Stage 3 design, "The computer": it walks in with any move, not only the longest-reaching kick.
+  it('stepping in on its own, it mixes its moves', () => {
     const first: MoveId[] = [];
     for (let seed = 1; seed <= 200; seed++) {
       const m = fightAt(270, 500);
@@ -388,8 +390,7 @@ describe('ComputerOpponent', () => {
       }
     }
     expect(first.length).toBeGreaterThan(100);
-    expect(new Set(first).size).toBeGreaterThanOrEqual(2);
-    expect(first.filter((id) => id === 'sideKick').length / first.length).toBeLessThan(0.6);
+    for (const id of new Set(first)) expect(first.filter((x) => x === id).length / first.length, id).toBeLessThan(0.6);
   });
 
   /**
@@ -413,7 +414,8 @@ describe('ComputerOpponent', () => {
       const first = Array.from({ length: 200 }, (_, i) => firstAttackAtArmBlock(level, i + 1)).filter((a) => a !== null);
       const share = first.filter((a) => a === 'axe').length / first.length;
       expect(share, level).toBeGreaterThanOrEqual(LEVELS[level].axeAnswerChance);
-      expect(share, level).toBeLessThanOrEqual(LEVELS[level].axeAnswerChance + 0.15);
+      // Above its chance, because an attack picked at random is the axe kick 1 time in 5.
+      expect(share, level).toBeLessThanOrEqual(LEVELS[level].axeAnswerChance + 0.2);
     }
   });
 

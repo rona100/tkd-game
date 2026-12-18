@@ -7,12 +7,12 @@ import type { MoveId } from './types';
 const ids = Object.keys(MOVES) as MoveId[];
 
 describe('moves table', () => {
-  it('the front kick has the shortest wind-up of all kicks', () => {
-    for (const id of ids) if (id !== 'front' && MOVES[id].kick) expect(MOVES.front.windup, id).toBeLessThan(MOVES[id].windup);
+  it('the body kick reaches farther than any other move', () => {
+    for (const id of ids) if (id !== 'body') expect(RANGE.body, id).toBeGreaterThan(RANGE[id]);
   });
 
-  it('the side kick reaches farther than any other move', () => {
-    for (const id of ids) if (id !== 'sideKick') expect(RANGE.sideKick, id).toBeGreaterThan(RANGE[id]);
+  it('the axe kick is the only move that gets past the arm block', () => {
+    expect(ids.filter((id) => MOVES[id].getsPast.includes('arm'))).toEqual(['axe']);
   });
 
   it('the punch is still the fastest move', () => {

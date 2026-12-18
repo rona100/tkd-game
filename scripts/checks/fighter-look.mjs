@@ -2,15 +2,13 @@
 // blocks, a step and the hit pose, plus the blue (mirrored) fighter hit and blocking.
 // node scripts/check.mjs "http://localhost:5173/?ai=off" scripts/checks/fighter-look.mjs .playwright-mcp/look
 // Add DPR=2 CHECK_TIMEOUT=200000 in front to check sharpness at a device pixel ratio of 2 (it runs slower).
-const GAP = 140; // every move reaches at this gap except the side kick's full reach
+const GAP = 140; // every move reaches at this gap
 
 const MOVES = [
   ['punch', 'KeyZ', false],
   ['body', 'KeyX', false],
   ['head', 'KeyC', false],
   ['push', 'KeyV', false],
-  ['front', 'KeyX', true],
-  ['sideKick', 'KeyV', true],
   ['axe', 'KeyC', true],
 ];
 

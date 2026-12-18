@@ -158,3 +158,7 @@ Tuning only the new kicks' numbers could not meet the balance targets, so the bu
   - Counter check: 0.85 leg, 0.65 arm.
   - No mashing pattern with a new kick wins.
 - **The side kick is 55–75% of the computer's points.** Most come from its stop-hits and punishes, where at distances 175–199 only the side kick reaches. Against the anti-goal "one new kick replaces the old ones", the user accepted this for now (2026-12-11) and will judge it by playing. If it feels repetitive, the fix is: in stop-hits and punishes, prefer another kick that reaches after a short step.
+
+## Addendum 2 (2026-12-18): the front and side kicks are removed for now
+
+The user couldn't tell them from the body and push kicks. The axe kick stays. See `2026-12-18-remove-front-side-kicks-design.md`.
