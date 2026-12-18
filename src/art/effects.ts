@@ -54,8 +54,8 @@ export class SpeedLines {
 
   private drawStraight(reach: number, strikeY: number): void {
     this.gfx.clear().lineStyle(3, hex('#8b95a3'))
-      .lineBetween(reach - 100, strikeY - 27, reach - 34, strikeY - 24)
-      .lineBetween(reach - 100, strikeY + 30, reach - 36, strikeY + 28);
+      .lineBetween(reach - 100, strikeY - 20, reach - 34, strikeY - 17)
+      .lineBetween(reach - 100, strikeY + 46, reach - 36, strikeY + 43);
   }
 
   private drawSweep(reach: number, strikeY: number): void {

@@ -205,7 +205,7 @@ it('a fighter hit in the middle of the turn faces front at full width', () => {
 - [ ] **Step 3: Implement**
   - The `MOVES` row (last), `MoveId`, `UP_KICKS.body = 'backKick'`, the Easy settings, and the copy.
   - `MOVE_POSES.backKick`: windup `[[0, 'guard'], [0.35, 'backTurn'], [0.65, 'backTuck'], [1, 'backKick']]`, strike `'backKick'`, recovery `[[0, 'backKick'], [0.4, 'backTurn'], [1, 'guard']]`, speedLines `'straight'`.
-  - `SpeedLines.draw` for `'straight'`: two lines, `#8b95a3`, 3 wide, from `(reach - 100, strikeY - 27)` to `(reach - 34, strikeY - 24)` and from `(reach - 100, strikeY + 30)` to `(reach - 36, strikeY + 28)`.
+  - `SpeedLines.draw` for `'straight'`: two lines, `#8b95a3`, 3 wide, from `(reach - 100, strikeY - 20)` to `(reach - 34, strikeY - 17)` and from `(reach - 100, strikeY + 46)` to `(reach - 36, strikeY + 43)` (corrected after the first screenshots: the leg hid the lower line).
   - `counterScores` in `sim.ts`: blue taps the knee on step `Math.max(0, MOVES[move].windup - 12)` instead of step 0 (step 0 for every older move). Update the comment on `counterRate`.
   - `report.test.ts`: `'backKick'` in the one-kick list, and a situation `['+ knee, counter back kick', { legCounter: 'backKick' }, 'backKick']`.
 

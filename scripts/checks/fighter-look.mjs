@@ -1,5 +1,5 @@
 // Visual check of the fighter look: the title screen, every move at its strike, the hard-bent wind-up poses, both
-// blocks, a step and the hit pose, plus the blue (mirrored) fighter hit and blocking.
+// blocks, a step and the hit pose, plus the blue (mirrored) fighter throwing the back kick, hit and blocking.
 // node scripts/check.mjs "http://localhost:5173/?ai=off" scripts/checks/fighter-look.mjs .playwright-mcp/look
 // Add DPR=2 CHECK_TIMEOUT=200000 in front to check sharpness at a device pixel ratio of 2 (it runs slower).
 const GAP = 140; // every move reaches at this gap
@@ -10,6 +10,7 @@ const MOVES = [
   ['head', 'KeyC', false],
   ['push', 'KeyV', false],
   ['axe', 'KeyC', true],
+  ['backKick', 'KeyX', true],
 ];
 
 const settle = async (page) => {
@@ -60,8 +61,13 @@ export default async (page, shot) => {
     console.log(`PASS: strike-${id}`);
   }
 
-  // Wind-ups: the chamber (0.6 of a kick's wind-up) and the axe kick's raised leg (0.7).
-  for (const [name, key, up, at] of [['windup-body-chamber', 'KeyX', false, 0.6], ['windup-axe-raise', 'KeyC', true, 0.7]]) {
+  // Wind-ups: the chamber (0.6 of a kick's wind-up), the axe kick's raised leg (0.7), and the back
+  // kick's narrowing front view (0.1), turned back (0.35) and raised knee (0.65).
+  const WINDUPS = [
+    ['windup-body-chamber', 'KeyX', false, 0.6], ['windup-axe-raise', 'KeyC', true, 0.7],
+    ['windup-back-narrow', 'KeyX', true, 0.1], ['windup-back-turn', 'KeyX', true, 0.35], ['windup-back-tuck', 'KeyX', true, 0.65],
+  ];
+  for (const [name, key, up, at] of WINDUPS) {
     await settle(page);
     await throwMove(page, key, up, at);
     await shot(name);
@@ -89,6 +95,22 @@ export default async (page, shot) => {
   await shot('step');
   await page.keyboard.up('ArrowRight');
   console.log('PASS: step');
+
+  // Blue (facing -1) throwing the back kick: a stand-in for the computer starts it.
+  await settle(page);
+  await page.evaluate(() => {
+    window.__game.scene.getScene('Fight').ai = { next: () => ({ move: 'none', block: null, attack: 'backKick' }) };
+  });
+  await page.waitForFunction(() => {
+    const b = window.__tkd.match.blue;
+    const reached = b.move === 'backKick' && b.frame >= b.windup;
+    if (reached) window.__game.scene.pause('Fight');
+    return reached;
+  }, null, { timeout: 3000, polling: 'raf' });
+  await shot('strike-backKick-blue');
+  await page.evaluate(() => { window.__game.scene.getScene('Fight').ai = null; });
+  await resume(page);
+  console.log('PASS: strike-backKick-blue');
 
   // Blue (facing -1) in the hit pose, set directly; a fresh hit holds the full hit pose for 12 steps.
   await settle(page);
