@@ -40,8 +40,14 @@ const rot = (v: Vec, deg: number): Vec => {
 };
 const add = (a: Vec, b: Vec): Vec => ({ x: a.x + b.x, y: a.y + b.y });
 
+/** The figure's drawn width, negative when seen from behind (the back view is mirrored). */
+export const figureWidth = (p: Pose): number => (p.back ? -1 : 1) * (p.sq ?? 1);
+
+/** The head joint in torso space: the back view sets its own for each pose. */
+export const headJoint = (p: Pose, rig: Rig = RIG): Vec => (p.back ? { x: p.back.hx, y: p.back.hy } : rig.head);
+
 /** A point in the figure's (unscaled) space, placed in hip space: scaled, then moved by the pose's offset. */
-const toHip = (p: Pose, v: Vec, rig: Rig): Vec => ({ x: p.dx + rig.scale * v.x, y: p.dy + rig.scale * v.y });
+const toHip = (p: Pose, v: Vec, rig: Rig): Vec => ({ x: p.dx + rig.scale * figureWidth(p) * v.x, y: p.dy + rig.scale * v.y });
 
 /** One leg's heel, toe and instep, hip-relative. */
 export function footPoints(p: Pose, leg: 'far' | 'near', rig: Rig = RIG): { heel: Vec; toe: Vec; instep: Vec } {
@@ -74,5 +80,5 @@ export function torsoToHip(p: Pose, v: Vec, rig: Rig = RIG): Vec {
 
 /** A point in head space, in hip space. */
 export function headToHip(p: Pose, v: Vec, rig: Rig = RIG): Vec {
-  return toHip(p, rot(add(rig.head, rot(v, p.h)), p.t), rig);
+  return toHip(p, rot(add(headJoint(p, rig), rot(v, p.h)), p.t), rig);
 }

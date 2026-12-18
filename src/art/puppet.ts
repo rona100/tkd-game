@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import type { Side } from '../logic/types';
 import { PART_BOXES, TEX_SCALE, shapeOf, type PartKey } from './parts';
 import type { Pose } from './poses';
-import { RIG } from './rig';
+import { RIG, figureWidth, headJoint } from './rig';
 
 type Joint = 'fT' | 'fS' | 'fF' | 'nT' | 'nS' | 'nF' | 't' | 'h' | 'faU' | 'faF' | 'naU' | 'naF';
 
@@ -12,8 +12,10 @@ export class Puppet {
   /** Ground shadow; add it to a layer under both fighters. */
   readonly shadow: Phaser.GameObjects.Ellipse;
   private readonly j = {} as Record<Joint, Phaser.GameObjects.Container>;
+  private readonly torsoImage: Phaser.GameObjects.Image;
+  private seenFromBehind = false;
 
-  constructor(private readonly scene: Phaser.Scene, team: Side) {
+  constructor(private readonly scene: Phaser.Scene, private readonly team: Side) {
     this.root = new Phaser.GameObjects.Container(scene);
     this.shadow = new Phaser.GameObjects.Ellipse(scene, 0, 0, 92, 12, 0x000000, 0.35);
 
@@ -32,6 +34,7 @@ export class Puppet {
       return upper;
     };
     const torso = this.joint('t', 0, 0, `torso-${team}`);
+    this.torsoImage = torso.getAt<Phaser.GameObjects.Image>(0);
     torso.addAt(arm('fa', 'far'), 0); // far arm behind the torso
     torso.add(this.joint('h', RIG.head.x, RIG.head.y, `head-${team}`));
     torso.add(arm('na', 'near'));
@@ -49,8 +52,20 @@ export class Puppet {
     return c;
   }
 
+  /** The back view swaps the torso's drawing and puts the head in front of the near arm. */
+  private setView(fromBehind: boolean): void {
+    if (fromBehind === this.seenFromBehind) return;
+    this.seenFromBehind = fromBehind;
+    const key: PartKey = fromBehind ? `torso-back-${this.team}` : `torso-${this.team}`;
+    this.torsoImage.setTexture(key);
+    this.j.t.bringToTop(fromBehind ? this.j.h : this.j.naU);
+  }
+
   setPose(p: Pose, x: number, hipY: number, facing: 1 | -1): void {
-    this.root.setPosition(x + p.dx * facing, hipY + p.dy).setScale(facing * RIG.scale, RIG.scale);
+    this.setView(p.back !== undefined);
+    const head = headJoint(p);
+    this.j.h.setPosition(head.x, head.y);
+    this.root.setPosition(x + p.dx * facing, hipY + p.dy).setScale(facing * RIG.scale * figureWidth(p), RIG.scale);
     this.shadow.setPosition(x - 4 * facing, hipY + 116);
     for (const k of Object.keys(this.j) as Joint[]) this.j[k].setAngle(p[k]);
   }

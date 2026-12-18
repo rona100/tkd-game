@@ -15,14 +15,18 @@ const TODAY_RIG: Rig = {
 const KICKS = ['body', 'head', 'push', 'axe'] as const satisfies readonly MoveId[];
 type Kick = (typeof KICKS)[number];
 
+/** Drawn after the old figure was replaced, so there are no old numbers for them. */
+const BACK_POSES = ['backTurn', 'backTuck', 'backKick'] as const satisfies readonly PoseName[];
+type OldPose = Exclude<PoseName, (typeof BACK_POSES)[number]>;
+
 /**
  * Today's measurements (TODAY_RIG with today's POSES), rounded to 0.1. Written down once and never
  * recomputed: the new figure is held to them.
  * - ground: the lowest foot point in the guard pose, below the hip.
- * - lowest: the same for every pose.
+ * - lowest: the same for every pose the old figure had.
  * - gap: how far each kick's strike pose leaves the near foot from the move's strike point.
  */
-const BASELINE: { ground: number; lowest: Record<PoseName, number>; gap: Record<Kick, number> } = {
+const BASELINE: { ground: number; lowest: Record<OldPose, number>; gap: Record<Kick, number> } = {
   ground: 121.9,
   lowest: {
     guard: 121.9, guardB: 125.2, block: 126, punch: 120.7, body: 117.9, head: 115.3, push: 119.9, step: 122.2,
@@ -66,6 +70,13 @@ describe('rig joint sums', () => {
     const turned = headToHip({ ...ZERO, h: 90 }, { x: 0, y: -10 }, TODAY_RIG);
     expect(turned.x).toBeCloseTo(12, 6);
     expect(turned.y).toBeCloseTo(-100, 6);
+  });
+
+  it('a pose seen from behind is mirrored and narrowed, but dx still moves it forward', () => {
+    const p: Pose = { ...ZERO, dx: 5, back: { hx: -9, hy: -110 }, sq: 0.5 };
+    expect(footPoints(p, 'near', TODAY_RIG).toe.x).toBeCloseTo(5 - 31 * 0.5, 6);
+    expect(headToHip(p, { x: 0, y: 0 }, TODAY_RIG).x).toBeCloseTo(5 + 9 * 0.5, 6);
+    expect(headToHip(p, { x: 0, y: 0 }, TODAY_RIG).y).toBeCloseTo(-110, 6);
   });
 
   it('strikeGap is the nearest of heel, toe and instep to the strike point', () => {
@@ -118,8 +129,19 @@ describe('the new figure in every pose', () => {
 
   // Each pose against its own old foot height, so a foot can't move above or below the mat
   // unnoticed (the new figure is within 0.4 of the old one in every pose).
-  it.each(Object.keys(POSES) as PoseName[])('%s keeps its feet where the old figure had them', (name) => {
+  it.each(Object.keys(BASELINE.lowest) as OldPose[])('%s keeps its feet where the old figure had them', (name) => {
     const low = lowestFootY(POSES[name]);
     expect(Math.abs(low - BASELINE.lowest[name]), `lowest foot ${low.toFixed(1)}`).toBeLessThanOrEqual(1);
+  });
+
+  it.each(BACK_POSES)('%s stands on the mat', (name) => {
+    const low = lowestFootY(POSES[name]);
+    expect(Math.abs(low - BASELINE.ground), `lowest foot ${low.toFixed(1)}`).toBeLessThanOrEqual(1);
+  });
+
+  it('the back kick puts the heel forward, above the belt', () => {
+    const { heel } = footPoints(POSES.backKick, 'near');
+    expect(heel.x).toBeCloseTo(146.8, 0);
+    expect(heel.y).toBeCloseTo(-16.1, 0);
   });
 });

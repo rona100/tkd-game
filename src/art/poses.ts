@@ -3,13 +3,23 @@ import { BLOCKS } from '../logic/blocks';
 import type { BlockId, FighterState, MoveId } from '../logic/types';
 
 /** Joint angles in degrees, plus a small body offset (dx forward, dy down). */
-export interface Pose {
+export interface Angles {
   dx: number; dy: number; t: number; h: number;
   fT: number; fS: number; fF: number; nT: number; nS: number; nF: number;
   faU: number; faF: number; naU: number; naF: number;
 }
 
-export type PoseName = 'guard' | 'guardB' | 'block' | 'punch' | 'body' | 'head' | 'push' | 'step' | 'hit' | 'chamber' | 'legBlock' | 'axe' | 'axeRaise';
+export interface Pose extends Angles {
+  /**
+   * Seen from behind: the figure is drawn mirrored, with the back of the dobok and protector, so its
+   * angles are mirrored too (dx is still forward). (hx, hy) is the head joint in torso space.
+   */
+  back?: { hx: number; hy: number };
+  /** The figure's drawn width; 1 when absent. A turning fighter is narrower. */
+  sq?: number;
+}
+
+export type PoseName = 'guard' | 'guardB' | 'block' | 'punch' | 'body' | 'head' | 'push' | 'step' | 'hit' | 'chamber' | 'legBlock' | 'axe' | 'axeRaise' | 'backTurn' | 'backTuck' | 'backKick';
 
 export const POSES: Record<PoseName, Pose> = {
   guard: { dx: 0, dy: 0, t: 5, h: -5, fT: 25, fS: -10, fF: -3, nT: -20, nS: 18, nF: 2, faU: -20, faF: -120, naU: -40, naF: -100 },
@@ -25,6 +35,10 @@ export const POSES: Record<PoseName, Pose> = {
   axeRaise: { dx: 2, dy: -6, t: -24, h: 18, fT: 10, fS: 0, fF: -8, nT: -172, nS: 0, nF: 10, faU: 20, faF: -130, naU: 45, naF: -60 },
   axe: { dx: 8, dy: -4, t: -14, h: 12, fT: 10, fS: 0, fF: -8, nT: -140, nS: 45, nF: 35, faU: 15, faF: -130, naU: 35, naF: -70 },
   chamber: { dx: 6, dy: -2, t: -8, h: 8, fT: 6, fS: 0, fF: -6, nT: -75, nS: 110, nF: 90, faU: 10, faF: -125, naU: 20, naF: -90 },
+  // The back kick, seen from behind: turning, knee up, and the heel straight back into the protector.
+  backTurn: { dx: 4, dy: 3.1, t: 8, h: -8, fT: -22, fS: 20, fF: 2, nT: 18, nS: 6, nF: -24, faU: -30, faF: -125, naU: -25, naF: -120, back: { hx: -4, hy: -110 }, sq: 0.8 },
+  backTuck: { dx: 2, dy: -0.7, t: 24, h: -14, fT: -8, fS: 10, fF: -2, nT: -38, nS: 118, nF: -8, faU: -32, faF: -125, naU: -15, naF: -120, back: { hx: -9, hy: -110 } },
+  backKick: { dx: 22, dy: 0, t: 45, h: -20, fT: -12, fS: 14, fF: -2, nT: 95, nS: -4, nF: -10, faU: -35, faF: -125, naU: -10, naF: -120, back: { hx: -14, hy: -110 } },
 };
 
 /** The pose each block holds. */
@@ -72,10 +86,34 @@ function fromChamber(keys: Keys): Keys {
 
 export const ease = (u: number): number => u * u * (3 - 2 * u);
 
+const mix = (a: number, b: number, u: number): number => a + (b - a) * u;
+
+/** How narrow the figure gets at the middle of a turn, where the view swaps. */
+const THINNEST = 0.12;
+
+/** The pose `u` of the way from `a` to `b`. Between a front and a back view, the figure turns. */
 export function lerpPose(a: Pose, b: Pose, u: number): Pose {
-  const out = {} as Pose;
-  for (const k of Object.keys(a) as (keyof Pose)[]) out[k] = a[k] + (b[k] - a[k]) * u;
+  if (!a.back !== !b.back) return turnPose(a, b, u);
+  const { back: backA, sq: sqA, ...angles } = a;
+  const out: Pose = { ...angles };
+  for (const k of Object.keys(angles) as (keyof Angles)[]) out[k] = mix(a[k], b[k], u);
+  if (backA && b.back) out.back = { hx: mix(backA.hx, b.back.hx, u), hy: mix(backA.hy, b.back.hy, u) };
+  if (sqA !== undefined || b.sq !== undefined) out.sq = mix(sqA ?? 1, b.sq ?? 1, u);
   return out;
+}
+
+/**
+ * A flat figure's turn: `a` narrows, the view swaps at the thinnest point, and `b` widens. The two
+ * views' angles are mirrored, so they are never mixed; only the body's offset moves evenly.
+ */
+function turnPose(a: Pose, b: Pose, u: number): Pose {
+  const p = u < 0.5 ? a : b;
+  return {
+    ...p,
+    dx: mix(a.dx, b.dx, u),
+    dy: mix(a.dy, b.dy, u),
+    sq: (p.sq ?? 1) * Math.max(THINNEST, Math.abs(1 - 2 * u)),
+  };
 }
 
 function keyed(keys: Keys, u: number): Pose {

@@ -4,7 +4,7 @@ import { newFighter } from '../logic/fighter';
 import { MOVES } from '../logic/moves';
 import type { BlockId, MoveId } from '../logic/types';
 import { BLOCKS } from '../logic/blocks';
-import { BLOCK_POSES, MOVE_POSES, POSES, poseFor, type Pose } from './poses';
+import { BLOCK_POSES, MOVE_POSES, POSES, lerpPose, poseFor, type Pose } from './poses';
 
 const attacking = (move: MoveId, frame: number) => {
   const f = newFighter('red');
@@ -17,7 +17,11 @@ const attacking = (move: MoveId, frame: number) => {
 };
 
 const expectPose = (actual: Pose, expected: Pose) => {
-  for (const k of Object.keys(expected) as (keyof Pose)[]) expect(actual[k], k).toBeCloseTo(expected[k], 6);
+  for (const [k, v] of Object.entries(expected)) {
+    const got = actual[k as keyof Pose];
+    if (typeof v === 'number') expect(got, k).toBeCloseTo(v, 6);
+    else expect(got, k).toEqual(v);
+  }
 };
 
 describe('poseFor', () => {
@@ -76,6 +80,27 @@ describe('poseFor', () => {
       expect(MOVE_POSES[id], id).toBeDefined();
       expect(POSES[MOVE_POSES[id].strike]).toBeDefined();
     }
+  });
+});
+
+describe('turning', () => {
+  it('between a front and a back pose, the view swaps halfway, at the thinnest point', () => {
+    const at = (u: number) => lerpPose(POSES.guard, POSES.backTurn, u);
+    expect(at(0.49).back).toBeUndefined();
+    expect(at(0.51).back).toEqual(POSES.backTurn.back);
+    expect(at(0.49).sq).toBeLessThanOrEqual(0.15);
+    expect(at(0.51).sq).toBeLessThanOrEqual(0.15);
+    // Each half keeps its own pose's angles: the two views' angles can't be mixed.
+    expect(at(0.49).nT).toBe(POSES.guard.nT);
+    expect(at(0.51).nT).toBe(POSES.backTurn.nT);
+    expectPose(at(0), POSES.guard);
+    expect(at(1)).toEqual(POSES.backTurn);
+  });
+
+  it('between two back poses, the head joint and the width move smoothly', () => {
+    const p = lerpPose(POSES.backTurn, POSES.backTuck, 0.5);
+    expect(p.back!.hx).toBeCloseTo(-6.5, 6);
+    expect(p.sq).toBeCloseTo(0.9, 6);
   });
 });
 
