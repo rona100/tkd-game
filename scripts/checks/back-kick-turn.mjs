@@ -3,9 +3,9 @@
 // The fight is paused and each step is set directly, so it doesn't depend on timing.
 // node scripts/check.mjs "http://localhost:5173/?ai=off" scripts/checks/back-kick-turn.mjs .playwright-mcp/turn-game
 const SHOTS = [
-  ...[0, 3, 5, 7, 9, 12, 17, 24, 38, 46, 54, 60].map((frame) => ['turn', 24, frame]),
-  ...[0, 1, 2, 3, 4, 6, 9, 12].map((frame) => ['fast', 12, frame]),
-  ...[0, 1, 2, 3, 6, 12].map((frame) => ['fastguard', 12, frame]),
+  ...[0, 2, 4, 5, 7, 9, 13, 18, 32, 40, 48, 54].map((frame) => ['turn', 18, frame]),
+  ...[0, 1, 2, 3, 4, 5, 7, 9].map((frame) => ['fast', 9, frame]),
+  ...[0, 1, 2, 3, 5, 9].map((frame) => ['fastguard', 9, frame]),
 ];
 const two = (n) => String(n).padStart(2, '0');
 

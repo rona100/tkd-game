@@ -86,7 +86,7 @@ describe('poseFor', () => {
 describe('the back kick', () => {
   it('a fast back kick starts from the pose before it: guard, or the raised knee', () => {
     const f = attacking('backKick', 0);
-    f.windup = 12;
+    f.windup = 9;
     expectPose(poseFor(f, 0), POSES.guard);
     expectPose(poseFor(f, 0, POSES.legBlock), POSES.legBlock);
   });

@@ -26,9 +26,10 @@ describe('balance', { timeout: 60_000 }, () => {
   // Every attack key, pressed at several rates, standing still or walking in, on every level.
   // Known gaps after rules A and B (see the spacing design): each still wins a few of 6.
   // Easy's other two were accepted with the easier Easy (2026-12-08-easier-easy-design.md).
+  // Its back kick ones were accepted with the faster back kick (stage 4 design, 2026-12-19): it hits before Easy can react.
   // Listed so that any other pattern that starts winning fails the test.
   const KNOWN_GAPS: Record<Level, string[]> = {
-    easy: ['head every 10 walking', 'head every 15 walking', 'body every 15 walking'],
+    easy: ['head every 10 walking', 'head every 15 walking', 'body every 15 walking', 'backKick every 10 walking', 'backKick every 15 walking'],
     medium: ['punch every 10 walking'],
     hard: [],
   };
