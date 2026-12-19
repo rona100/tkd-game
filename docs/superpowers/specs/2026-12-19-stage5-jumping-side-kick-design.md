@@ -1,6 +1,6 @@
 # Stage 5, jumping side kick: short design
 
-Status: the look, the middle jump height and the speed were approved by the user on 2026-12-19, from a moving sample. The rest waits for approval.
+Status: approved by the user on 2026-12-19: the look, the middle jump height and the speed from a moving sample, then the rest, including Hard getting easier.
 
 ![The jumping side kick, step by step](images/jumping-side-kick.png)
 
