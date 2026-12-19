@@ -19,6 +19,12 @@ describe('moves table', () => {
     for (const id of ids) if (id !== 'backKick') expect(MOVES.backKick.points, id).toBeGreaterThan(MOVES[id].points);
   });
 
+  // Stage 4 design, "a faster back kick": the user found 24 steps too slow.
+  it('the back kick comes out as fast as the head kick, but takes longer to recover', () => {
+    expect(MOVES.backKick.windup).toBe(MOVES.head.windup);
+    expect(MOVES.backKick.recovery).toBeGreaterThan(MOVES.head.recovery);
+  });
+
   it('the punch is still the fastest move', () => {
     for (const id of ids) if (id !== 'punch') expect(MOVES.punch.windup, id).toBeLessThan(MOVES[id].windup);
   });

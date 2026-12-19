@@ -557,11 +557,11 @@ describe('the back kick', () => {
     expect(events.filter((e) => e.type === 'blocked')).toHaveLength(1);
   });
 
-  it('comes out in 12 steps in the counter window', () => {
+  it('comes out in 9 steps in the counter window', () => {
     const m = fightAt(300, 500);
     m.blue.counter = 10;
     fightStep(m, { red: NO_INPUT, blue: atk('backKick') });
     expect(m.blue.move).toBe('backKick');
-    expect(m.blue.windup).toBe(12);
+    expect(m.blue.windup).toBe(9);
   });
 });

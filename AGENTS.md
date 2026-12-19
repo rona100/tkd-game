@@ -71,8 +71,9 @@ In dev, `window.__game` (the Phaser game) and `window.__tkd.match` (live match s
 
 ## Current state (update at the end of every piece of work)
 
-As of 2026-12-18:
-- **Stage 4, the back kick** (design `2026-12-18-stage4-back-kick-design.md`, plan `2026-12-18-stage4-back-kick.md`), is merged to `main` (PR #20): ↑+X, 4 points to the body, slow (wind-up 24, recovery 38), reach 142, stopped by both blocks. The whole body turns: the first version narrowed the figure and flipped the picture, and the user found it looked like a flip (design addendum "a real turn", plan `2026-12-18-back-kick-turn.md`). The computer uses it too. Easy was retuned (see Decisions). `REPORT=1`: the beginner wins 13/40 against Easy; the sensible player 40/40, 36/40 and 6/40 against Easy, Medium and Hard; counter check 0.84 (leg) against 0.65 (arm). Browser checks: `back-kick-turn.mjs` (every stage of the turn, red and blue), `fighter-look.mjs`, `new-kicks.mjs`, `howto-kicks.mjs`, `practice.mjs`.
+As of 2026-12-19:
+- **The back kick is faster**, merged to `main` (PR #21, design addendum "a faster back kick", plan `2026-12-19-faster-back-kick.md`): it hits after 18 steps (was 24), 9 as the fast kick (was 12). `REPORT=1`: the beginner wins 9/40 against Easy; the sensible player 40/40, 37/40 and 5/40 against Easy, Medium and Hard; counter check unchanged, 0.84 (leg) against 0.65 (arm).
+- **Stage 4, the back kick** (design `2026-12-18-stage4-back-kick-design.md`, plan `2026-12-18-stage4-back-kick.md`), is merged to `main` (PR #20): ↑+X, 4 points to the body, slow (wind-up 24, since 2026-12-19 18; recovery 38), reach 142, stopped by both blocks. The whole body turns: the first version narrowed the figure and flipped the picture, and the user found it looked like a flip (design addendum "a real turn", plan `2026-12-18-back-kick-turn.md`). The computer uses it too. Easy was retuned (see Decisions). `REPORT=1` before the faster version: the beginner wins 13/40 against Easy; the sensible player 40/40, 36/40 and 6/40 against Easy, Medium and Hard; counter check 0.84 (leg) against 0.65 (arm). Browser checks: `back-kick-turn.mjs` (every stage of the turn, red and blue), `fighter-look.mjs`, `new-kicks.mjs`, `howto-kicks.mjs`, `practice.mjs`.
 - **The front and side kicks are removed for now**, merged to `main` (PR #19, design `2026-12-18-remove-front-side-kicks-design.md`): the user couldn't tell them from the body and push kicks. The axe kick (↑+C) stays; ↑+X came back later as the back kick. Level settings retuned (numbers from before the back kick): the beginner wins 14/40 against Easy; the sensible player 40/40, 35/40 and 10/40 against Easy, Medium and Hard; counter check 0.79 (leg) against 0.53 (arm). The numbers and side-kick notes in the stage 3 lines below are from before this.
 - Small text (key-hint bar, the practice screen's dummy line) is no longer blurred, in the same PR #19: `SharpText` lines every text up with the screen's pixels.
 - Stage 1 is merged to `main`, and so are the spacing and scoring rules (PR #1).
@@ -87,7 +88,7 @@ As of 2026-12-18:
 - Practice screen merged to `main` (PR #13) (design `2026-12-11-practice-screen-design.md`): Title → Practice, a still training dummy (D: standing → arm block → knee up), each move's name shown as it starts, "+N" and BLOCK as in a fight, Esc and leaving the window pause it. Browser check: `scripts/checks/practice.mjs`.
 - The new fighter look (design `2026-12-17-fighter-look-design.md`, plan `2026-12-17-fighter-look.md`) is merged to `main` (PR #16): style A body parts, the figure at 0.875 so its legs match the old ones, `src/art/rig.ts`. No pose angles changed: every kick ends within 0.7 of where it did and every pose's feet within 0.4 (`rig.test.ts` holds each pose's feet within 1 of its old height). Two small changes from the sample keep the drawing inside the hit areas: the protector ends at y −5 (sample −4) and the head joint is at x 2 (sample 3). The far glove uses the full team color, as in the sample. Browser check: `scripts/checks/fighter-look.mjs`.
 - The handoff rule is merged to `main` (PR #18): step 6 of "How to work here", checked for Claude Code by the `require-handoff` hook (see Tooling).
-- All 288 tests pass (plus the report, which runs only with `REPORT=1`); `npm run build` works.
+- All 289 tests pass (plus the report, which runs only with `REPORT=1`); `npm run build` works.
 - Balance numbers: `REPORT=1 npx vitest run src/logic/report.test.ts`. They include the beginner's wins against each level, and the kick measurement: each kick as the only kick (`oneKick`) and each new kick in its own situation (`situational`, `kickStats` in `sim.ts`).
 - Public repo: https://github.com/rona100/tkd-game (remote `origin`).
 
@@ -124,7 +125,7 @@ As of 2026-12-18:
   - Easy reacts in 24 steps and kicks back after 30% of misses. A beginner should get close matches and win some, not most (the test wants 6–15 of 40).
   - Making Easy easier always lets some mashing win. The user accepted two more Easy gaps: head and body kick every 15 steps while walking. The softer option B (beginner 18 of 40, five gaps) was not chosen.
   - Hard was left alone.
-- **Back kick (2026-12-18, approved by the user):** 4 points, the highest score, for the kick that takes longest from start to finish (68 steps). Easy `goodChoice` 0.8 and `stopHitChance` 0.11 make up for the computer sometimes picking it. Faster versions, and some slower ones, let walk-in mashing beat Easy. The counter check's bar is 1.25 (was 1.3), because such a slow kick is easy to answer after any block.
+- **Back kick (2026-12-18, approved by the user):** 4 points, the highest score, for a kick that takes as long as the axe kick from start to finish (62 steps; 68 before 2026-12-19). Easy `goodChoice` 0.8 and `stopHitChance` 0.11 make up for the computer sometimes picking it. On 2026-12-19 the user found it too slow and chose a wind-up of 18, accepting that walking in and repeating it every 10 or 15 steps wins every match against Easy (Easy reacts in 24 steps and can't see it coming). Tried Easy settings and shorter reaches didn't close that gap; a wind-up of 16 or less lets mashing beat Medium too. The counter check's bar is 1.25 (was 1.3), because such a slow kick is easy to answer after any block.
 - **Front and side kicks removed for now (2026-12-18, the user's choice).** The retuned level settings (Easy `goodChoice` 0.7, `stopHitChance` 0.09, both changed again for the back kick; Medium `attackChance` 0.025; Hard `attackChance` 0.04) replace the stage 3 ones below.
 - **Stage 3 balance (2026-12-11, the user's choices; the side-kick points and level settings are history since 2026-12-18):**
   - A move can get past a block (`getsPast`); the axe kick gets past the arm block. Approach A of the stage 3 design.
@@ -172,7 +173,7 @@ As of 2026-12-18:
   - `src/logic/ai.ts`: `prevSeenX` isn't cleared outside the `fight` phase. After a break, the computer reads the jump back to the start spot as an advance (about 20 steps of extra caution).
   - No test for the exact range edge of "pinned": gap `OUT_OF_RANGE - 1` against `OUT_OF_RANGE`.
 - **From stage 2:**
-  - With about 0.2 s reactions, a reactive leg block almost never stops a body kick (wind-up 12 steps). Since the side kick was removed, only the back kick is slow enough (0.7-0.9 stops a match for a player with those reactions; 12.8 with the side kick). Its value is in anticipating, for the player and the computer.
+  - With about 0.2 s reactions, a reactive leg block almost never stops a body kick (wind-up 12 steps). Since the side kick was removed, only the back kick is slow enough (0.7-1.0 stops a match for a player with those reactions; 12.8 with the side kick). Its value is in anticipating, for the player and the computer.
   - A network peer must send `block: 'leg'` as a single tap. A held `'leg'` input re-triggers every 24 steps.
   - The punch-then-kick counter case and the fast-kick miss timing are only tested indirectly.
   - The computer anticipates before it punishes (the order in `ai.ts`).
@@ -194,7 +195,7 @@ As of 2026-12-18:
 
 ## Next step
 
-1. The user plays the back kick again, with the new turn: does it look natural (also the fast kick after a knee block), is it clearly different from the body kick, and is it worth its risk? Then the stage 5 design (jumping kicks). New poses need their own checks in `rig.test.ts` (foot height, strike gap) and shots in `scripts/checks/fighter-look.mjs`.
+1. The user plays the faster back kick: is the speed right now, does the turn still look natural (also the fast kick after a knee block), is it clearly different from the body kick, and is it too strong on Easy? Then the stage 5 design (jumping kicks). New poses need their own checks in `rig.test.ts` (foot height, strike gap) and shots in `scripts/checks/fighter-look.mjs`.
 2. While the user plays, ask how the new fighter look reads, in particular the red gloves against the red protector (the far glove is no longer a darker shade), and whether the computer's many body kicks feel repetitive (over 90% of its points on Medium and Hard).
 
 **Side task, at the end (the user, 2026-12-18):** redraw the body, front, push and side kicks so each is clearly different, show the user sample drawings, and bring the front and side kicks back. The front kick also needs a job of its own. Details and the old numbers: `2026-12-18-remove-front-side-kicks-design.md`.

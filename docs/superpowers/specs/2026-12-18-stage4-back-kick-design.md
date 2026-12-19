@@ -120,3 +120,30 @@ Status: approved by the user on 2026-12-18, after choosing it from a moving samp
 - The user plays it.
 
 **As built (2026-12-18).** A pose carries only how far round the body is; the drawings, offsets and draw order follow from that (`src/art/view.ts`), and the path through the turn is in `src/art/turn.ts`. The farthest any foot or hand moves in one step is 32 units in the normal kick and 60 in the fast one (the body kick's foot: 47). In the normal kick the front foot moves at most 1.7 units in a step. The fast kick goes on from the pose on the screen: from the raised knee, or from guard when it is thrown after the knee has come down (`FighterPoses`). The shoe is drawn over the trouser leg from behind too, as everywhere else in the game.
+
+## Addendum: a faster back kick (2026-12-19)
+
+Status: approved by the user on 2026-12-19 (option B). Plan: `docs/superpowers/plans/2026-12-19-faster-back-kick.md`.
+
+**Why.** The user played the back kick and found it too slow.
+
+**What changes.** The wind-up goes from 24 to 18 steps (0.40 s to 0.30 s), the same as the head kick. The whole kick takes 62 steps (was 68), as long as the axe kick. The fast kick after a knee block takes 9 steps to hit (was 12). Recovery, reach, points and the level settings stay.
+
+**Approaches**
+
+| | Before | A: quicker return | B: quicker hit (chosen) |
+|---|---|---|---|
+| Wind-up / recovery | 24 / 38 | 22 / 26 | 18 / 38 |
+| Beginner against Easy, of 40 | 13 | 11 | 9 |
+| Sensible player against Easy, Medium, Hard, of 40 | 40, 36, 6 | 40, 36, 9 | 40, 37, 5 |
+| New mashing patterns that win | none | none | two, on Easy |
+
+- **A** passes every check, but narrowly (many versions close to it fail), and the hit comes only 0.03 s sooner.
+- **B** is the one a player feels on pressing the key.
+- Faster still (wind-up 16 or 14) lets mashing beat Medium too. So does 18 with a recovery of 32 or less.
+
+**The accepted gap.** Easy reacts in 24 steps, so it can't see a kick that hits in 18. Walking in and repeating the back kick every 10 or 15 steps wins 6 of 6 matches against Easy, and doesn't beat Medium or Hard. Reaches of 136 and 130, and 16 combinations of Easy's `goodChoice` and `stopHitChance`, didn't close it. The user accepted it; both patterns are in `KNOWN_GAPS` (`balance.test.ts`).
+
+**The turn.** Same path, 1.33 times faster. The kicking foot moves at most 42 units in a step (the body kick's: 47), and 73 in the fast kick. The limits in `turn.test.ts` went up to match.
+
+**Other measurements.** Hitting back after a block is unchanged (0.84 leg, 0.65 arm). As the fast kick after a knee block it lands 79-91% of the time. Using only the back kick wins 40 of 40 against Easy (31 before), 18 against Medium and 2 against Hard (none before).
