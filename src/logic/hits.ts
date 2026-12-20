@@ -55,5 +55,5 @@ export const RANGE = Object.fromEntries(
   }),
 ) as Record<MoveId, number>;
 
-/** Just past the farthest distance any move reaches from where the fighter stands: the edge of kicking range. Leaps don't count, so ordinary fighting distance is theirs to close. */
+/** Just past the farthest distance any move reaches from where the fighter stands: the edge of kicking range. Leaps don't count, or everyone would fight from farther away. */
 export const OUT_OF_RANGE = Math.max(...GROUNDED.map((id) => RANGE[id])) + 1;

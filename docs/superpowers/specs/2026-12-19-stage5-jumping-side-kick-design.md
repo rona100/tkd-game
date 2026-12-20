@@ -57,13 +57,13 @@ No existing level setting changes.
 - **Rules:** one row at the end of `MOVES`, with a new `leap` field. The fighter travels evenly from take-off (0.4 of the wind-up) to the last striking step, and stops when the strike lands or is blocked. No rule names this kick.
 - **Range:** `reachesAt` and `RANGE` include the leap. `OUT_OF_RANGE` (where the computer hovers, and when a fighter counts as pinned) leaves leaping moves out, so ordinary fighting distance stays as it is.
 - **Computer:** leaping moves are kept out of its ordinary choices. New level settings cover being wary, hitting back after a leap, leaping on its own and leaping as an answer.
-- **Drawing:** two new trunk drawings for each team (chest half-way and fully towards us), the poses on smooth curves, the jump's height, a smaller shadow in the air, and straight speed lines behind the body. Shapes, keys and draw order: `images/source/jumping-side-kick.ts`. The sample leaps 60; the game uses 50.
+- **Drawing:** two new trunk drawings for each team (chest half-way and fully towards us), the poses on smooth curves, the jump's height, a smaller shadow in the air, and straight speed lines behind the body. Shapes, keys and draw order: `images/source/jumping-side-kick.ts`. The sample leaps 60; the game uses 50. The jump's height is 38, the sample's "Middle".
 - **Nobody hangs in the air:** a fighter hit in mid-air comes down to the mat over a few steps, and when a round ends during the jump the landing is still drawn.
 - **Screens:** How to play (11 cards), the scoring line, the key-hint bar and the practice screen's move name.
 
 ## Measured
 
-In a throwaway copy of the simulation, which gave today's numbers exactly before the computer knew the kick. The real build is measured again.
+First in a throwaway copy of the simulation, then again in the real build (2026-12-20), which gave the same wins. "Today" is before this stage; the real build still gave those numbers exactly before the computer knew the kick.
 
 | Wins of 40 | Today | With the kick |
 |---|---|---|
@@ -75,8 +75,8 @@ In a throwaway copy of the simulation, which gave today's numbers exactly before
 - **No new mashing pattern wins** on any level. The accepted ones stay accepted.
 - **Hard gets easier.** It wins 16 of 30 in the strictest check, which allows no fewer than 15.
 - **Well-timed leaps by the player** land about 84% of the time on Easy, 25% on Medium and 6% on Hard.
-- **Less of the same from the computer:** body kicks fall to about 63% of its points on Medium and 75% on Hard (over 80% without its leaps as an answer).
-- **The knee-block check** stays above its limit of 1.25, narrowly (1.27).
+- **Less of the same from the computer:** body kicks fall to about 63% of its points on Medium and 76% on Hard (over 80% without its leaps as an answer).
+- **The knee-block check** stays above its limit of 1.25, narrowly (1.26 in the real build: 0.96 against 0.76).
 
 ## Not in this stage
 
