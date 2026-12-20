@@ -87,7 +87,7 @@ describe.runIf(process.env.REPORT === '1')('balance report', () => {
     const lines: string[] = [];
     for (const level of ['easy', 'medium', 'hard'] as Level[]) {
       lines.push(`${level}, one kick only:`);
-      for (const kick of ['body', 'head', 'push', 'axe', 'backKick'] as MoveId[]) lines.push(row(`only ${kick}`, kickStats(oneKick(kick), level, kick, MATCHES, FIRST_SEED), kick));
+      for (const kick of ['body', 'head', 'push', 'axe', 'backKick', 'jumpSide'] as MoveId[]) lines.push(row(`only ${kick}`, kickStats(oneKick(kick), level, kick, MATCHES, FIRST_SEED), kick));
       lines.push(`${level}, situations:`);
       for (const [name, h, watch] of habits) lines.push(row(name, kickStats(situational(h), level, watch, MATCHES, FIRST_SEED), watch));
     }

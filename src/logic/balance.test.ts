@@ -33,8 +33,8 @@ describe('balance', { timeout: 60_000 }, () => {
     medium: ['punch every 10 walking'],
     hard: [],
   };
-  const ATTACKS: MoveId[] = ['punch', 'body', 'head', 'push', 'axe', 'backKick'];
-  const KICKS: MoveId[] = ['body', 'head', 'push', 'axe', 'backKick'];
+  const ATTACKS: MoveId[] = ['punch', 'body', 'head', 'push', 'axe', 'backKick', 'jumpSide'];
+  const KICKS: MoveId[] = ['body', 'head', 'push', 'axe', 'backKick', 'jumpSide'];
   const RHYTHMS = [2, 6, 10, 15];
   const both = (name: string, make: (walk: boolean) => Player) =>
     [false, true].map((walk) => ({ name: `${name}${walk ? ' walking' : ''}`, player: make(walk) }));

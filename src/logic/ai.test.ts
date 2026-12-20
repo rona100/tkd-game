@@ -435,4 +435,68 @@ describe('ComputerOpponent', () => {
     for (let seed = 1; seed <= 100; seed++) if (outputs('hard', seed, atk('axe'), 140, 30, 60, ARENA.right).some((o) => o.block === 'arm')) arms++;
     expect(arms).toBeGreaterThan(0);
   });
+
+  // Stage 5 design, "What changes in the computer": it waits inside the leap's range, so it has to learn from the first one.
+  describe('against the jumping side kick', () => {
+    const LEVEL_NAMES = ['easy', 'medium', 'hard'] as Level[];
+
+    /** Red throws `attack` once at step 0 from `gap`, then stands still. The AI plays; `each` sees every step after it. */
+    function play(level: Level, rng: () => number, attack: MoveId | null, gap: number, steps: number, each: (m: MatchState, i: number) => void): void {
+      const m = fightAt(430 - gap, 430);
+      const ai = new ComputerOpponent('blue', level, rng);
+      for (let i = -30; i < steps; i++) {
+        const blue = i < 0 ? (ai.next(m), NO_INPUT) : ai.next(m);
+        fightStep(m, { red: i === 0 && attack ? atk(attack) : NO_INPUT, blue });
+        each(m, i);
+      }
+    }
+
+    it.each(LEVEL_NAMES)('%s keeps out of leaping distance after seeing a leap, and comes back later', (level) => {
+      // A roll of 0.999 fails every chance below 1, so only its footwork (and Easy's sure counter) is left.
+      const gaps: number[] = [];
+      play(level, () => 0.999, 'jumpSide', 270, 700, (m, i) => { if (i >= 0) gaps[i] = m.blue.x - m.red.x; });
+      for (let i = 190; i <= 240; i++) expect(gaps[i], `step ${i}`).toBeGreaterThan(RANGE.jumpSide);
+      expect(gaps[699]).toBeLessThan(RANGE.jumpSide);
+    });
+
+    it('Easy always tries to hit back after a leap, but not after other kicks', () => {
+      const counters = (attack: MoveId, gap: number) => {
+        let n = 0;
+        for (let seed = 1; seed <= 100; seed++) {
+          let hitBack = false;
+          play('easy', makeRng(seed), attack, gap, 94, (m) => { if (m.red.action === 'attack' && m.blue.action === 'attack') hitBack = true; });
+          if (hitBack) n++;
+        }
+        return n;
+      };
+      expect(counters('jumpSide', 270)).toBeGreaterThanOrEqual(90);
+      expect(counters('head', 200)).toBeLessThan(60);
+    });
+
+    it.each(LEVEL_NAMES)('%s leaps on its own now and then, only from where nothing else reaches', (level) => {
+      let leaps = 0;
+      for (let seed = 1; seed <= 200; seed++) {
+        play(level, makeRng(seed), null, 200, 200, (m) => {
+          if (m.blue.move !== 'jumpSide' || m.blue.frame !== 0) return;
+          leaps++;
+          expect(m.blue.x - m.red.x).toBeGreaterThan(RANGE.body);
+        });
+      }
+      expect(leaps).toBeGreaterThan(0);
+      expect(leaps).toBeLessThan(100);
+    });
+
+    it('Medium and Hard answer a spent attack from far away with a leap sometimes; Easy never does', () => {
+      const answers = (level: Level) => {
+        // Seen attacking, red is only leapt at as an answer (its own leaps wait until red is done).
+        const seen = LEVELS[level].reactionFrames + MOVES.head.windup + MOVES.head.active + MOVES.head.recovery;
+        let n = 0;
+        for (let seed = 1; seed <= 200; seed++) if (outputs(level, seed, atk('head'), 205, 30, seen).slice(LEVELS[level].reactionFrames + 1).some((o) => o.attack === 'jumpSide')) n++;
+        return n;
+      };
+      expect(answers('medium')).toBeGreaterThan(5);
+      expect(answers('hard')).toBeGreaterThan(5);
+      expect(answers('easy')).toBe(0);
+    });
+  });
 });
