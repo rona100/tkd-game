@@ -4,7 +4,7 @@ import type { MatchEvent } from '../logic/match';
 import type { FighterState, Side } from '../logic/types';
 import { drawArena } from './arena';
 import { impactStar, SpeedLines } from './effects';
-import { FighterPoses } from './poses';
+import { FighterPoses, afterRound } from './poses';
 import { Puppet } from './puppet';
 
 /** The grey spark where an attack meets a block (a score's star is yellow). */
@@ -26,12 +26,13 @@ export class Stage {
     this.arena.add([drawArena(scene), shadows, this.speed.red.gfx, this.speed.blue.gfx, this.puppets.red.root, this.puppets.blue.root]);
   }
 
-  /** Poses both puppets for the fighters' states. */
-  draw(fighters: Record<Side, FighterState>, timeMs: number): void {
+  /** Poses both puppets for the fighters' states. `sinceRoundEnd`: steps since the round ended, 0 while it runs. */
+  draw(fighters: Record<Side, FighterState>, timeMs: number, sinceRoundEnd = 0): void {
     for (const side of ['red', 'blue'] as const) {
-      const f = fighters[side];
-      this.puppets[side].setPose(this.poses[side].next(f, timeMs / 1000), f.x, HIP_Y, f.facing);
-      this.speed[side].update(f);
+      const f = afterRound(fighters[side], sinceRoundEnd);
+      const pose = this.poses[side].next(f, timeMs / 1000, sinceRoundEnd);
+      this.puppets[side].setPose(pose, f.x, HIP_Y, f.facing);
+      this.speed[side].update(f, pose);
     }
   }
 

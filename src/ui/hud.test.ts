@@ -37,7 +37,7 @@ it('key hints are on by default, in every round, until switched off in the pause
 });
 
 it('key hint text is the spec copy, with the ↑ kicks', () => {
-  expect(KEY_HINT_TEXT).toBe('← → move · ↓ arm block · Space leg block · Z punch · X body kick · C head kick · V push kick · ↑+X back kick · ↑+C axe kick');
+  expect(KEY_HINT_TEXT).toBe('← → move · ↓ arm block · Space leg block · Z punch · X body kick · C head kick · V push kick · ↑+X back kick · ↑+C axe kick · ↑+V jumping side kick');
 });
 
 describe('break banner', () => {

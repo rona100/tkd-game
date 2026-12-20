@@ -2,7 +2,7 @@ import { MOVES } from '../logic/moves';
 import { BLOCKS } from '../logic/blocks';
 import type { BlockId, FighterState, MoveId } from '../logic/types';
 import type { Vec } from './rig';
-import { jumpPath, type KickTime } from './jump';
+import { inAir, jumpPath, type KickTime } from './jump';
 import { turnBackPath, turnPath } from './turn';
 
 /** Joint angles in degrees, plus a small body offset (dx forward, dy down). */
@@ -169,13 +169,43 @@ export function poseFor(f: FighterState, timeSec: number, before: Pose = POSES.g
   }
 }
 
-/** One fighter's poses as they are drawn. Remembers the last one before an attack, where a fast kick goes on from. */
+const kickTime = (f: FighterState): KickTime => ({ frame: f.frame, windup: f.windup, active: MOVES[f.move!].active, recovery: f.recovery });
+
+/** In the air: between a leap's take-off and its landing. */
+const airborne = (f: FighterState): boolean => f.action === 'attack' && f.move !== null && !!MOVES[f.move].leap && inAir(kickTime(f));
+
+/**
+ * The state to draw `steps` after a round ended. The rules stop then, so a fighter in the air would hang there:
+ * from the strike on the kick runs to its end; before it, backwards to the mat (a strike now would seem to score).
+ * Everyone else is drawn as they stopped.
+ */
+export function afterRound(f: FighterState, steps: number): FighterState {
+  if (steps <= 0 || !airborne(f)) return f;
+  const { frame, windup, active, recovery } = kickTime(f);
+  return { ...f, frame: frame >= windup ? Math.min(frame + steps, windup + active + recovery) : Math.max(0, frame - steps) };
+}
+
+/** Steps a fighter hit in the air takes to come down. */
+const FALL_STEPS = 10;
+
+/**
+ * One fighter's poses as they are drawn. Remembers the last one before an attack, where a fast kick goes on
+ * from, and how high a leap had the hips when a hit ended it.
+ */
 export class FighterPoses {
   private before: Pose = POSES.guard;
+  /** How far the hips are above their standing height (not the feet: the legs may be tucked). */
+  private lift = 0;
 
-  next(f: FighterState, timeSec: number): Pose {
+  /** `sinceRoundEnd`: steps since the rules stopped, 0 while they run. */
+  next(f: FighterState, timeSec: number, sinceRoundEnd = 0): Pose {
     const pose = poseFor(f, timeSec, this.before);
     if (f.action !== 'attack') this.before = pose;
+    if (f.action !== 'hit') this.lift = airborne(f) ? Math.max(0, -pose.dy) : 0;
+    else if (this.lift > 0) {
+      const fallen = Math.min(1, (f.frame + sinceRoundEnd) / FALL_STEPS);
+      return { ...pose, dy: pose.dy - this.lift * (1 - fallen * fallen) };
+    }
     return pose;
   }
 }
