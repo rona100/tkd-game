@@ -1,6 +1,6 @@
 import { KNOCKBACK_SPEED, MISS_RECOVERY, START_X, WALK_BACK, WALK_FWD } from './constants';
 import { BLOCKS } from './blocks';
-import { MOVES, attackFrames, attackWindup, isFastKick } from './moves';
+import { MOVES, attackFrames, attackWindup, isFastKick, leapStep } from './moves';
 import type { FighterState, Input, Side } from './types';
 
 export function newFighter(side: Side): FighterState {
@@ -55,6 +55,7 @@ export function stepFighter(f: FighterState, input: Input): void {
   } else if (f.action === 'attack' && f.move !== null) {
     f.frame++;
     const m = MOVES[f.move];
+    f.x += f.facing * leapStep(f);
     // The strike is over and touched nothing: a miss leaves the attacker open for longer.
     if (f.frame === f.windup + m.active && !f.hasHit) f.recovery += MISS_RECOVERY;
     if (f.frame >= attackFrames(f)) {

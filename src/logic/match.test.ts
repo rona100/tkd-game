@@ -565,3 +565,54 @@ describe('the back kick', () => {
     expect(m.blue.windup).toBe(9);
   });
 });
+
+// Stage 5 design: it closes the distance for 3 points; both blocks stop it, and the leap with it.
+describe('the jumping side kick', () => {
+  it('scores 3 to the body from beyond every other kick', () => {
+    const m = fightAt(290, 500);
+    const events = run(m, 60, (i) => ({ red: i === 0 ? atk('jumpSide') : NO_INPUT }));
+    expect(events.filter((e) => e.type === 'score')).toEqual([expect.objectContaining({ side: 'red', points: 3, area: 'body' })]);
+    expect(m.blue.stunTotal).toBe(26);
+  });
+
+  it.each([['arm', block, 0], ['leg', leg, 10]] as const)('is stopped by the %s block, and goes no farther', (_name, input, at) => {
+    const m = fightAt(310, 500);
+    const blue = (i: number) => (input.block === 'arm' || i === at ? input : NO_INPUT);
+    let x = 0;
+    const events: MatchEvent[] = [];
+    for (let i = 0; i < 90; i++) {
+      const ev = run(m, 1, () => ({ red: i === 0 ? atk('jumpSide') : NO_INPUT, blue: blue(i) }));
+      if (ev.length) x = m.red.x;
+      events.push(...ev);
+    }
+    expect(events.map((e) => e.type)).toEqual(['blocked']);
+    expect(m.score.red).toBe(0);
+    expect(m.red.x).toBe(x);
+    expect(x).toBeLessThan(360);
+  });
+
+  it.each([['right next to the opponent', 400, 470], ['the opponent pinned at the edge', 560, ARENA.right]])('%s: lands, without passing through', (_name, red, blue) => {
+    const m = fightAt(red, blue);
+    for (let i = 0; i < 90; i++) {
+      run(m, 1, () => ({ red: i === 0 ? atk('jumpSide') : NO_INPUT }));
+      expect(m.blue.x - m.red.x, `step ${i}`).toBeGreaterThanOrEqual(MIN_GAP - 1e-6);
+      expect(m.blue.x).toBeLessThanOrEqual(ARENA.right);
+    }
+    expect(m.score.red).toBe(3);
+  });
+
+  it('comes out in 11 steps in the counter window', () => {
+    const m = fightAt(300, 500);
+    m.blue.counter = 10;
+    fightStep(m, { red: NO_INPUT, blue: atk('jumpSide') });
+    expect(m.blue.windup).toBe(11);
+  });
+
+  it('a miss leaves the attacker open for 66 steps', () => {
+    const m = fightAt(150, 600);
+    run(m, 22 + 6 + 66, (i) => ({ red: i === 0 ? atk('jumpSide') : NO_INPUT }));
+    expect(m.red.action).toBe('attack');
+    run(m, 1, () => ({}));
+    expect(m.red.action).toBe('idle');
+  });
+});

@@ -4,7 +4,7 @@ import { ComputerOpponent, LEVELS, type Level } from './ai';
 import { BLOCKS, stops } from './blocks';
 import { RANGE, reachesAt } from './hits';
 import { fightStep, newMatch, stepMatch, type MatchState } from './match';
-import { MOVES } from './moves';
+import { GROUNDED, MOVES } from './moves';
 import { makeRng } from './rng';
 import { NO_INPUT, type Input, type MoveId } from './types';
 
@@ -55,8 +55,8 @@ function legRuns(level: Level, attack: MoveId, gap = RANGE.body + 6, blueX?: num
   return runs;
 }
 
-/** The farthest gap at which an attack the leg block covers reaches. */
-const COVERED = Math.max(...(Object.keys(MOVES) as MoveId[]).filter((id) => BLOCKS.leg.covers.includes(MOVES[id].target)).map((id) => RANGE[id]));
+/** The farthest gap at which an attack the leg block covers reaches from where the fighter stands. */
+const COVERED = Math.max(...GROUNDED.filter((id) => BLOCKS.leg.covers.includes(MOVES[id].target)).map((id) => RANGE[id]));
 
 /**
  * Red stands at D `fromGap` for 30 steps, then walks in until the gap is at most `stopGap` and
@@ -165,8 +165,8 @@ describe('ComputerOpponent', () => {
   });
 
   it('throws its earned fast kick only with a kick that reaches', () => {
-    const gap = RANGE.body; // only the body kick reaches
-    expect((Object.keys(MOVES) as MoveId[]).filter((id) => MOVES[id].kick && reachesAt(id, gap))).toEqual(['body']);
+    const gap = RANGE.body; // only the body kick reaches without a leap
+    expect(GROUNDED.filter((id) => MOVES[id].kick && reachesAt(id, gap))).toEqual(['body']);
     for (const level of ['easy', 'hard'] as Level[]) {
       for (let seed = 1; seed <= 100; seed++) expect(counterOutput(level, seed, 2, gap).attack).toBe('body');
     }

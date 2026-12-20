@@ -2,6 +2,7 @@ import { MOVES } from '../logic/moves';
 import { BLOCKS } from '../logic/blocks';
 import type { BlockId, FighterState, MoveId } from '../logic/types';
 import type { Vec } from './rig';
+import { jumpPath, type KickTime } from './jump';
 import { turnBackPath, turnPath } from './turn';
 
 /** Joint angles in degrees, plus a small body offset (dx forward, dy down). */
@@ -52,20 +53,26 @@ type Keys = [number, PoseName][];
 /** The poses of one phase of a move: keys to ease between, or a path of its own (u from 0 to 1). */
 type Path = Keys | ((u: number) => Pose);
 
-export interface MovePoses {
+interface PhasedPoses {
   windup: Path;
   /**
    * The fast counter kick's wind-up, when it isn't just `windup` from the chamber on (fromChamber). It
    * goes on from the pose `before` the kick: the knee may still be up, or already back down.
    */
   fastWindup?: (before: Pose) => Path;
-  strike: PoseName;
   recovery: Path;
-  /** Speed lines for the striking foot: sweeping up to it, straight along the leg, or none (hand strikes). */
-  speedLines: 'sweep' | 'straight' | null;
 }
 
-/** Every move in MOVES has an entry: windup keys, the held strike pose, recovery keys (fractions 0–1 of each phase). */
+export type MovePoses = {
+  strike: PoseName;
+  /** Speed lines: sweeping up to the striking foot, straight along the leg, behind a leaping body, or none (hand strikes). */
+  speedLines: 'sweep' | 'straight' | 'behind' | null;
+} & (PhasedPoses | {
+  /** The whole kick as one motion, where a phase on its own can't tell the pose (the height of a jump). `before` is the pose before the kick. */
+  whole: (t: KickTime, before: Pose) => Pose;
+});
+
+/** Every move in MOVES has an entry: windup keys, the held strike pose, recovery keys (fractions 0–1 of each phase), or the whole kick. */
 export const MOVE_POSES: Record<MoveId, MovePoses> = {
   punch: { windup: [[0, 'guard'], [1, 'punch']], strike: 'punch', recovery: [[0, 'punch'], [1, 'guard']], speedLines: null },
   body: kick('body'),
@@ -81,6 +88,8 @@ export const MOVE_POSES: Record<MoveId, MovePoses> = {
     strike: 'backKick',
     recovery: turnBackPath(POSES.guard, POSES.backKick),
   },
+  // Off the front foot, the chest turns towards us in the air and the rear leg drives out.
+  jumpSide: { speedLines: 'behind', strike: 'jumpSide', whole: jumpPath(POSES.guard, POSES.jumpSide) },
 };
 
 function kick(strike: PoseName): MovePoses {
@@ -133,6 +142,7 @@ export function poseFor(f: FighterState, timeSec: number, before: Pose = POSES.g
     case 'attack': {
       const m = MOVES[f.move!];
       const mp = MOVE_POSES[f.move!];
+      if ('whole' in mp) return mp.whole({ frame: f.frame, windup: f.windup, active: m.active, recovery: f.recovery }, before);
       if (f.frame < f.windup) return keyed(f.windup < m.windup ? (mp.fastWindup?.(before) ?? fromChamber(mp.windup)) : mp.windup, f.frame / f.windup);
       if (f.frame < f.windup + m.active) return POSES[mp.strike];
       return keyed(mp.recovery, (f.frame - f.windup - m.active) / f.recovery);

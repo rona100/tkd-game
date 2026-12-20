@@ -2,7 +2,7 @@ import { BLOCKS, stops } from './blocks';
 import { ARENA, MISS_RECOVERY, WALK_FWD } from './constants';
 import { OUT_OF_RANGE, RANGE, reachesAt } from './hits';
 import type { MatchState } from './match';
-import { MOVES, attackWindup, phaseOf } from './moves';
+import { GROUNDED, MOVES, attackWindup, phaseOf } from './moves';
 import type { Rng } from './rng';
 import { NO_INPUT, type BlockId, type FighterState, type Input, type MoveId, type Phase, type Side } from './types';
 
@@ -57,18 +57,17 @@ export interface Seen {
   windup: number;
 }
 
-const ALL_MOVES = Object.keys(MOVES) as MoveId[];
 /** The arm block is the AI's default; the leg block is its occasional choice against what it covers. */
 const ARM: BlockId = 'arm';
 const LEG: BlockId = 'leg';
 /** The moves the leg block stops. */
-const LEG_COVERED = ALL_MOVES.filter((id) => stops(LEG, id));
+const LEG_COVERED = GROUNDED.filter((id) => stops(LEG, id));
 /** Hover just outside kicking range; step in only to attack. */
 const TARGET_MIN = OUT_OF_RANGE + 12;
 const TARGET_MAX = OUT_OF_RANGE + 28;
 const DEAD_ZONE = 4;
 /** The soonest any attack can become active after the opponent recovers. */
-const QUICKEST_WINDUP = Math.min(...ALL_MOVES.map((id) => MOVES[id].windup));
+const QUICKEST_WINDUP = Math.min(...GROUNDED.map((id) => MOVES[id].windup));
 const APPROACH_STEPS = 40;
 /** Don't step in on its own until the opponent has stopped attacking for this long. */
 const CALM_STEPS = 20;
@@ -141,7 +140,7 @@ export class ComputerOpponent {
     const advancing = this.prevSeenX !== null && (seen.x - this.prevSeenX) * Math.sign(self.x - seen.x) > 0.5;
     if (advancing) this.lastAdvanceSeen = this.now;
     this.prevSeenX = seen.x;
-    const reaching = ALL_MOVES.filter((id) => reachesAt(id, dist));
+    const reaching = GROUNDED.filter((id) => reachesAt(id, dist));
     // Decided on the step the approach is seen, and good for that step only.
     const anticipate = this.noticeApproach(seen, reaching, advancing, cornered);
 
@@ -180,7 +179,7 @@ export class ComputerOpponent {
     // The opponent's block is up: answer with a move it doesn't cover (decided once per block).
     if (seen.action === 'block' && seen.block !== null) {
       const block = seen.block;
-      const open = ALL_MOVES.filter((id) => !stops(block, id));
+      const open = GROUNDED.filter((id) => !stops(block, id));
       if (open.length && this.kneeRolledFor !== seen.blockId) {
         this.kneeRolledFor = seen.blockId;
         if (this.rng() < this.answerChance(block)) this.answerFor = seen.blockId;
@@ -204,7 +203,7 @@ export class ComputerOpponent {
     if (t && t.punish && this.now >= t.dangerUntil && this.now < t.openUntil) {
       // stepFighter counts the counter down before the attack starts, so judge it one step on.
       const startsAs = { ...self, counter: Math.max(0, self.counter - 1) };
-      const inTime = ALL_MOVES.filter((id) => this.now + stepsToReach(id, dist) + attackWindup(startsAs, id) < t.openUntil);
+      const inTime = GROUNDED.filter((id) => this.now + stepsToReach(id, dist) + attackWindup(startsAs, id) < t.openUntil);
       const reachingInTime = inTime.filter((id) => reachesAt(id, dist));
       if (reachingInTime.length) {
         t.punish = false;
@@ -236,7 +235,7 @@ export class ComputerOpponent {
     if (calm && dist <= TARGET_MAX + 20 && this.rng() < this.params.attackChance) {
       // Any move: the approach walks in until it reaches. (Picking a move that reaches from out here
       // would always be the longest-reaching kick.)
-      this.approach = { move: this.pick(ALL_MOVES), until: this.now + APPROACH_STEPS };
+      this.approach = { move: this.pick(GROUNDED), until: this.now + APPROACH_STEPS };
       return { ...NO_INPUT, move: 'forward' };
     }
 
@@ -324,7 +323,7 @@ export class ComputerOpponent {
   }
 
   /** A good move with probability goodChoice, otherwise any from `fallback`. */
-  private choose(good: MoveId[], fallback: MoveId[] = ALL_MOVES): MoveId {
+  private choose(good: MoveId[], fallback: MoveId[] = GROUNDED): MoveId {
     return this.pick(good.length && this.rng() < this.params.goodChoice ? good : fallback);
   }
 

@@ -12,6 +12,7 @@ export const HOWTO_CONTROLS: { keys: string; move: string; pose: PoseName | null
   { keys: 'V', move: 'Push kick', pose: 'push' },
   { keys: '↑+X', move: 'Back kick', pose: 'backKick' },
   { keys: '↑+C', move: 'Axe kick', pose: 'axe' },
+  { keys: '↑+V', move: 'Jumping side kick', pose: 'jumpSide' },
   { keys: 'Esc', move: 'Pause', pose: null },
 ];
 
@@ -34,6 +35,7 @@ export const MOVE_NAMES: Record<MoveId, string> = {
   push: 'Push kick',
   axe: 'Axe kick',
   backKick: 'Back kick',
+  jumpSide: 'Jumping side kick',
 };
 
 export const BLOCK_NAMES: Record<BlockId, string> = { arm: 'Arm block', leg: 'Leg block' };

@@ -132,3 +132,17 @@ describe('block poses', () => {
     expectPose(poseFor(attacking('axe', m.windup), 0), POSES.axe);
   });
 });
+
+describe('the jumping side kick', () => {
+  it('is in its strike pose while it strikes, and back in guard after its recovery', () => {
+    expect(poseFor(attacking('jumpSide', 22), 0).open).toBe(1);
+    expect(poseFor(attacking('jumpSide', 22), 0).fT).toBeCloseTo(POSES.jumpSide.fT, 6);
+    expectPose(poseFor(attacking('jumpSide', 22 + 6 + 46), 0), POSES.guard);
+  });
+
+  it('a fast one goes on from the pose before it', () => {
+    const f = attacking('jumpSide', 0);
+    f.windup = 11;
+    expectPose(poseFor(f, 0, POSES.legBlock), POSES.legBlock);
+  });
+});
