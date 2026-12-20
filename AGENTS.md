@@ -187,7 +187,7 @@ As of 2026-12-20:
   - A fighter hit in the middle of the turn goes straight to the front-facing hit pose in one step.
   - The other fast kicks (body, head, push) still start from the raised knee when thrown from guard, so the leg snaps up for one step, as before stage 4.
 - **From the jumping side kick (stage 5):**
-  - Two checks pass only just: the knee-block check (1.26, limit 1.25) and Hard's strictest check (the sensible player wins 15 of 30, limit 15). Any new move or setting may tip them.
+  - Two checks pass only just: the knee-block check (1.26, limit 1.25) and Hard's strictest checks (the sensible player wins 14 of 30, limit 15, and 20 of 60, limit 30). Any new move or setting may tip them.
   - When red kicks, blue is drawn in front, so the foot can be hidden behind blue's arm (true of every kick).
 - **From the fighter look (PR #16 review):**
   - `src/art/parts.test.ts`: the texture-box test widens each path by 1.5, enough for outlines up to 3 wide; the collar (4.5) and protector strap (3.5) are wider. Nothing is clipped today.
