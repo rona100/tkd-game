@@ -2,6 +2,7 @@
 // Every joint follows a smooth curve in screen angles, so nothing jumps where the figure passes from
 // the front view (near = the front leg) to the back view (near = the rear leg, mirrored).
 // The keys are the sample's (docs/superpowers/specs/images/source/back-kick-turn.ts).
+import { curve } from './curve';
 import type { Pose } from './poses';
 import { RIG, footPoints, lowestFootY } from './rig';
 import { viewAt } from './view';
@@ -48,22 +49,6 @@ function strikeFrame(p: Pose): Frame {
 
 /** A fast kick starts from the raised knee: that foot is well off the mat. */
 const frontFootRaised = (p: Pose): boolean => footPoints(p, 'near').ankle.y < footPoints(p, 'far').ankle.y - 20;
-
-/** A smooth curve through (xs, ys) that neither overshoots a key nor stops at it. */
-function curve(xs: number[], ys: number[], x: number): number {
-  const slope = xs.slice(1).map((x1, i) => (ys[i + 1] - ys[i]) / (x1 - xs[i]));
-  const tangent = ys.map((_, i) => {
-    if (i === 0 || i === ys.length - 1 || slope[i - 1] * slope[i] <= 0) return 0;
-    return (2 * slope[i - 1] * slope[i]) / (slope[i - 1] + slope[i]);
-  });
-  let i = 0;
-  while (i < xs.length - 2 && x > xs[i + 1]) i++;
-  const w = xs[i + 1] - xs[i];
-  const u = Math.min(1, Math.max(0, (x - xs[i]) / w));
-  const u2 = u * u;
-  const u3 = u2 * u;
-  return (2 * u3 - 3 * u2 + 1) * ys[i] + (u3 - 2 * u2 + u) * w * tangent[i] + (3 * u2 - 2 * u3) * ys[i + 1] + (u3 - u2) * w * tangent[i + 1];
-}
 
 /** An angle brought into (-180, 180]. */
 const wrap = (deg: number): number => deg - 360 * Math.ceil((deg - 180) / 360);

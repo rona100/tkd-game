@@ -17,11 +17,13 @@ export interface Pose extends Angles {
    * figure is drawn mirrored, so its angles are mirrored too (dx is still forward). See viewAt.
    */
   yaw?: number;
+  /** How far the chest is turned towards us: 0 (when absent) is the side view, 1 fully. Never with a yaw. See viewOf. */
+  open?: number;
   /** The head joint in torso space, when it isn't the rig's. */
   head?: Vec;
 }
 
-export type PoseName = 'guard' | 'guardB' | 'block' | 'punch' | 'body' | 'head' | 'push' | 'step' | 'hit' | 'chamber' | 'legBlock' | 'axe' | 'axeRaise' | 'backKick';
+export type PoseName = 'guard' | 'guardB' | 'block' | 'punch' | 'body' | 'head' | 'push' | 'step' | 'hit' | 'chamber' | 'legBlock' | 'axe' | 'axeRaise' | 'backKick' | 'jumpSide';
 
 export const POSES: Record<PoseName, Pose> = {
   guard: { dx: 0, dy: 0, t: 5, h: -5, fT: 25, fS: -10, fF: -3, nT: -20, nS: 18, nF: 2, faU: -20, faF: -120, naU: -40, naF: -100 },
@@ -39,6 +41,8 @@ export const POSES: Record<PoseName, Pose> = {
   chamber: { dx: 6, dy: -2, t: -8, h: 8, fT: 6, fS: 0, fF: -6, nT: -75, nS: 110, nF: 90, faU: 10, faF: -125, naU: 20, naF: -90 },
   // The back kick's strike, seen from behind: the heel straight back into the protector. turn.ts gets there.
   backKick: { dx: 22, dy: 0, t: 45, h: -20, fT: -12, fS: 14, fF: -2, nT: 95, nS: -4, nF: -10, faU: -35, faF: -125, naU: -10, naF: -120, yaw: 180, head: { x: -14, y: -110 } },
+  // The jumping side kick's strike, in the air: the rear (far) leg drives out, the near one is folded under. jump.ts gets there.
+  jumpSide: { dx: 12, dy: -40.3, t: -20, h: 15, fT: -95, fS: 2, fF: -5, nT: 33, nS: -118, nF: 92, faU: -58, faF: -12, naU: 34, naF: -146, open: 1 },
 };
 
 /** The pose each block holds. */

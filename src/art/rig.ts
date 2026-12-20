@@ -1,6 +1,6 @@
 import type { MoveDef } from '../logic/types';
 import type { Pose } from './poses';
-import { SHOULDER_X, viewAt } from './view';
+import { SHOULDER_X, viewOf } from './view';
 
 /** A point in the figure's space: forward is +x, down is +y. */
 export interface Vec { x: number; y: number }
@@ -42,7 +42,7 @@ const rot = (v: Vec, deg: number): Vec => {
 const add = (a: Vec, b: Vec): Vec => ({ x: a.x + b.x, y: a.y + b.y });
 
 /** -1 for a figure seen from behind (it is drawn mirrored), otherwise 1. */
-export const mirror = (p: Pose): 1 | -1 => (viewAt(p.yaw ?? 0).mirrored ? -1 : 1);
+export const mirror = (p: Pose): 1 | -1 => (viewOf(p).mirrored ? -1 : 1);
 
 /** A point in the figure's (unscaled) space, placed in hip space: scaled, then moved by the pose's offset. */
 const toHip = (p: Pose, v: Vec, rig: Rig): Vec => ({ x: p.dx + rig.scale * mirror(p) * v.x, y: p.dy + rig.scale * v.y });
@@ -52,10 +52,10 @@ const HEEL_HALF = 9;
 
 /** One leg's ankle, heel, toe and instep, hip-relative. */
 export function footPoints(p: Pose, leg: 'far' | 'near', rig: Rig = RIG): { ankle: Vec; heel: Vec; toe: Vec; instep: Vec } {
-  const view = viewAt(p.yaw ?? 0);
+  const view = viewOf(p);
   const [T, S, F] = leg === 'near' ? [p.nT, p.nS, p.nF] : [p.fT, p.fS, p.fF];
   const hip = { x: leg === 'near' ? view.hip : -view.hip, y: 0 };
-  const ankle = add(hip, add(rot({ x: 0, y: rig.thigh }, T), rot({ x: 0, y: rig.shin }, T + S)));
+  const ankle = add(hip, add(rot({ x: 0, y: rig.thigh * view.thigh[leg] }, T), rot({ x: 0, y: rig.shin }, T + S)));
   const at = (v: Vec) => toHip(p, add(ankle, rot(v, T + S + F)), rig);
   const { y } = rig.sole;
   const [heel, toe] = view.foot === 'heel' ? [-HEEL_HALF, HEEL_HALF] : [rig.sole.heel * view.footWidth, rig.sole.toe * view.footWidth];
@@ -67,9 +67,9 @@ const FOREARM = 43;
 
 /** One hand, hip-relative. */
 export function handPoint(p: Pose, arm: 'far' | 'near', rig: Rig = RIG): Vec {
-  const view = viewAt(p.yaw ?? 0);
+  const view = viewOf(p);
   const [U, F] = arm === 'near' ? [p.naU, p.naF] : [p.faU, p.faF];
-  const elbow = add({ x: view.shoulder[arm], y: rig.shoulder.y }, rot({ x: 0, y: rig.upperArm * view.upper }, U));
+  const elbow = add({ x: view.shoulder[arm], y: rig.shoulder.y + view.shoulderDrop }, rot({ x: 0, y: rig.upperArm * view.upper }, U));
   return torsoToHip(p, add(elbow, rot({ x: 0, y: FOREARM * view.fore }, U + F)), rig);
 }
 
@@ -80,6 +80,20 @@ export function lowestFootY(p: Pose, rig: Rig = RIG): number {
     return [f.heel.y, f.toe.y];
   });
   return Math.max(...ys);
+}
+
+/** How high the feet are above the mat: 0, or a few units more in a kick that stands on one foot. */
+export const liftOf = (p: Pose): number => Math.max(0, MAT_Y - lowestFootY(p));
+
+/** The mat, below the hip: where the guard pose's feet stand (rig.test.ts checks it). */
+export const MAT_Y = 122.1;
+/** Feet this high are still a standing kick's: the shadow stays whole. */
+const STANDING_LIFT = 8;
+
+/** The ground shadow's size, smaller under a fighter in the air. */
+export function shadowScale(p: Pose): number {
+  const lift = liftOf(p);
+  return lift <= STANDING_LIFT ? 1 : Math.max(0.55, 1 - lift / 110);
 }
 
 /** How far the near foot (heel, toe or instep, whichever is nearest) is from the move's strike point. */

@@ -77,6 +77,9 @@ export const SHAPES = {
   dobokBack: { o: 'M-21,8 L22,8 C23,-10 25,-30 26,-48 C27,-68 17,-82 8,-86 L-10,-86 C-22,-82 -27,-68 -26,-48 C-25,-30 -23,-10 -21,8 Z', s: 'M-26,-48 C-27,-68 -22,-82 -10,-86 L-6,-84 C-15,-72 -17,-52 -15,-28 L-13,8 L-21,8 C-23,-10 -25,-30 -26,-48 Z', h: 'M24,-50 C25,-66 16,-80 8,-84 C18,-80 27,-68 26,-48 L25,-22 L23,-22 Z', l: 'M-14,-66 C-8,-60 -6,-54 -7,-48 M16,-66 C10,-60 9,-54 10,-48' },
   hoguBackL: { o: 'M-24,-46 C-24,-58 -20,-68 -12,-72 L-4,-72 C-5,-50 -5,-26 -4,-5 L-22,-5 C-23,-18 -24,-32 -24,-46 Z', s: 'M-24,-46 C-24,-58 -20,-68 -12,-72 L-9,-71 C-15,-60 -16,-44 -15,-28 L-14,-5 L-22,-5 C-23,-18 -24,-32 -24,-46 Z' },
   hoguBackR: { o: 'M24,-46 C24,-58 20,-68 12,-72 L4,-72 C5,-50 5,-26 4,-5 L22,-5 C23,-18 24,-32 24,-46 Z', h: 'M24,-46 C24,-58 20,-68 12,-72 L15,-71 C19,-64 21,-56 21,-46 L20,-6 L22,-5 C23,-18 24,-32 24,-46 Z' },
+  // The chest turned towards us (the jumping side kick's reference: images/source/jumping-side-kick.ts).
+  dobokChest: { o: 'M-21,8 L21,8 C23,-10 26,-30 27,-48 C28,-68 18,-82 9,-85 L-9,-85 C-18,-82 -28,-68 -27,-48 C-26,-30 -23,-10 -21,8 Z', s: 'M-27,-48 C-28,-68 -18,-82 -9,-85 L-6,-82 C-15,-72 -18,-52 -16,-28 L-13,8 L-21,8 C-23,-10 -26,-30 -27,-48 Z' },
+  hoguChest: { o: 'M-22,-5 L22,-5 C23,-16 25,-30 25,-44 C25,-58 19,-69 12,-72 L-12,-72 C-19,-69 -25,-58 -25,-44 C-25,-30 -23,-16 -22,-5 Z', s: 'M-25,-44 C-25,-58 -19,-69 -12,-72 L-7,-69 C-14,-60 -17,-44 -15,-28 L-13,-5 L-22,-5 C-23,-16 -25,-30 -25,-44 Z', h: 'M25,-44 C25,-30 23,-16 22,-6 L19,-6 C20,-16 22,-30 22,-44 C22,-56 17,-65 12,-69 C18,-66 25,-58 25,-44 Z' },
   beltBack: { o: 'M-22,-3 L23,-3 L23,6 L-22,6 Z', h: 'M-20,-2 L22,-2 L22,0 L-20,0 Z' },
   neckBack: { o: 'M-9,-80 C-9,-88 -17,-92 -17,-102 L-2,-102 C-2,-92 9,-88 9,-80 Z', s: 'M-9,-80 C-9,-88 -17,-92 -17,-102 L-11,-102 C-11,-92 -3,-88 -3,-80 Z' },
 } satisfies Record<string, Shape>;
@@ -150,6 +153,27 @@ const torsoTurning = (team: Side, u: number, gap: number, knot: boolean) => {
     (knot ? dot('M20,-5 L27,-5 L27,7 L20,7 Z', TONES.belt.b) + dot('M22,7 L28,24 L32,22 L27,6 Z', TONES.belt.b) : '');
 };
 
+/** The trunk with the chest coming round towards us: `u` 0.5 is half-way, 1 fully. The knot comes to the middle, its ends stream back. */
+const torsoOpening = (team: Side, u: number) => {
+  const t = TEAM[team];
+  const n = (a: number, b: number) => +(a + (b - a) * u).toFixed(1);
+  const part = (a: Shape, b: Shape): Shape => ({ o: between(a.o, b.o, u), s: between(a.s!, b.s!, u), h: a.h && b.h && between(a.h, b.h, u) });
+  const hogu = part(SHAPES.hogu, SHAPES.hoguChest);
+  const k = n(20, 1);
+  return shaded(SHAPES.neck, TONES.skin) +
+    shaded(part(SHAPES.dobok, { ...SHAPES.dobokChest, h: undefined }), TONES.cloth) +
+    dot(hogu.o, t.b) + dot(hogu.s!, t.s) + path(hogu.h!, `fill="${t.h}" fill-opacity="${LIGHT}"`) +
+    line(`M${n(-21, -23)},-26 C-8,${n(-24, -22)} 10,${n(-24, -22)} 23.5,-26`, t.s, 2) + line(circlePath(n(8, 0), -44, n(8, 9)), t.s, 2) +
+    line(hogu.o, INK, OUTLINE) +
+    dot(`M${n(-6, -8)},-74 C-4,${n(-70, -64)} 4,${n(-70, -64)} 8,-74 L8,-84 L-8,-84 Z`, TONES.cloth.b) +
+    line(`M9,-84 L0,${n(-68, -65)} L-9,-84`, INK, 4.5) +
+    line(`M${n(-7, -12)},-71 C${n(-6, -12)},-76 -10,-80 -9,-84 M12,-71 C12,-76 10,-80 9,-84`, INK, 3.5) +
+    shaded({ o: 'M-22,-3 L23,-3 L23,6 L-22,6 Z', h: 'M-20,-2 L22,-2 L22,0 L-20,0 Z' }, TONES.belt) +
+    line(`M${k - 2},3 C${k - 12},10 ${k - 22},8 ${k - 34},12 L${k - 33},17 C${k - 22},14 ${k - 10},16 ${k + 2},7 Z`, INK, 1.6, TONES.belt.b) +
+    line(`M${k - 2},4 C${k - 8},14 ${k - 16},17 ${k - 25},24 L${k - 22},28 C${k - 12},22 ${k - 4},18 ${k + 3},7 Z`, INK, 1.6, TONES.belt.b) +
+    line(`M${k - 5},-5 L${k + 5},-5 L${k + 5},7 L${k - 5},7 Z`, INK, 1.6, TONES.belt.b);
+};
+
 /** The head from straight behind: the guard's seam, straps and buckle, no face. */
 const headBack = (team: Side) => shaded({
   o: 'M-16.5,3 C-18,-11 -12,-23 0,-23 C12,-23 18,-11 16.5,3 C15.5,12 9,17 0,17 C-9,17 -15.5,12 -16.5,3 Z',
@@ -189,9 +213,9 @@ export type PartKey =
   | 'fore-near-red' | 'fore-far-red' | 'fore-near-blue' | 'fore-far-blue'
   | 'torso-red' | 'torso-blue' | 'torso-back-red' | 'torso-back-blue' | 'head-red' | 'head-blue';
 
-/** What shows as a fighter turns: see viewAt (view.ts). */
+/** What shows as a fighter turns: see viewOf (view.ts). */
 type TurnKey =
-  | `torso-${'side' | 'quarter'}-${Side}` | `head-${'quarter' | 'back'}-${Side}` | 'foot-heel-near' | 'foot-heel-far';
+  | `torso-${'side' | 'quarter' | 'half' | 'chest'}-${Side}` | `head-${'quarter' | 'back'}-${Side}` | 'foot-heel-near' | 'foot-heel-far';
 
 type PartShape = 'thigh' | 'shin' | 'foot' | 'upper' | 'fore' | 'torso' | 'head';
 
@@ -202,7 +226,7 @@ export const PART_BOXES: Record<PartShape, [number, number, number, number]> = {
   foot: [-16, -12, 55, 23],
   upper: [-14, -11, 28, 62],
   fore: [-14, -10, 28, 65],
-  torso: [-29, -104, 66, 133],
+  torso: [-36, -104, 73, 134],
   head: [-20, -26, 45, 47],
 };
 
@@ -233,6 +257,10 @@ const FRAGMENTS: Record<PartKey, () => string> = {
   'torso-side-blue': () => torsoTurning('blue', 0.35, -17, true),
   'torso-quarter-red': () => torsoTurning('red', 0.7, -8, false),
   'torso-quarter-blue': () => torsoTurning('blue', 0.7, -8, false),
+  'torso-half-red': () => torsoOpening('red', 0.5),
+  'torso-half-blue': () => torsoOpening('blue', 0.5),
+  'torso-chest-red': () => torsoOpening('red', 1),
+  'torso-chest-blue': () => torsoOpening('blue', 1),
   'head-quarter-red': () => headQuarter('red'),
   'head-quarter-blue': () => headQuarter('blue'),
   'head-back-red': () => headBack('red'),

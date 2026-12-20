@@ -14,6 +14,9 @@ export const MOVES: Record<MoveId, MoveDef> = {
   backKick: { id: 'backKick', windup: 18, active: 6, recovery: 38, reach: 142, strikeY: -20, target: 'body', kick: true, points: 4, knockback: 40, blockKnockback: 12, hitstun: 26, getsPast: [] },
 };
 
+/** A leap's feet leave the mat after this many steps of its wind-up. */
+export const takeoff = (windup: number): number => Math.round(0.4 * windup);
+
 export const totalFrames = (m: MoveDef): number => m.windup + m.active + m.recovery;
 
 /** How long a fighter's current attack lasts, including any extra recovery after a miss. */
