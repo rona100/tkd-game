@@ -2,6 +2,7 @@ import { MOVES } from '../logic/moves';
 import { BLOCKS } from '../logic/blocks';
 import type { BlockId, FighterState, MoveId } from '../logic/types';
 import type { Vec } from './rig';
+import { inAir, jumpPath, type KickTime } from './jump';
 import { turnBackPath, turnPath } from './turn';
 
 /** Joint angles in degrees, plus a small body offset (dx forward, dy down). */
@@ -17,11 +18,13 @@ export interface Pose extends Angles {
    * figure is drawn mirrored, so its angles are mirrored too (dx is still forward). See viewAt.
    */
   yaw?: number;
+  /** How far the chest is turned towards us: 0 (when absent) is the side view, 1 fully. Never with a yaw. See viewOf. */
+  open?: number;
   /** The head joint in torso space, when it isn't the rig's. */
   head?: Vec;
 }
 
-export type PoseName = 'guard' | 'guardB' | 'block' | 'punch' | 'body' | 'head' | 'push' | 'step' | 'hit' | 'chamber' | 'legBlock' | 'axe' | 'axeRaise' | 'backKick';
+export type PoseName = 'guard' | 'guardB' | 'block' | 'punch' | 'body' | 'head' | 'push' | 'step' | 'hit' | 'chamber' | 'legBlock' | 'axe' | 'axeRaise' | 'backKick' | 'jumpSide';
 
 export const POSES: Record<PoseName, Pose> = {
   guard: { dx: 0, dy: 0, t: 5, h: -5, fT: 25, fS: -10, fF: -3, nT: -20, nS: 18, nF: 2, faU: -20, faF: -120, naU: -40, naF: -100 },
@@ -39,6 +42,8 @@ export const POSES: Record<PoseName, Pose> = {
   chamber: { dx: 6, dy: -2, t: -8, h: 8, fT: 6, fS: 0, fF: -6, nT: -75, nS: 110, nF: 90, faU: 10, faF: -125, naU: 20, naF: -90 },
   // The back kick's strike, seen from behind: the heel straight back into the protector. turn.ts gets there.
   backKick: { dx: 22, dy: 0, t: 45, h: -20, fT: -12, fS: 14, fF: -2, nT: 95, nS: -4, nF: -10, faU: -35, faF: -125, naU: -10, naF: -120, yaw: 180, head: { x: -14, y: -110 } },
+  // The jumping side kick's strike, in the air: the rear (far) leg drives out, the near one is folded under. jump.ts gets there.
+  jumpSide: { dx: 12, dy: -40.3, t: -20, h: 15, fT: -95, fS: 2, fF: -5, nT: 33, nS: -118, nF: 92, faU: -58, faF: -12, naU: 34, naF: -146, open: 1 },
 };
 
 /** The pose each block holds. */
@@ -48,20 +53,26 @@ type Keys = [number, PoseName][];
 /** The poses of one phase of a move: keys to ease between, or a path of its own (u from 0 to 1). */
 type Path = Keys | ((u: number) => Pose);
 
-export interface MovePoses {
+interface PhasedPoses {
   windup: Path;
   /**
    * The fast counter kick's wind-up, when it isn't just `windup` from the chamber on (fromChamber). It
    * goes on from the pose `before` the kick: the knee may still be up, or already back down.
    */
   fastWindup?: (before: Pose) => Path;
-  strike: PoseName;
   recovery: Path;
-  /** Speed lines for the striking foot: sweeping up to it, straight along the leg, or none (hand strikes). */
-  speedLines: 'sweep' | 'straight' | null;
 }
 
-/** Every move in MOVES has an entry: windup keys, the held strike pose, recovery keys (fractions 0–1 of each phase). */
+export type MovePoses = {
+  strike: PoseName;
+  /** Speed lines: sweeping up to the striking foot, straight along the leg, behind a leaping body, or none (hand strikes). */
+  speedLines: 'sweep' | 'straight' | 'behind' | null;
+} & (PhasedPoses | {
+  /** The whole kick as one motion, where a phase on its own can't tell the pose (the height of a jump). `before` is the pose before the kick. */
+  whole: (t: KickTime, before: Pose) => Pose;
+});
+
+/** Every move in MOVES has an entry: windup keys, the held strike pose, recovery keys (fractions 0–1 of each phase), or the whole kick. */
 export const MOVE_POSES: Record<MoveId, MovePoses> = {
   punch: { windup: [[0, 'guard'], [1, 'punch']], strike: 'punch', recovery: [[0, 'punch'], [1, 'guard']], speedLines: null },
   body: kick('body'),
@@ -77,6 +88,8 @@ export const MOVE_POSES: Record<MoveId, MovePoses> = {
     strike: 'backKick',
     recovery: turnBackPath(POSES.guard, POSES.backKick),
   },
+  // Off the front foot, the chest turns towards us in the air and the rear leg drives out.
+  jumpSide: { speedLines: 'behind', strike: 'jumpSide', whole: jumpPath(POSES.guard, POSES.jumpSide) },
 };
 
 function kick(strike: PoseName): MovePoses {
@@ -129,6 +142,7 @@ export function poseFor(f: FighterState, timeSec: number, before: Pose = POSES.g
     case 'attack': {
       const m = MOVES[f.move!];
       const mp = MOVE_POSES[f.move!];
+      if ('whole' in mp) return mp.whole({ frame: f.frame, windup: f.windup, active: m.active, recovery: f.recovery }, before);
       if (f.frame < f.windup) return keyed(f.windup < m.windup ? (mp.fastWindup?.(before) ?? fromChamber(mp.windup)) : mp.windup, f.frame / f.windup);
       if (f.frame < f.windup + m.active) return POSES[mp.strike];
       return keyed(mp.recovery, (f.frame - f.windup - m.active) / f.recovery);
@@ -155,13 +169,43 @@ export function poseFor(f: FighterState, timeSec: number, before: Pose = POSES.g
   }
 }
 
-/** One fighter's poses as they are drawn. Remembers the last one before an attack, where a fast kick goes on from. */
+const kickTime = (f: FighterState): KickTime => ({ frame: f.frame, windup: f.windup, active: MOVES[f.move!].active, recovery: f.recovery });
+
+/** In the air: between a leap's take-off and its landing. */
+const airborne = (f: FighterState): boolean => f.action === 'attack' && f.move !== null && !!MOVES[f.move].leap && inAir(kickTime(f));
+
+/**
+ * The state to draw `steps` after a round ended. The rules stop then, so a fighter in the air would hang there:
+ * from the strike on the kick runs to its end; before it, backwards to the mat (a strike now would seem to score).
+ * Everyone else is drawn as they stopped.
+ */
+export function afterRound(f: FighterState, steps: number): FighterState {
+  if (steps <= 0 || !airborne(f)) return f;
+  const { frame, windup, active, recovery } = kickTime(f);
+  return { ...f, frame: frame >= windup ? Math.min(frame + steps, windup + active + recovery) : Math.max(0, frame - steps) };
+}
+
+/** Steps a fighter hit in the air takes to come down. */
+const FALL_STEPS = 10;
+
+/**
+ * One fighter's poses as they are drawn. Remembers the last one before an attack, where a fast kick goes on
+ * from, and how high a leap had the hips when a hit ended it.
+ */
 export class FighterPoses {
   private before: Pose = POSES.guard;
+  /** How far the hips are above their standing height (not the feet: the legs may be tucked). */
+  private lift = 0;
 
-  next(f: FighterState, timeSec: number): Pose {
+  /** `sinceRoundEnd`: steps since the rules stopped, 0 while they run. */
+  next(f: FighterState, timeSec: number, sinceRoundEnd = 0): Pose {
     const pose = poseFor(f, timeSec, this.before);
     if (f.action !== 'attack') this.before = pose;
+    if (f.action !== 'hit') this.lift = airborne(f) ? Math.max(0, -pose.dy) : 0;
+    else if (this.lift > 0) {
+      const fallen = Math.min(1, (f.frame + sinceRoundEnd) / FALL_STEPS);
+      return { ...pose, dy: pose.dy - this.lift * (1 - fallen * fallen) };
+    }
     return pose;
   }
 }

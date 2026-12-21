@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { COUNTER_WINDUP_SCALE } from '../logic/constants';
-import { newFighter } from '../logic/fighter';
+import { newFighter, stepFighter } from '../logic/fighter';
 import { MOVES } from '../logic/moves';
-import type { BlockId, MoveId } from '../logic/types';
+import { NO_INPUT, type BlockId, type MoveId } from '../logic/types';
 import { BLOCKS } from '../logic/blocks';
-import { BLOCK_POSES, MOVE_POSES, POSES, poseFor, type Pose } from './poses';
+import { BLOCK_POSES, FighterPoses, MOVE_POSES, POSES, afterRound, poseFor, type Pose } from './poses';
+import { MAT_Y, lowestFootY } from './rig';
 
 const attacking = (move: MoveId, frame: number) => {
   const f = newFighter('red');
@@ -130,5 +131,84 @@ describe('block poses', () => {
     // The raised-leg key is at 70% of the wind-up, which may fall between steps.
     expect(Math.abs(poseFor(attacking('axe', Math.round(m.windup * 0.7)), 0).nT - POSES.axeRaise.nT)).toBeLessThan(5);
     expectPose(poseFor(attacking('axe', m.windup), 0), POSES.axe);
+  });
+});
+
+describe('the jumping side kick', () => {
+  it('is in its strike pose while it strikes, and back in guard after its recovery', () => {
+    expect(poseFor(attacking('jumpSide', 22), 0).open).toBe(1);
+    expect(poseFor(attacking('jumpSide', 22), 0).fT).toBeCloseTo(POSES.jumpSide.fT, 6);
+    expectPose(poseFor(attacking('jumpSide', 22 + 6 + 46), 0), POSES.guard);
+  });
+
+  it('a fast one goes on from the pose before it', () => {
+    const f = attacking('jumpSide', 0);
+    f.windup = 11;
+    expectPose(poseFor(f, 0, POSES.legBlock), POSES.legBlock);
+  });
+});
+
+// Stage 5 design: nobody hangs in the air.
+describe('coming down from a jump', () => {
+  const AIRBORNE = Array.from({ length: 28 }, (_, i) => i + 10); // steps 10 to 37
+  const hit = (from: ReturnType<typeof attacking>) => ({ ...from, action: 'hit' as const, move: null, frame: 0, stun: 14, stunTotal: 14 });
+
+  it('a fighter hit in the air falls from where their hips were, and stands within 10 steps', () => {
+    for (const step of AIRBORNE) {
+      const poses = new FighterPoses();
+      const f = attacking('jumpSide', step);
+      const hips = poses.next(f, 0).dy;
+      Object.assign(f, hit(f));
+      let last = -Infinity;
+      for (let i = 0; i <= 14; i++) {
+        const p = poses.next(f, 0);
+        const low = lowestFootY(p);
+        // Hips lower than standing (bent legs) come up to the hit pose, as out of any other kick.
+        if (i === 0) expect(Math.abs(p.dy - Math.min(hips, POSES.hit.dy)), `hit at ${step}`).toBeLessThanOrEqual(3);
+        expect(low, `hit at ${step}, ${i} steps on`).toBeGreaterThanOrEqual(last - 1.5); // the hit pose itself rises a little
+        expect(low).toBeLessThanOrEqual(MAT_Y + 1);
+        if (i >= 10) expect(Math.abs(low - MAT_Y), `hit at ${step}, ${i} steps on`).toBeLessThanOrEqual(2);
+        last = low;
+        stepFighter(f, NO_INPUT);
+      }
+    }
+  });
+
+  it('also when the round ends with that hit, and the fighters stop moving', () => {
+    const poses = new FighterPoses();
+    const f = attacking('jumpSide', 22);
+    poses.next(f, 0);
+    const struck = hit(f);
+    expect(lowestFootY(poses.next(struck, 0, 0))).toBeLessThan(MAT_Y - 30);
+    expect(Math.abs(lowestFootY(poses.next(struck, 0, 10)) - MAT_Y)).toBeLessThanOrEqual(2);
+  });
+
+  it('a hit on the mat, or out of any other kick, is drawn as before', () => {
+    for (const [move, step] of [['jumpSide', 5], ['jumpSide', 45], ['head', 18], ['backKick', 18]] as [MoveId, number][]) {
+      const poses = new FighterPoses();
+      const f = attacking(move, step);
+      poses.next(f, 0);
+      expectPose(poses.next(hit(f), 0), POSES.hit);
+    }
+  });
+
+  it('when the round ends in the air, the landing is still drawn', () => {
+    for (const step of AIRBORNE) {
+      const f = attacking('jumpSide', step);
+      const landed = poseFor(afterRound(f, 30), 0);
+      expect(Math.abs(lowestFootY(landed) - MAT_Y), `ended at ${step}`).toBeLessThanOrEqual(1);
+      let last = poseFor(f, 0).dy;
+      for (let i = 1; i <= 30; i++) {
+        const now = afterRound(f, i);
+        if (step < 22) expect(now.frame, 'no strike that never scored').toBeLessThan(22);
+        const { dy } = poseFor(now, 0);
+        expect(Math.abs(dy - last), `ended at ${step}, ${i} steps on`).toBeLessThanOrEqual(14);
+        last = dy;
+      }
+    }
+  });
+
+  it('a round end changes nothing for fighters on the mat', () => {
+    for (const f of [attacking('jumpSide', 9), attacking('jumpSide', 38), attacking('head', 18), newFighter('red')]) expect(afterRound(f, 12)).toBe(f);
   });
 });

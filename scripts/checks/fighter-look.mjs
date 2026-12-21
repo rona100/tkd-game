@@ -11,6 +11,7 @@ const MOVES = [
   ['push', 'KeyV', false],
   ['axe', 'KeyC', true],
   ['backKick', 'KeyX', true],
+  ['jumpSide', 'KeyV', true],
 ];
 
 const settle = async (page) => {

@@ -1,5 +1,5 @@
 export type Side = 'red' | 'blue';
-export type MoveId = 'punch' | 'body' | 'head' | 'push' | 'axe' | 'backKick';
+export type MoveId = 'punch' | 'body' | 'head' | 'push' | 'axe' | 'backKick' | 'jumpSide';
 export type BlockId = 'arm' | 'leg';
 export type Area = 'body' | 'head';
 export type Phase = 'windup' | 'active' | 'recovery';
@@ -32,6 +32,8 @@ export interface MoveDef {
   hitstun: number;
   /** Blocks this move gets past even when they cover its target (the axe kick comes down over the arm block). */
   getsPast: BlockId[];
+  /** Units the fighter leaps forward during the kick, from take-off to the last striking step. Absent: thrown on the spot. */
+  leap?: number;
 }
 
 export interface BlockDef {

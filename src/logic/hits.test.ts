@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { newFighter } from './fighter';
 import { OUT_OF_RANGE, RANGE, reachesAt, strikeLands } from './hits';
-import { MOVES } from './moves';
-import type { FighterState, MoveId } from './types';
+import { MIN_GAP } from './constants';
+import { fightStep, newMatch } from './match';
+import { GROUNDED, MOVES } from './moves';
+import { NO_INPUT, type FighterState, type MoveId } from './types';
 
 function activeAt(move: MoveId, D: number): [FighterState, FighterState] {
   const red = newFighter('red');
@@ -68,7 +70,7 @@ describe('strikeLands', () => {
 
 describe('reachesAt', () => {
   it('agrees with strikeLands', () => {
-    for (const move of Object.keys(MOVES) as MoveId[]) {
+    for (const move of GROUNDED) {
       for (const D of [100, 130, 160, 175]) {
         expect(reachesAt(move, D), `${move} at ${D}`).toBe(strikeLands(...activeAt(move, D)));
       }
@@ -76,14 +78,32 @@ describe('reachesAt', () => {
   });
 });
 
+describe('a leaping move', () => {
+  it('reaches exactly the gaps from which it scores when played', () => {
+    for (let gap = MIN_GAP; gap <= 260; gap++) {
+      const m = newMatch();
+      m.phase = 'fight';
+      m.red.x = 420 - gap;
+      m.blue.x = 420;
+      for (let i = 0; i < 60; i++) fightStep(m, { red: i === 0 ? { ...NO_INPUT, attack: 'jumpSide' } : NO_INPUT, blue: NO_INPUT });
+      expect(m.score.red > 0, `gap ${gap}`).toBe(reachesAt('jumpSide', gap));
+    }
+  });
+
+  it('counts its leap in its range, but not in the edge of kicking range', () => {
+    expect(RANGE.jumpSide).toBe(214);
+    expect(OUT_OF_RANGE).toBe(175);
+  });
+});
+
 describe('OUT_OF_RANGE', () => {
-  it("is just past every move's reach", () => {
+  it("is just past the reach of every move thrown from where the fighter stands", () => {
     const ids = Object.keys(MOVES) as MoveId[];
     for (const id of ids) {
       expect(reachesAt(id, RANGE[id]), id).toBe(true);
       expect(reachesAt(id, RANGE[id] + 1), id).toBe(false);
     }
-    expect(ids.some((id) => reachesAt(id, OUT_OF_RANGE - 1))).toBe(true);
-    for (let d = OUT_OF_RANGE; d < OUT_OF_RANGE + 100; d++) expect(ids.some((id) => reachesAt(id, d))).toBe(false);
+    expect(GROUNDED.some((id) => reachesAt(id, OUT_OF_RANGE - 1))).toBe(true);
+    for (let d = OUT_OF_RANGE; d < OUT_OF_RANGE + 100; d++) expect(GROUNDED.some((id) => reachesAt(id, d))).toBe(false);
   });
 });

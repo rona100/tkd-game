@@ -4,7 +4,7 @@ import type { MoveId } from '../logic/types';
 import { HURT_BOXES } from '../logic/hits';
 import { SHAPES, pathBounds } from './parts';
 import { MOVE_POSES, POSES, type Pose, type PoseName } from './poses';
-import { RIG, footPoints, handPoint, headToHip, lowestFootY, strikeGap, torsoToHip, type Rig, type Vec } from './rig';
+import { RIG, footPoints, handPoint, headToHip, liftOf, lowestFootY, MAT_Y, shadowScale, strikeGap, torsoToHip, type Rig, type Vec } from './rig';
 
 /** Today's skeleton, frozen: the art before the new fighter look. */
 const TODAY_RIG: Rig = {
@@ -17,7 +17,9 @@ type Kick = (typeof KICKS)[number];
 
 /** Drawn after the old figure was replaced, so there are no old numbers for them. */
 const BACK_POSES = ['backKick'] as const satisfies readonly PoseName[];
-type OldPose = Exclude<PoseName, (typeof BACK_POSES)[number]>;
+/** Drawn in the air: their feet are not on the mat. */
+const AIR_POSES = ['jumpSide'] as const satisfies readonly PoseName[];
+type OldPose = Exclude<PoseName, (typeof BACK_POSES)[number] | (typeof AIR_POSES)[number]>;
 
 /**
  * Today's measurements (TODAY_RIG with today's POSES), rounded to 0.1. Written down once and never
@@ -149,5 +151,32 @@ describe('the new figure in every pose', () => {
     expect(heel.x).toBeCloseTo(146.8, 0);
     expect(heel.y).toBeCloseTo(-16.1, 0);
     expect(strikeGap(POSES.backKick, MOVES.backKick)).toBeLessThanOrEqual(7);
+  });
+
+  // Stage 5: the rear (far) leg kicks, the heel on the protector.
+  it('the jumping side kick puts the far heel on the protector, 140 forward', () => {
+    const { heel } = footPoints(POSES.jumpSide, 'far');
+    expect(Math.abs(heel.x - 140), `heel x ${heel.x.toFixed(1)}`).toBeLessThanOrEqual(12);
+    expect(Math.abs(heel.y + 50), `heel y ${heel.y.toFixed(1)}`).toBeLessThanOrEqual(15);
+    expect(heel.y).toBeGreaterThanOrEqual(HURT_BOXES.body.y0);
+    expect(heel.y).toBeLessThanOrEqual(HURT_BOXES.body.y1);
+  });
+
+  it('only a fighter in the air is off the mat, with a smaller shadow', () => {
+    expect(lowestFootY(POSES.guard)).toBeCloseTo(MAT_Y, 1);
+    for (const name of Object.keys(BASELINE.lowest) as OldPose[]) expect(shadowScale(POSES[name]), name).toBe(1);
+    expect(shadowScale(POSES.backKick)).toBe(1);
+    expect(liftOf(POSES.jumpSide)).toBeGreaterThan(40);
+    expect(shadowScale(POSES.jumpSide)).toBeLessThan(0.75);
+  });
+
+  it('with the chest turned towards us the near thigh is shorter and the joints move apart', () => {
+    const side = footPoints(ZERO, 'near').ankle;
+    const open = footPoints({ ...ZERO, open: 1 }, 'near').ankle;
+    expect(open.x - side.x).toBeCloseTo(-7 * RIG.scale, 6);
+    expect(side.y - open.y).toBeCloseTo(0.14 * RIG.thigh * RIG.scale, 6);
+    expect(footPoints({ ...ZERO, open: 1 }, 'far').ankle.x).toBeCloseTo(7 * RIG.scale, 6);
+    expect(handPoint({ ...ZERO, open: 1 }, 'near').x - handPoint(ZERO, 'near').x).toBeCloseTo(-17 * RIG.scale, 6);
+    expect(handPoint({ ...ZERO, open: 1 }, 'far').y - handPoint(ZERO, 'far').y).toBeCloseTo(4 * RIG.scale, 6);
   });
 });

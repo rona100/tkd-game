@@ -229,3 +229,49 @@ describe('stepFighter', () => {
     expect(f.knockback).toBe(0);
   });
 });
+
+// Stage 5 design: a move can leap. The fighter travels evenly from take-off to the last striking step.
+describe('a leaping move', () => {
+  /** x after each step of the kick, from its first (frame 0) on. `windup` as set by the rules. */
+  const leap = (side: 'red' | 'blue', counter = 0, hitAt = -1): number[] => {
+    const f = newFighter(side);
+    f.counter = counter;
+    stepFighter(f, inp({ attack: 'jumpSide' }));
+    const x0 = f.x;
+    const moved = [0];
+    while (f.action === 'attack') {
+      if (f.frame === hitAt) f.hasHit = true;
+      stepFighter(f, NO_INPUT);
+      moved.push((f.x - x0) * f.facing);
+    }
+    return moved;
+  };
+
+  it.each(['red', 'blue'] as const)('%s stands still until take-off, then goes 50 forward by the last striking step', (side) => {
+    const moved = leap(side);
+    for (let i = 0; i <= 9; i++) expect(moved[i], `step ${i}`).toBeCloseTo(0, 9);
+    for (let i = 10; i <= 27; i++) expect(moved[i] - moved[i - 1], `step ${i}`).toBeCloseTo(50 / 18, 6);
+    for (const x of moved.slice(27)) expect(x).toBeCloseTo(50, 6);
+  });
+
+  it('goes as far in its fast version, in half the time', () => {
+    const moved = leap('red', 10);
+    expect(moved[4]).toBe(0);
+    expect(moved[5]).toBeGreaterThan(0);
+    expect(moved[15]).toBeLessThan(49);
+    expect(moved[16]).toBeCloseTo(50, 6);
+  });
+
+  it('goes no farther once the strike has touched something', () => {
+    const moved = leap('red', 0, 22);
+    expect(moved[moved.length - 1]).toBeCloseTo((50 * 13) / 18, 6);
+  });
+
+  it('ignores steering in the air', () => {
+    const f = newFighter('red');
+    stepFighter(f, inp({ attack: 'jumpSide' }));
+    for (let i = 0; i < 27; i++) stepFighter(f, inp({ move: 'back', block: 'arm' }));
+    expect(f.x).toBeCloseTo(350, 6);
+    expect(f.action).toBe('attack');
+  });
+});

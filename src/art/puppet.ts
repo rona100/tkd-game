@@ -2,8 +2,8 @@ import Phaser from 'phaser';
 import type { Side } from '../logic/types';
 import { PART_BOXES, TEX_SCALE, shapeOf, type PartKey } from './parts';
 import type { Pose } from './poses';
-import { RIG, mirror } from './rig';
-import { viewAt } from './view';
+import { RIG, mirror, shadowScale } from './rig';
+import { viewOf } from './view';
 
 type Joint = 'fT' | 'fS' | 'fF' | 'nT' | 'nS' | 'nF' | 't' | 'h' | 'faU' | 'faF' | 'naU' | 'naF';
 
@@ -60,32 +60,39 @@ export class Puppet {
     img.setScale(width / TEX_SCALE, length / TEX_SCALE);
   }
 
-  /** Everything that depends on how far round the body is. Set on every call, so nothing carries over from the last pose. */
+  /** Everything that depends on which side of the body we see. Set on every call, so nothing carries over from the last pose. */
   private setView(p: Pose): void {
-    const v = viewAt(p.yaw ?? 0);
+    const v = viewOf(p);
     const team = this.team;
     this.show('t', v.torso === 'front' ? `torso-${team}` : `torso-${v.torso}-${team}`, v.torsoWidth);
     this.show('h', v.head === 'side' ? `head-${team}` : `head-${v.head}-${team}`, v.headWidth);
     for (const [side, cloth, sign] of [['f', 'far', -1], ['n', 'near', 1]] as const) {
-      this.show(`${side}F`, v.foot === 'heel' ? `foot-heel-${cloth}` : `foot-${cloth}`, v.footWidth);
+      // Swapped, the far leg and arm are on our side: the legs trade tones, and both arms are in the light.
+      const legTone = v.swapped ? (cloth === 'far' ? 'near' : 'far') : cloth;
+      const armTone = v.swapped ? 'near' : cloth;
+      this.show(`${side}T`, `thigh-${legTone}`, 1, v.thigh[cloth]);
+      this.j[`${side}S`].y = RIG.thigh * v.thigh[cloth];
+      this.show(`${side}S`, `shin-${legTone}`);
+      this.show(`${side}F`, v.foot === 'heel' ? `foot-heel-${legTone}` : `foot-${legTone}`, v.footWidth);
       this.j[`${side}T`].x = sign * v.hip;
-      this.j[`${side}aU`].x = v.shoulder[cloth];
-      this.show(`${side}aU`, `upper-${cloth}`, 1, v.upper);
+      this.j[`${side}aU`].setPosition(v.shoulder[cloth], RIG.shoulder.y + v.shoulderDrop);
+      this.show(`${side}aU`, `upper-${armTone}`, 1, v.upper);
       this.j[`${side}aF`].y = RIG.upperArm * v.upper;
-      this.show(`${side}aF`, `fore-${cloth}-${team}`, 1, v.fore);
+      this.show(`${side}aF`, `fore-${armTone}-${team}`, 1, v.fore);
     }
+    for (const part of v.swapped ? [this.j.nT, this.j.fT, this.j.t] : [this.j.fT, this.j.nT, this.j.t]) this.root.bringToTop(part);
     const head = p.head ?? RIG.head;
     this.j.h.setPosition(head.x, head.y);
     const { faU, naU, h } = this.j;
     const torso = this.images.t;
-    const order = { around: [faU, torso, h, naU], behind: [faU, naU, torso, h], back: [faU, torso, naU, h] }[v.arms];
+    const order = { around: [faU, torso, h, naU], behind: [faU, naU, torso, h], back: [faU, torso, naU, h], front: [torso, h, faU, naU] }[v.arms];
     for (const part of order) this.j.t.bringToTop(part);
   }
 
   setPose(p: Pose, x: number, hipY: number, facing: 1 | -1): void {
     this.setView(p);
     this.root.setPosition(x + p.dx * facing, hipY + p.dy).setScale(facing * mirror(p) * RIG.scale, RIG.scale);
-    this.shadow.setPosition(x - 4 * facing, hipY + 116);
+    this.shadow.setPosition(x - 4 * facing, hipY + 116).setScale(shadowScale(p));
     for (const k of Object.keys(this.j) as Joint[]) this.j[k].setAngle(p[k]);
   }
 }

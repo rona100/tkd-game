@@ -2,7 +2,7 @@ import { BLOCKS, stops } from './blocks';
 import { ARENA, MISS_RECOVERY, WALK_FWD } from './constants';
 import { OUT_OF_RANGE, RANGE, reachesAt } from './hits';
 import type { MatchState } from './match';
-import { MOVES, attackWindup, phaseOf } from './moves';
+import { GROUNDED, LEAPS, MOVES, attackWindup, phaseOf } from './moves';
 import type { Rng } from './rng';
 import { NO_INPUT, type BlockId, type FighterState, type Input, type MoveId, type Phase, type Side } from './types';
 
@@ -29,12 +29,20 @@ export interface LevelParams {
   axeAnswerChance: number;
   /** Rolled once per approach: chance of lifting the knee as the opponent steps into range of what it covers. */
   anticipateChance: number;
+  /** Steps it stays just outside leaping distance after seeing a leap. */
+  waryFrames: number;
+  /** punishChance after a leap. */
+  leapPunishChance: number;
+  /** Chance per step of leaping on its own while only a leap reaches. */
+  leapChance: number;
+  /** Rolled once per spent attack it counters: chance of leaping when only a leap reaches in time. */
+  leapAnswerChance: number;
 }
 
 export const LEVELS: Record<Level, LevelParams> = {
-  easy: { reactionFrames: 24, goodChoice: 0.8, blockChance: 0.15, attackChance: 0.03, punishChance: 0.3, stopHitChance: 0.11, legBlockChance: 0.2, kneeHeadChance: 0.3, axeAnswerChance: 0.2, anticipateChance: 0.03 },
-  medium: { reactionFrames: 16, goodChoice: 0.7, blockChance: 0.3, attackChance: 0.025, punishChance: 0.65, stopHitChance: 0.08, legBlockChance: 0.35, kneeHeadChance: 0.45, axeAnswerChance: 0.3, anticipateChance: 0.06 },
-  hard: { reactionFrames: 12, goodChoice: 0.9, blockChance: 0.4, attackChance: 0.04, punishChance: 0.8, stopHitChance: 0.12, legBlockChance: 0.5, kneeHeadChance: 0.6, axeAnswerChance: 0.4, anticipateChance: 0.1 },
+  easy: { reactionFrames: 24, goodChoice: 0.8, blockChance: 0.15, attackChance: 0.03, punishChance: 0.3, stopHitChance: 0.11, legBlockChance: 0.2, kneeHeadChance: 0.3, axeAnswerChance: 0.2, anticipateChance: 0.03, waryFrames: 240, leapPunishChance: 1, leapChance: 0.0025, leapAnswerChance: 0 },
+  medium: { reactionFrames: 16, goodChoice: 0.7, blockChance: 0.3, attackChance: 0.025, punishChance: 0.65, stopHitChance: 0.08, legBlockChance: 0.35, kneeHeadChance: 0.45, axeAnswerChance: 0.3, anticipateChance: 0.06, waryFrames: 240, leapPunishChance: 0.65, leapChance: 0.0025, leapAnswerChance: 0.2 },
+  hard: { reactionFrames: 12, goodChoice: 0.9, blockChance: 0.4, attackChance: 0.04, punishChance: 0.8, stopHitChance: 0.12, legBlockChance: 0.5, kneeHeadChance: 0.6, axeAnswerChance: 0.4, anticipateChance: 0.1, waryFrames: 240, leapPunishChance: 0.8, leapChance: 0.0025, leapAnswerChance: 0.1 },
 };
 
 /** What a player could see of the opponent: position and the visible move and phase. */
@@ -57,18 +65,20 @@ export interface Seen {
   windup: number;
 }
 
-const ALL_MOVES = Object.keys(MOVES) as MoveId[];
 /** The arm block is the AI's default; the leg block is its occasional choice against what it covers. */
 const ARM: BlockId = 'arm';
 const LEG: BlockId = 'leg';
 /** The moves the leg block stops. */
-const LEG_COVERED = ALL_MOVES.filter((id) => stops(LEG, id));
+const LEG_COVERED = GROUNDED.filter((id) => stops(LEG, id));
 /** Hover just outside kicking range; step in only to attack. */
 const TARGET_MIN = OUT_OF_RANGE + 12;
 const TARGET_MAX = OUT_OF_RANGE + 28;
 const DEAD_ZONE = 4;
+/** While wary it hovers this far outside the leap's range, and steps in from up to WARY_APPROACH outside it. */
+const WARY_GAP = 14;
+const WARY_APPROACH = 30;
 /** The soonest any attack can become active after the opponent recovers. */
-const QUICKEST_WINDUP = Math.min(...ALL_MOVES.map((id) => MOVES[id].windup));
+const QUICKEST_WINDUP = Math.min(...GROUNDED.map((id) => MOVES[id].windup));
 const APPROACH_STEPS = 40;
 /** Don't step in on its own until the opponent has stopped attacking for this long. */
 const CALM_STEPS = 20;
@@ -111,6 +121,10 @@ export class ComputerOpponent {
   /** When the opponent was last seen attacking, and with what. */
   private lastAttackSeen = -Infinity;
   private lastAttackMove: MoveId | null = null;
+  /** The last leap it saw, and when. */
+  private lastLeap: { move: MoveId; at: number } | null = null;
+  /** The last spent attack it rolled leapAnswerChance for. */
+  private leapRolledFor = -1;
   /** When the opponent was last seen stepping toward this AI. */
   private lastAdvanceSeen = -Infinity;
   private prevSeenX: number | null = null;
@@ -141,7 +155,7 @@ export class ComputerOpponent {
     const advancing = this.prevSeenX !== null && (seen.x - this.prevSeenX) * Math.sign(self.x - seen.x) > 0.5;
     if (advancing) this.lastAdvanceSeen = this.now;
     this.prevSeenX = seen.x;
-    const reaching = ALL_MOVES.filter((id) => reachesAt(id, dist));
+    const reaching = GROUNDED.filter((id) => reachesAt(id, dist));
     // Decided on the step the approach is seen, and good for that step only.
     const anticipate = this.noticeApproach(seen, reaching, advancing, cornered);
 
@@ -180,7 +194,7 @@ export class ComputerOpponent {
     // The opponent's block is up: answer with a move it doesn't cover (decided once per block).
     if (seen.action === 'block' && seen.block !== null) {
       const block = seen.block;
-      const open = ALL_MOVES.filter((id) => !stops(block, id));
+      const open = GROUNDED.filter((id) => !stops(block, id));
       if (open.length && this.kneeRolledFor !== seen.blockId) {
         this.kneeRolledFor = seen.blockId;
         if (this.rng() < this.answerChance(block)) this.answerFor = seen.blockId;
@@ -204,11 +218,20 @@ export class ComputerOpponent {
     if (t && t.punish && this.now >= t.dangerUntil && this.now < t.openUntil) {
       // stepFighter counts the counter down before the attack starts, so judge it one step on.
       const startsAs = { ...self, counter: Math.max(0, self.counter - 1) };
-      const inTime = ALL_MOVES.filter((id) => this.now + stepsToReach(id, dist) + attackWindup(startsAs, id) < t.openUntil);
+      const inTime = GROUNDED.filter((id) => this.now + stepsToReach(id, dist) + attackWindup(startsAs, id) < t.openUntil);
       const reachingInTime = inTime.filter((id) => reachesAt(id, dist));
       if (reachingInTime.length) {
         t.punish = false;
         return { ...NO_INPUT, attack: this.choose(reachingInTime, inTime) };
+      }
+      // Nothing reaches from here: leap, sometimes, if that lands in time.
+      const leaps = LEAPS.filter((id) => reachesAt(id, dist + 6) && this.now + attackWindup(startsAs, id) < t.openUntil);
+      if (this.params.leapAnswerChance > 0 && leaps.length && this.leapRolledFor !== t.id) {
+        this.leapRolledFor = t.id;
+        if (this.rng() < this.params.leapAnswerChance) {
+          t.punish = false;
+          return { ...NO_INPUT, attack: this.pick(leaps) };
+        }
       }
       if (inTime.length) return { ...NO_INPUT, move: 'forward' };
     }
@@ -219,6 +242,12 @@ export class ComputerOpponent {
     if (!this.approach && seen.action !== 'attack' && reaching.length && this.rng() < this.params.stopHitChance) {
       this.approach = null;
       return { ...NO_INPUT, attack: this.choose(reaching) };
+    }
+
+    // Only a leap reaches from here: now and then, leap.
+    if (!this.approach && seen.action !== 'attack' && !reaching.length) {
+      const leaps = LEAPS.filter((id) => reachesAt(id, dist + 10));
+      if (leaps.length && this.rng() < this.params.leapChance) return { ...NO_INPUT, attack: this.pick(leaps) };
     }
 
     // Step in to attack on its own initiative.
@@ -233,11 +262,21 @@ export class ComputerOpponent {
     // Step in on its own only once the opponent has stopped attacking: a fighter who keeps
     // kicking is only safe to enter right after a kick (the counter above).
     const calm = this.now - this.lastAttackSeen > CALM_STEPS;
-    if (calm && dist <= TARGET_MAX + 20 && this.rng() < this.params.attackChance) {
+    // The leap it has lately seen, if any: it fights from farther back, where that can't reach.
+    const wary = this.lastLeap && this.now - this.lastLeap.at < this.params.waryFrames ? RANGE[this.lastLeap.move] : null;
+    if (calm && dist <= (wary === null ? TARGET_MAX + 20 : wary + WARY_APPROACH) && this.rng() < this.params.attackChance) {
       // Any move: the approach walks in until it reaches. (Picking a move that reaches from out here
       // would always be the longest-reaching kick.)
-      this.approach = { move: this.pick(ALL_MOVES), until: this.now + APPROACH_STEPS };
+      this.approach = { move: this.pick(GROUNDED), until: this.now + APPROACH_STEPS };
       return { ...NO_INPUT, move: 'forward' };
+    }
+
+    const recovering = seen.action === 'attack' && t?.id === seen.attackId && this.now >= t.dangerUntil;
+    if (wary !== null) {
+      const hover = wary + WARY_GAP;
+      if (dist < hover - DEAD_ZONE && !recovering) return { ...NO_INPUT, move: 'back' };
+      if (calm && dist > hover + DEAD_ZONE) return { ...NO_INPUT, move: 'forward' };
+      return NO_INPUT;
     }
 
     // Footwork: hover just outside kicking range.
@@ -249,7 +288,6 @@ export class ComputerOpponent {
     // outside the reach of the move they keep using, between their strikes, so a counter can land.
     if (calm && dist > this.targetDist + DEAD_ZONE) return { ...NO_INPUT, move: 'forward' };
     const edge = this.lastAttackMove ? RANGE[this.lastAttackMove] + 6 : Infinity;
-    const recovering = seen.action === 'attack' && t?.id === seen.attackId && this.now >= t.dangerUntil;
     const holding = this.now - this.lastAdvanceSeen > CALM_STEPS;
     if (!calm && holding && recovering && dist > edge + DEAD_ZONE) return { ...NO_INPUT, move: 'forward' };
     // Back off to the preferred distance, but not from an opponent who is still recovering.
@@ -265,6 +303,7 @@ export class ComputerOpponent {
     if (seen.action === 'attack' && seen.move) {
       this.lastAttackSeen = this.now;
       this.lastAttackMove = seen.move;
+      if (MOVES[seen.move].leap) this.lastLeap = { move: seen.move, at: this.now };
     }
     const t = this.threat;
     if (t && t.id === seen.attackId && seen.missed && !t.missSeen) {
@@ -279,7 +318,7 @@ export class ComputerOpponent {
       move: seen.move,
       dangerUntil: start + seen.windup + mv.active,
       openUntil: start + seen.windup + mv.active + mv.recovery + QUICKEST_WINDUP,
-      punish: this.rng() < this.params.punishChance,
+      punish: this.rng() < (mv.leap ? this.params.leapPunishChance : this.params.punishChance),
       missSeen: false,
     };
     this.approach = null;
@@ -324,7 +363,7 @@ export class ComputerOpponent {
   }
 
   /** A good move with probability goodChoice, otherwise any from `fallback`. */
-  private choose(good: MoveId[], fallback: MoveId[] = ALL_MOVES): MoveId {
+  private choose(good: MoveId[], fallback: MoveId[] = GROUNDED): MoveId {
     return this.pick(good.length && this.rng() < this.params.goodChoice ? good : fallback);
   }
 

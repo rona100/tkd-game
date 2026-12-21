@@ -8,7 +8,7 @@ export const KEY_HINTS_DEFAULT = true;
 
 /** One line; the bar grows with each line added (hudView.ts). */
 export const KEY_HINT_TEXT =
-  '← → move · ↓ arm block · Space leg block · Z punch · X body kick · C head kick · V push kick · ↑+X back kick · ↑+C axe kick';
+  '← → move · ↓ arm block · Space leg block · Z punch · X body kick · C head kick · V push kick · ↑+X back kick · ↑+C axe kick · ↑+V jumping side kick';
 
 /** Whole seconds left, rounded up, as m:ss. */
 export function formatClock(framesLeft: number): string {

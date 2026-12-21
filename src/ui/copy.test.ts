@@ -7,7 +7,7 @@ import { BLOCK_NAMES, HOWTO_CONTROLS, HOWTO_SCORING, HOWTO_TIPS, MOVE_NAMES } fr
 
 describe('How to play copy', () => {
   it('scoring and tips are the spec text', () => {
-    expect(HOWTO_SCORING).toBe('Punch to the body 1, kick to the body 2, kick to the head 3, back kick 4. Three rounds of 60 seconds, first to win 2 rounds. A round also ends when a fighter reaches 60 points.');
+    expect(HOWTO_SCORING).toBe('Punch to the body 1, kick to the body 2, kick to the head 3, jumping side kick 3, back kick 4. Three rounds of 60 seconds, first to win 2 rounds. A round also ends when a fighter reaches 60 points.');
     expect(HOWTO_TIPS).toEqual([
       'Kicks score more, but leave you open while you recover.',
       'Block when the opponent comes in.',
@@ -17,9 +17,9 @@ describe('How to play copy', () => {
     ]);
   });
 
-  it('lists the 10 controls, each move with a real pose', () => {
-    expect(HOWTO_CONTROLS.map((c) => c.keys)).toEqual(['← →', '↓ hold', 'Space', 'Z', 'X', 'C', 'V', '↑+X', '↑+C', 'Esc']);
-    expect(HOWTO_CONTROLS.slice(7, 9).map((c) => [c.move, c.pose])).toEqual([['Back kick', 'backKick'], ['Axe kick', 'axe']]);
+  it('lists the 11 controls, each move with a real pose', () => {
+    expect(HOWTO_CONTROLS.map((c) => c.keys)).toEqual(['← →', '↓ hold', 'Space', 'Z', 'X', 'C', 'V', '↑+X', '↑+C', '↑+V', 'Esc']);
+    expect(HOWTO_CONTROLS.slice(7, 10).map((c) => [c.move, c.pose])).toEqual([['Back kick', 'backKick'], ['Axe kick', 'axe'], ['Jumping side kick', 'jumpSide']]);
     for (const c of HOWTO_CONTROLS) if (c.pose) expect(POSES[c.pose], c.move).toBeDefined();
     expect(HOWTO_CONTROLS.filter((c) => c.pose === null).map((c) => c.keys)).toEqual(['Esc']);
   });
@@ -33,7 +33,7 @@ describe('How to play copy', () => {
 
 describe('move and block names', () => {
   it('are the practice screen\'s words', () => {
-    expect(MOVE_NAMES).toEqual({ punch: 'Punch', body: 'Body kick', head: 'Head kick', push: 'Push kick', axe: 'Axe kick', backKick: 'Back kick' });
+    expect(MOVE_NAMES).toEqual({ punch: 'Punch', body: 'Body kick', head: 'Head kick', push: 'Push kick', axe: 'Axe kick', backKick: 'Back kick', jumpSide: 'Jumping side kick' });
     expect(BLOCK_NAMES).toEqual({ arm: 'Arm block', leg: 'Leg block' });
   });
 

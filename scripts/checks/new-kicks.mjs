@@ -1,6 +1,6 @@
-// Visual check: each ↑ kick (↑+X back, ↑+C axe) at its strike, against a still opponent.
+// Visual check: each ↑ kick (↑+X back, ↑+C axe, ↑+V jumping side) at its strike, against a still opponent.
 // node scripts/check.mjs "http://localhost:5173/?ai=off" scripts/checks/new-kicks.mjs
-const KICKS = [['KeyX', 'backKick'], ['KeyC', 'axe']];
+const KICKS = [['KeyX', 'backKick'], ['KeyC', 'axe'], ['KeyV', 'jumpSide']];
 export default async (page, shot) => {
   await page.waitForTimeout(1200);
   await page.keyboard.press('Enter'); // Start

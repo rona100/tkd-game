@@ -1,4 +1,4 @@
-import { MOVES, phaseOf } from './moves';
+import { GROUNDED, MOVES, phaseOf } from './moves';
 import type { Area, FighterState, MoveId } from './types';
 
 export interface Box { x0: number; x1: number; y0: number; y1: number }
@@ -14,27 +14,30 @@ function boxRange(x: number, facing: 1 | -1, b: Box): [number, number] {
   return facing === 1 ? [x + b.x0, x + b.x1] : [x - b.x1, x - b.x0];
 }
 
-/** The striking part sweeps from half reach to full reach at strikeY. */
-function strikeOverlaps(attX: number, attFacing: 1 | -1, move: MoveId, defX: number, defFacing: 1 | -1): boolean {
+/** The striking part sweeps from half reach to full reach at strikeY; `further` reaches that much more. */
+function strikeOverlaps(attX: number, attFacing: 1 | -1, move: MoveId, defX: number, defFacing: 1 | -1, further = 0): boolean {
   const m = MOVES[move];
   const box = HURT_BOXES[m.target];
   if (m.strikeY < box.y0 || m.strikeY > box.y1) return false;
   const a = attX + attFacing * m.reach * 0.5;
-  const b = attX + attFacing * m.reach;
+  const b = attX + attFacing * (m.reach + further);
   const [lo, hi] = a < b ? [a, b] : [b, a];
   const [blo, bhi] = boxRange(defX, defFacing, box);
   return lo <= bhi && hi >= blo;
 }
 
+/** A leap is added up step by step, so it can end a hair short of its full length. */
+const LEAP_SLACK = 1e-6;
+
 /** True when the attacker's active strike touches the defender's target area. */
 export function strikeLands(att: FighterState, def: FighterState): boolean {
   if (att.move === null || att.hasHit || phaseOf(att) !== 'active') return false;
-  return strikeOverlaps(att.x, att.facing, att.move, def.x, def.facing);
+  return strikeOverlaps(att.x, att.facing, att.move, def.x, def.facing, MOVES[att.move].leap ? LEAP_SLACK : 0);
 }
 
-/** Would `move` land on an opponent `distance` units away? Used by the computer opponent. */
+/** Would `move` land on an opponent `distance` units away, leap included? Used by the computer opponent. */
 export function reachesAt(move: MoveId, distance: number): boolean {
-  return strikeOverlaps(0, 1, move, distance, -1);
+  return strikeOverlaps(0, 1, move, distance, -1, MOVES[move].leap);
 }
 
 /** World point of the strike tip, for effects. */
@@ -43,7 +46,7 @@ export function strikeTip(att: FighterState): { x: number; y: number } {
   return { x: att.x + att.facing * m.reach, y: m.strikeY };
 }
 
-/** The farthest distance each move reaches. */
+/** The farthest distance each move reaches, leap included. */
 export const RANGE = Object.fromEntries(
   (Object.keys(MOVES) as MoveId[]).map((id) => {
     let farthest = 0;
@@ -52,5 +55,5 @@ export const RANGE = Object.fromEntries(
   }),
 ) as Record<MoveId, number>;
 
-/** Just past the farthest distance any move reaches: the edge of kicking range. */
-export const OUT_OF_RANGE = Math.max(...Object.values(RANGE)) + 1;
+/** Just past the farthest distance any move reaches from where the fighter stands: the edge of kicking range. Leaps don't count, or everyone would fight from farther away. */
+export const OUT_OF_RANGE = Math.max(...GROUNDED.map((id) => RANGE[id])) + 1;

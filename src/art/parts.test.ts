@@ -15,12 +15,16 @@ describe('partSvg', () => {
     expect(partSvg('torso-blue')).toContain('#2f62d9');
     expect(partSvg('torso-back-red')).toContain('#e8322f');
     expect(partSvg('torso-back-blue')).toContain('#2f62d9');
+    for (const view of ['half', 'chest'] as const) {
+      expect(partSvg(`torso-${view}-red`)).toContain('#e8322f');
+      expect(partSvg(`torso-${view}-blue`)).toContain('#2f62d9');
+    }
     expect(partSvg('head-blue')).toContain('#2f62d9');
     expect(partSvg('fore-near-red')).toContain('#e8322f');
   });
 
-  it('builds all 28 parts', () => {
-    expect(ALL_PART_KEYS).toHaveLength(28);
+  it('builds all 32 parts', () => {
+    expect(ALL_PART_KEYS).toHaveLength(32);
     for (const k of ALL_PART_KEYS) expect(partSvg(k)).toMatch(/^<svg[\s\S]*<\/svg>$/);
   });
 });
